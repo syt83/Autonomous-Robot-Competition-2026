@@ -1,0 +1,27 @@
+name: main-direct-push-check
+
+# PR 없이 main에 들어온 커밋을 감지해 실패로 표시한다. (차단은 불가, 사후 감지)
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the pushed commit belongs to a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          count=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'length')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::커밋 $SHA 는 Pull Request 없이 main에 직접 push되었습니다. AGENTS.md 규정 위반입니다."
+            exit 1
+          fi
+          echo "OK: PR에 연결된 커밋입니다."

@@ -1,0 +1,28 @@
+#!/bin/sh
+# main 직접 push, 강제 push, 브랜치 삭제를 차단한다. 우회하지 말 것 (AGENTS.md 참고).
+# 활성화: git config core.hooksPath .githooks
+
+zero=0000000000000000000000000000000000000000
+
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: main 브랜치로 직접 push할 수 없습니다. 작업 브랜치를 push하고 Pull Request를 여세요." >&2
+      exit 1
+      ;;
+  esac
+
+  if [ "$local_sha" = "$zero" ]; then
+    echo "pre-push: 원격 브랜치/태그 삭제 push는 허용되지 않습니다 ($remote_ref)." >&2
+    exit 1
+  fi
+
+  if [ "$remote_sha" != "$zero" ]; then
+    if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+      echo "pre-push: 강제 push(non-fast-forward)는 허용되지 않습니다 ($remote_ref). 필요하면 사람이 직접 실행하세요." >&2
+      exit 1
+    fi
+  fi
+done
+
+exit 0
