@@ -4,7 +4,8 @@
 
 - 임무 1: 자율탐색 및 요구조자(빨간 큐브) 구출 — 2팀 토너먼트, 10분
 - 임무 2: 배틀럼블 — 4팀 토너먼트, 5분
-- 규정 요약: [docs/rules-summary.md](docs/rules-summary.md)
+- 규정 요약: [docs/rules/rules-summary.md](docs/rules/rules-summary.md)
+- 규정 정리(그림 포함 HTML): [docs/rules/](docs/rules/)
 
 ## 폴더 구조
 
