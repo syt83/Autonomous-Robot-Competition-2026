@@ -12,15 +12,15 @@
 
 | 문서 | 내용 |
 |---|---|
-| [README.md](README.md) | 전체 노드 구성, 선행 조건·제약, 미결정 사항, 일정 (이 문서) |
-| [perception.md](perception.md) | `cube_detector` 내부 파이프라인, 인터페이스 정의, 바닥 기하 거리 추정 |
-| [grasp-sequence.md](grasp-sequence.md) | 접근·확보 상태 머신 (`grasp_sequencer`) |
+| [README.md](/docs/architecture/README.md) | 전체 노드 구성, 선행 조건·제약, 미결정 사항, 일정 (이 문서) |
+| [perception.md](/docs/architecture/perception.md) | `cube_detector` 내부 파이프라인, 인터페이스 정의, 바닥 기하 거리 추정 |
+| [grasp-sequence.md](/docs/architecture/grasp-sequence.md) | 접근·확보 상태 머신 (`grasp_sequencer`) |
 
 ---
 
 ## 1. 노드 구성
 
-![노드 블록도](../images/node-block-diagram.png)
+![노드 블록도](/docs/images/node-block-diagram.png)
 
 *그림 1. 인지·접근 노드 블록도*
 
