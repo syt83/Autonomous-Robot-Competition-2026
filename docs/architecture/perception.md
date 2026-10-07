@@ -4,6 +4,13 @@
 
 ## 1. cube_detector 내부 파이프라인
 
+![cube_detector 내부 파이프라인](../images/cube-detector-pipeline.png)
+
+*그림 2. cube_detector 내부 파이프라인*
+
+<details>
+<summary>한글 다이어그램 (mermaid 텍스트 소스)</summary>
+
 ```mermaid
 flowchart LR
     frame[/"프레임 캡처"/]
@@ -26,6 +33,8 @@ flowchart LR
     gate -->|"탈락"| drop
     temporal --> publish
 ```
+
+</details>
 
 ### 단계별 설계 근거
 

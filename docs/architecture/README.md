@@ -20,6 +20,13 @@
 
 ## 1. 노드 구성
 
+![노드 블록도](../images/node-block-diagram.png)
+
+*그림 1. 인지·접근 노드 블록도*
+
+<details>
+<summary>한글 다이어그램 (mermaid 텍스트 소스)</summary>
+
 ```mermaid
 flowchart LR
     camera["RealSense 컬러 640x480"]
@@ -40,6 +47,8 @@ flowchart LR
     graspSequencer -->|"접근 중 우선권"| twistMux
     twistMux --> opencr
 ```
+
+</details>
 
 ### 센서 역할 분리
 

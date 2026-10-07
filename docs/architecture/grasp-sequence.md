@@ -2,6 +2,13 @@
 
 `grasp_sequencer` 노드의 동작을 설명한다. 입력은 [cube_detector](perception.md)가 발행하는 `/perception/cube`이며, 제어권 이전 방식은 [인터페이스 정의](perception.md#인터페이스-정의)를 따른다.
 
+![접근·확보 상태 천이 다이어그램](../images/grasp-state-machine.png)
+
+*그림 3. 접근·확보 상태 천이*
+
+<details>
+<summary>한글 다이어그램 (mermaid 텍스트 소스)</summary>
+
 ```mermaid
 stateDiagram-v2
     direction LR
@@ -27,6 +34,8 @@ stateDiagram-v2
     Secured --> [*]
     Failed --> [*]
 ```
+
+</details>
 
 | 상태 | 동작 | 주 센서 |
 |---|---|---|
