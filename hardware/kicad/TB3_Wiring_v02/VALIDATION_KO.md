@@ -41,7 +41,9 @@ kicad-cli sch export netlist --format kicadxml -o /tmp/TB3_Wiring_v02.net.xml TB
 python3 validate_netlist.py /tmp/TB3_Wiring_v02.net.xml
 ```
 
-원본 v0.1 XML 넷리스트가 있으면 `--baseline 원본.xml`을 추가하여 기존 결선 유지 여부를 검사할 수 있습니다. `--csv Pin_Net_Index.csv`를 추가하면 핀 인덱스를 재생성합니다. 납품 ZIP에는 회로도 PDF와 v0.2 XML 넷리스트를 함께 포함했습니다. PDF·XML·ZIP은 저장소 밖에서 생성했습니다.
+원본 v0.1 XML 넷리스트가 있으면 `--baseline 원본.xml`을 추가하여 기존 결선 유지 여부를 검사할 수 있습니다. `--csv Pin_Net_Index.csv`를 추가하면 핀 인덱스를 재생성합니다. 납품 ZIP에는 회로도 PDF와 v0.2 XML 넷리스트를 함께 포함했습니다. GitHub에서 바로 볼 수 있도록 `schematics.pdf`와 `previews/`의 시트별 PNG도 저장소에 포함합니다. 출력 XML과 전달용 ZIP은 저장소 밖에서 생성했습니다.
+
+GitHub 미리보기는 같은 KiCad 원본에서 PDF를 다시 출력한 뒤 Poppler로 150dpi PNG 5장을 생성한 결과입니다. PDF 5장과 README 상대 경로를 확인했으며, 회로의 전기 연결은 변경하지 않았습니다.
 
 ## 검증하지 않은 항목
 
