@@ -2,6 +2,32 @@
 
 2026-10-12 / 부품 선정·조립 검토용 초안. `TB3_Robot.kicad_pro`를 KiCad 7 이상에서 열고 회로도 편집기로 이동합니다. ZIP은 전체를 같은 폴더에 풀어야 하며, `Robot.kicad_sym`과 `sym-lib-table`도 함께 유지합니다.
 
+## 회로도 바로 보기
+
+[전체 회로도 PDF — A3 가로 5장](schematics.pdf)
+
+아래 이미지는 동일한 KiCad 원본에서 출력한 PDF의 시트별 미리보기입니다. 핀 번호와 상세 배선은 이미지를 클릭하여 확대하거나 PDF에서 확인하세요. 미정 부품이 남아 있는 조립 검토용 초안입니다.
+
+### 1. 배터리와 전원 분배
+
+![배터리, 보호 모듈, OpenCR 및 Pi 전원 결선](previews/01_power.png)
+
+### 2. 주행 모터와 그리퍼 예약 영역
+
+![주행 모터 TTL 결선과 미정 그리퍼 예약 영역](previews/02_drive_gripper.png)
+
+### 3. USB·PCIe·팬
+
+![Pi와 OpenCR, D435i, LiDAR, AI HAT 및 팬 연결](previews/03_usb_pcie_fan.png)
+
+### 4. GPIO와 AI HAT+ 26 TOPS
+
+![Pi 5 및 AI HAT+ 26 TOPS의 40핀 헤더 접점](previews/04_gpio_hat.png)
+
+### 5. ToF와 마이크로스위치
+
+![ToF I2C 연결안과 GPIO17 큐브 확인 스위치](previews/05_tof_switch.png)
+
 ## 반영 기준
 
 - 저장소 `hardware/design-baseline.md`, `docs/architecture/README.md`, `docs/architecture/grasp-sequence.md`.
