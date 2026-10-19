@@ -4,7 +4,7 @@
 
 - 플랫폼: Raspberry Pi 5 (16 GB), OpenCR 1.0, XM430-W210
 - 센서: Intel RealSense D435i (컬러 전용), YDLIDAR X4 Pro, ToF, 마이크로스위치
-- 가속기: Raspberry Pi AI HAT+ 13 TOPS (Hailo-8L)
+- 가속기: Raspberry Pi AI HAT+ 26 TOPS (Hailo-8)
 - 소프트웨어: Ubuntu 24.04, ROS 2 Jazzy
 
 
