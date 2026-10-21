@@ -78,6 +78,10 @@ ROS 2 Jazzy가 설치된 상태에서 설치한다.
 sudo apt install -y ros-dev-tools python3-colcon-common-extensions python3-rosdep
 ```
 
+### 3.5 카메라 드라이버
+
+RealSense D435i 드라이버는 노트북에 설치한 것을 Pi에서 쓸 수 없으므로 Pi에도 따로 설치한다. 절차와 검증 체크리스트는 [Pi RealSense D435i 드라이버 설치와 검증](camera/pi-realsense-setup.md)을 따른다.
+
 ## 4. 평소 작업 흐름
 
 ### 4.1 노트북: 코드 작성과 PR
