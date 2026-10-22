@@ -1,0 +1,5 @@
+{
+  "topic": "/camera/camera/color/image_raw",
+  "duration_s": 10,
+  "first_frame_timeout_s": 15
+}
