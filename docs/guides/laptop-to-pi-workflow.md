@@ -103,8 +103,10 @@ cd ~/robot_ws
 git pull --ff-only
 colcon build --symlink-install --base-paths src
 source install/setup.bash
-ros2 launch <패키지> <launch 파일>
+ros2 launch robot_bringup sensors.launch.py
 ```
+
+실행은 bringup 패키지 기준으로 한다. 자세한 내용은 [4.5 bringup 패키지로 실행하기](#45-bringup-패키지로-실행하기)를 따른다.
 
 ### 4.3 merge 전에 Pi에서 먼저 시험할 때
 
@@ -121,6 +123,92 @@ git switch main
 
 HSV 범위, 속도, 임계값 같은 값은 코드에 직접 쓰지 않고 패키지 안의 설정 파일(YAML)로 분리한다. 경기장 공개 후에는 파라미터 파일도 수정할 수 없으므로 사전에 확정해 둔다.
 
+### 4.5 bringup 패키지로 실행하기
+
+로봇 동작은 `robot_bringup` 패키지의 launch 파일로 실행한다. 저장소 파일을 경로로 바로 실행하는 방식(`python3 xxx.py`, `ros2 launch ./xxx.launch.py`)은 `day1/`, `tests/`에서 하드웨어를 한 번 확인할 때만 쓴다.
+
+| | 저장소 파일 바로 실행 | bringup 패키지 |
+|---|---|---|
+| 용도 | 1회성 하드웨어 점검 | 개발 중 시험, 경기 실행 |
+| 설정 파일 경로 | 실행 위치에 따라 깨질 수 있음 | `get_package_share_directory`로 찾아 위치와 무관 |
+| 여러 노드 | 터미널마다 따로 실행 | launch 파일 하나로 실행 |
+| 경기 대응 | 어려움 | `systemd`로 SSH 종료 후에도 유지, 태그로 버전 고정 |
+
+#### 패키지 구조
+
+```
+src/robot_bringup/
+├── package.xml
+├── CMakeLists.txt        # install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+├── launch/
+│   ├── lidar.launch.py
+│   ├── camera.launch.py
+│   ├── sensors.launch.py
+│   └── twist_mux.launch.py
+└── config/
+    ├── ydlidar_x4_pro.yaml
+    ├── realsense_color.yaml
+    ├── sensor_mounts.yaml
+    └── twist_mux.yaml
+```
+
+2026-10-23 기준 `robot_bringup` 패키지는 아직 없다. launch 파일 초안은 [tests/Lidar](../../tests/Lidar/README.md)에 있으며, 패키지를 만들 때 옮긴다.
+
+#### 처음 한 번: 의존 패키지 설치
+
+`ydlidar_ros2_driver`, `realsense2_camera`, `twist_mux`가 Pi에 설치되어 있어야 한다. 경기장에서는 인터넷이 없다고 가정하므로 미리 설치해 둔다.
+
+| 패키지 | 설치 방법 |
+|---|---|
+| `realsense2_camera` | apt 설치. [Pi RealSense 설치 가이드](camera/pi-realsense-setup.md) |
+| `twist_mux` | `sudo apt install -y ros-jazzy-twist-mux` |
+| `ydlidar_ros2_driver` | apt 패키지가 없어 YDLidar-SDK와 함께 소스 빌드한다. Pi에는 별도 워크스페이스 `~/ros2_ws`에 빌드되어 있다. ([Day 1 라이다 기록](../../day1/lidar/README.md)) |
+
+`robot_bringup`은 `~/ros2_ws`의 라이다 드라이버를 찾아야 하므로, 빌드와 실행 전에 `source` 순서를 지킨다.
+
+```
+source /opt/ros/jazzy/setup.bash
+source ~/ros2_ws/install/setup.bash     # ydlidar_ros2_driver
+cd ~/robot_ws
+colcon build --symlink-install --base-paths src
+source ~/robot_ws/install/setup.bash    # robot_bringup
+```
+
+#### 빌드와 실행
+
+```
+source /opt/ros/jazzy/setup.bash
+source ~/ros2_ws/install/setup.bash
+cd ~/robot_ws
+git pull --ff-only
+colcon build --symlink-install --base-paths src
+source install/setup.bash
+
+ros2 launch robot_bringup lidar.launch.py                         # 라이다만
+ros2 launch robot_bringup lidar.launch.py port:=/dev/ttyUSB1      # 포트 변경
+ros2 launch robot_bringup sensors.launch.py                       # 라이다 + 카메라 + TF
+ros2 launch robot_bringup sensors.launch.py use_camera:=false     # 카메라 제외
+```
+
+새 터미널을 열 때마다 위의 `source` 세 줄(`/opt/ros/jazzy`, `~/ros2_ws`, `~/robot_ws`)이 순서대로 필요하다. `~/.bashrc`에 넣어 두면 편하다.
+
+#### 동작 확인
+
+```
+ros2 node list                               # 노드가 떠 있는지
+ros2 topic hz /scan                          # 라이다 약 10 Hz
+ros2 topic hz /camera/color/image_raw        # 카메라 프레임 수신
+ros2 run tf2_ros tf2_echo base_link laser_frame
+```
+
+#### 수정 후 다시 빌드해야 하는 경우
+
+`--symlink-install`로 빌드하면 설치 폴더가 소스 파일을 링크로 가리키므로, 기존 launch·yaml·Python 파일 내용을 고친 것은 다시 빌드하지 않아도 반영된다. 아래 경우에는 `colcon build`를 다시 실행한다.
+
+- 파일을 새로 추가하거나 삭제했을 때
+- `package.xml`, `CMakeLists.txt`, `setup.py`를 고쳤을 때
+- C++ 코드를 고쳤을 때
+
 ## 5. 경기 대비
 
 1. **동결과 태그:** 마감일에 `main`을 확정하고 태그(예: `v1.0-freeze`)를 단다. Pi에서는 `git fetch --tags && git checkout v1.0-freeze` 후 빌드하고, 이후 코드와 파라미터 파일을 건드리지 않는다.
@@ -129,6 +217,35 @@ HSV 범위, 속도, 임계값 같은 값은 코드에 직접 쓰지 않고 패�
 4. **현장 네트워크:** 주최측 공유기에 DHCP로 접속하게 하고, SSID나 고정 IP를 코드에 쓰지 않는다.
 5. **시작 트리거:** 대기 상태에서 출발시키는 방식은 주최측에 사전 확인이 필요하다. ([아키텍처 문서](../architecture/README.md)의 미결정 사항)
 6. **리허설:** "Pi 전원 켜기 → 실행 명령 한 번 → SSH 끊기 → 정상 주행" 흐름을 경기 전에 반복해 확인한다.
+
+### 5.1 systemd로 bringup 실행 (예시)
+
+SSH를 끊어도 bringup launch가 유지되도록 서비스로 등록하는 예시다. 실제로 쓸 최상위 launch 파일 이름과 사용자 이름은 정해지면 바꾼다. 시작 트리거 방식이 정해지지 않았으므로, 서비스가 시작되어도 시작 신호 전에는 로봇이 움직이지 않도록 노드 쪽에서 처리해야 한다.
+
+`/etc/systemd/system/robot.service`:
+
+```
+[Unit]
+Description=Robot bringup
+After=network.target
+
+[Service]
+User=<Pi 사용자>
+ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /home/<Pi 사용자>/ros2_ws/install/setup.bash && source /home/<Pi 사용자>/robot_ws/install/setup.bash && ros2 launch robot_bringup sensors.launch.py'
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```
+sudo systemctl daemon-reload
+sudo systemctl start robot       # 실행 명령 한 번
+journalctl -u robot -f           # 로그 확인
+sudo systemctl stop robot
+```
+
+경기 규정상 전원을 켜자마자 자동으로 출발하면 안 될 수 있으므로, 주최측 확인 전에는 `systemctl enable`로 부팅 시 자동 실행을 켜지 않는다.
 
 ## 6. 주의할 점
 
@@ -150,4 +267,6 @@ HSV 범위, 속도, 임계값 같은 값은 코드에 직접 쓰지 않고 패�
 | `git pull`이 거부됨 (`Not possible to fast-forward`) | Pi에서 로컬 커밋이 생긴 상태. 커밋 내용을 노트북 저장소로 옮긴 뒤 Pi 브랜치를 `git reset --hard origin/<브랜치>`로 맞춘다. 사람이 판단해서 실행한다. |
 | `Permission denied (publickey)` | Deploy Key 등록 여부, `~/.ssh/config`의 `IdentityFile` 경로를 확인한다. |
 | 빌드 결과가 반영되지 않음 | `source install/setup.bash`를 다시 실행했는지 확인한다. |
+| `Package 'robot_bringup' not found` | `colcon build`를 했는지, 현재 터미널에서 `source install/setup.bash`를 했는지 확인한다. |
+| launch 중 `ydlidar_ros2_driver`·`realsense2_camera`·`twist_mux`를 찾지 못함 | 의존 패키지가 설치되지 않았거나 `~/ros2_ws/install/setup.bash`를 `source`하지 않은 상태. 4.5절의 설치 표와 `source` 순서를 확인한다. |
 | `package.xml` 중복 오류 | `--base-paths src` 없이 빌드해 다른 폴더의 파일을 읽었는지 확인한다. |
