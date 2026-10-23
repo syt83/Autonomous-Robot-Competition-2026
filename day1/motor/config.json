@@ -1,0 +1,34 @@
+{
+  "topic": "/cmd_vel",
+  "publish_hz": 20,
+  "subscriber_timeout_s": 10,
+  "stop_repeat_s": 1,
+  "initial_stop_s": 3,
+  "between_stop_s": 1,
+  "steps": [
+    {
+      "name": "직진",
+      "duration_s": 5,
+      "linear_x": 0.05,
+      "angular_z": 0
+    },
+    {
+      "name": "반시계 회전",
+      "duration_s": 5,
+      "linear_x": 0,
+      "angular_z": 0.2
+    },
+    {
+      "name": "후진",
+      "duration_s": 5,
+      "linear_x": -0.05,
+      "angular_z": 0
+    },
+    {
+      "name": "시계 회전",
+      "duration_s": 5,
+      "linear_x": 0,
+      "angular_z": -0.2
+    }
+  ]
+}
