@@ -113,7 +113,7 @@ YOLO 모델 로드 실패, ToF 무응답, 카메라 재연결 등의 상황에�
 | IR 프로젝터·보조 조명 허용 여부 | 주최측 | 1주차 |
 | 시작 트리거 방식 | 주최측 | 1주차 |
 | Ubuntu 24.04에서 Hailo 드라이버 동작 | 자체 검증 | 1주차 |
-| Pi(arm64)에서 RealSense 드라이버 동작 ([절차](../guides/camera/pi-realsense-setup.md)) | 자체 검증 | 1주차 |
+| Pi(arm64)에서 RealSense 드라이버 동작 ([절차](../guides/camera/pi-realsense-setup.md)) | 자체 검증. 2026-10-22 apt 설치와 약 30 fps 수신 확인 이력이 있고 재측정 예정 | 1주차 |
 | YOLO 투입 여부 | HSV 검출률 측정 결과 | 10/22 |
 
 Hailo 환경 검증은 1주차 내에 완료해야 한다. 3주차에 미동작을 확인하면 복구 시간이 확보되지 않는다. 검증 통과 시 YOLO를 주 검출기로, HSV를 폴백으로 운용한다. 미통과 시 HSV 단독으로 운용한다.
