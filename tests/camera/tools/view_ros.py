@@ -6,9 +6,9 @@
 조작
   슬라이더     H1_hi / H2_lo / S_min / V_min / ROI% 조정
   마우스 이동  커서 아래 픽셀의 BGR/HSV 값 표시
-  1~5          촬영 거리 설정 (30, 50, 80, 120, 200 cm)
+  1~7          촬영 거리 설정 (30, 50, 80, 120, 200, 250, 300 cm)
   f / l / r    큐브 방향 설정 (정면 / 왼쪽 / 오른쪽)
-  n            큐브가 없는 장면으로 설정 (다시 1~5를 누르면 해제)
+  n            큐브가 없는 장면으로 설정 (다시 1~7을 누르면 해제)
   c            원본 프레임을 PNG로, 촬영 조건을 JSON으로 저장
   p            현재 슬라이더 값을 config/hsv.yaml 형식으로 출력
   s            박스·마스크가 그려진 합성 화면을 저장 (튜닝용 원본이 아니다)
@@ -38,7 +38,7 @@ from cube_detector.dataset import sample_prefix, save_sample  # noqa: E402
 TOPIC = "/camera/camera/color/image_raw"
 DRIVER = "/camera/camera"
 WIN = "view_ros  (left: camera + box / right: red mask)"
-DISTANCES = {ord(str(i + 1)): d for i, d in enumerate((30, 50, 80, 120, 200))}
+DISTANCES = {ord(str(i + 1)): d for i, d in enumerate((30, 50, 80, 120, 200, 250, 300))}
 ANGLES = {ord("f"): "front", ord("l"): "left", ord("r"): "right"}
 CAMERA_PARAMS = [
     "rgb_camera.enable_auto_exposure", "rgb_camera.exposure", "rgb_camera.gain",
