@@ -95,3 +95,14 @@ def test_default_camera_config_loads():
     cam = load_camera()
     assert len(cam.dist) == 5
     assert 500 < cam.fx < 700 and cam.height_mm > 0
+
+
+def test_camera_yaw_rotates_ground_point():
+    straight = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4)
+    turned_right = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4, yaw_deg=-2.0)
+    f0, l0 = straight.ground_point_mm(320.0, 300.0)
+    f1, l1 = turned_right.ground_point_mm(320.0, 300.0)
+    # 오른쪽으로 돈 카메라의 화면 중앙은 로봇 기준 오른쪽(-Y)이다
+    assert l0 == 0.0 and l1 < 0
+    assert abs(math.hypot(f0, l0) - math.hypot(f1, l1)) < 1e-6
+    assert abs(math.degrees(math.atan2(l1, f1)) + 2.0) < 1e-6

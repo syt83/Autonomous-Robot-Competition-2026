@@ -62,6 +62,8 @@ cv2.resizeWindow(WIN, int(640 * args.scale), int(480 * args.scale))
 def to_pixel(forward_mm, left_mm):
     """로봇 기준 바닥 점을 화면 픽셀로 되돌린다(표시용, 왜곡은 무시)."""
     x, y = forward_mm - cam.lens_x_mm, left_mm - cam.lens_y_mm
+    yaw = math.radians(cam.yaw_deg)
+    x, y = x * math.cos(yaw) + y * math.sin(yaw), -x * math.sin(yaw) + y * math.cos(yaw)
     t = math.radians(cam.tilt_deg)
     # 카메라 좌표: 오른쪽 = -좌측, 아래·앞은 기울기만큼 회전
     xc = -y
