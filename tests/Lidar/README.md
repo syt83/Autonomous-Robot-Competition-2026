@@ -8,12 +8,15 @@ YDLIDAR X4 Pro 라이다를 중심으로, 카메라·센서 TF·속도 명령 �
 ```
 tests/Lidar/
 ├── README.md               # 이 문서
-└── launch/
-    ├── lidar.launch.py     # YDLIDAR X4 Pro 드라이버
-    ├── camera.launch.py    # RealSense D435i 컬러 스트림
-    ├── sensors.launch.py   # 라이다 + 카메라 + 센서 장착 TF 통합 실행
-    └── twist_mux.launch.py # /cmd_vel 중재기
+├── launch/
+│   ├── lidar.launch.py     # YDLIDAR X4 Pro 드라이버
+│   ├── camera.launch.py    # RealSense D435i 컬러 스트림
+│   ├── sensors.launch.py   # 라이다 + 카메라 + 센서 장착 TF 통합 실행
+│   └── twist_mux.launch.py # /cmd_vel 중재기
+└── robot_navigation/       # LiDAR 반응형 주행 노드 (ROS 2 패키지, 실기 시험 전)
 ```
+
+`robot_navigation`의 동작과 실행 방법은 [robot_navigation/README.md](robot_navigation/README.md)를 봅니다. 실기 시험을 통과하면 `src/`로 옮깁니다.
 
 ## 각 파일 설명
 
