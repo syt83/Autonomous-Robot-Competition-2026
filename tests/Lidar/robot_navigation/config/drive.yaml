@@ -1,0 +1,84 @@
+# drive_node 파라미터. 현장 조정값은 여기서만 바꾼다. 경기장 공개 전에 확정한다.
+# 단위: 거리 m, 각도 deg, 속도 m/s, rad/s
+drive_node:
+  ros__parameters:
+    start_enabled: false     # 규정: 시작 신호 전에는 움직이지 않는다. ~/enable 서비스로 출발
+    use_stamped: false       # twist_mux·turtlebot3 타입 확정 후 맞출 것 (Twist / TwistStamped)
+    scan_timeout: 0.5        # 이 시간 동안 /scan이 없으면 정지
+    frame_id: base_link
+    # 주행 방식.
+    #   wall: 오른쪽 벽 따라가기 explore_time초 → 왼쪽 벽 따라 복귀 → 출발 위치에서 정지 (시험용 임무)
+    #         gap은 지나온 길이 가장 트여 보여 되돌아가기를 반복했다 (2026-10-26: 94초에 22번 돌아섬).
+    #   gap:  직선 방향별 여유 거리로 트인 쪽 주행
+    #   grid: 국소 격자 경로 탐색 (실험 중, 벽 앞 좌우 뒤집힘이 gap보다 많음)
+    planner: wall
+
+    # --- wall (wall_follower.py, mission.py) ---
+    wall_dist: 0.20          # 벽과 유지할 거리 (라이다 중심). 400 mm 통로 가운데
+    wall_lost_dist: 0.45     # 옆 거리가 이보다 멀면 벽이 끊긴 것(바깥 모서리)
+    turn_distance: 0.25      # 정면이 이보다 가까우면 안쪽 모서리로 보고 벽 반대쪽으로 돈다
+                             # 0.32이면 통로 모서리에서 되돌아갔다 (시뮬레이션)
+    turn_release: 0.12       # 안쪽 모서리 회전은 정면이 turn_distance + 이 값보다 멀어지면 끝
+    wall_lookahead: 0.25     # 이만큼 앞의 벽 거리를 예측해 조향
+    wall_kp: 3.0             # 벽 거리 오차 1 m당 회전 속도
+    corner_speed: 0.08       # 바깥 모서리 회전 전진 속도 (회전 = corner_speed / wall_dist)
+    ray_half_deg: 6.0
+    wall_match: 0.15         # 바깥 모서리에서 앞옆 광선이 같은 벽인지 판단하는 여유
+    explore_time: 60.0       # 탐색 시간(초). 이후 복귀. TODO: 큐브 확보 신호로 대체 (~/return_home)
+    approach_radius: 0.8     # 출발 위치가 이 안이고 방향이 트였으면 직접 간다
+    home_tolerance: 0.10     # 출발 위치 이 안이면 도착
+    approach_kp: 1.5
+    approach_retry: 3.0
+
+    # 2026-10-25 실측: 로봇 정면 20 cm 물체가 라이다 173도 부근에 잡힘 → 라이다가 뒤로 돌아가 장착됨.
+    # sensor_mounts.yaml의 lidar.yaw_deg와 같게 맞출 것. 마운트를 바꾸면 다시 잴 것.
+    scan_yaw_deg: 180.0
+    # 2026-10-26 녹화(rec6)로 확인: 스캔 각도가 시계 방향으로 늘어난다 (좌우가 뒤집혀 있음).
+    # 오도메트리로 스캔을 겹쳐 그리면 -1일 때만 벽이 선명하게 겹친다 (3 cm 칸 1261개 vs +1일 때 6168개).
+    # 이전 실기 시험의 "벽 쪽으로 감", "막힌 쪽으로 돎"도 이것 때문으로 보인다.
+    scan_direction: -1.0
+    # 이보다 가까운 점은 로봇 몸체로 보고 무시한다. stop_distance보다 작게 둔다.
+    # 마운트·그리퍼가 바뀌면 다시 확인할 것.
+    self_filter_range: 0.12
+    # 2026-10-25 실측: 정면 0.13~0.14 m에 스캔마다 위치가 바뀌는 유령 점이 있었다.
+    # 이보다 가까운 점은 직전 스캔에도 같은 방향에 있을 때만 장애물로 인정한다.
+    near_confirm_range: 0.25
+    fov_deg: 90.0
+    max_range: 1.5
+    # 로봇 반폭(TB3 burger 약 0.09) + 여유 3 cm. 0.25로 두면 400 mm 격자 통로를 못 지나간다
+    # (2026-10-25 시뮬레이션). 그리퍼를 달아 폭이 넓어지면 다시 맞출 것.
+    bubble_radius: 0.12
+    gap_threshold: 0.25      # stop_distance보다 크게 둔다
+    # 정면 거리: 로봇 앞쪽 폭 ±front_half_width 직사각형 안의 최소 전방 거리.
+    # 예전 정면 ±20도 부채꼴은 통로 옆벽 때문에 감속·정지했다 (2026-10-26 녹화: 감속 시간 98% → 43%).
+    front_half_width: 0.10   # TB3 burger 반폭 0.09 + 1 cm. 그리퍼를 달아 폭이 바뀌면 다시 맞출 것
+    front_deg: 20.0          # 정면 유효점 비율(min_front_valid_ratio)을 셀 광선 범위
+    # 라이다 중심 기준 거리. 목표: 카메라 앞면에서 벽까지 5 cm.
+    #   stop_distance = (라이다 중심 → 카메라 앞면, 앞뒤 방향) + 0.05
+    #   = 0.15 + 0.05. 0.15는 hardware/design-baseline.md의 카메라 X=145 mm(조립 전 설계값)를 쓴 임시값.
+    #   현재 로봇에서 자로 재면 다시 맞출 것. 실제가 더 짧으면 5 cm보다 일찍 멈출 뿐이라 안전 쪽이다.
+    #   그리퍼를 달면 그리퍼가 카메라보다 앞으로 나오므로(설계값 X=190~235 mm) 그리퍼 앞 끝 기준으로 다시 정할 것.
+    stop_distance: 0.20
+    slow_distance: 0.5
+    max_linear: 0.18         # TB3 burger 최대 약 0.22
+    max_angular: 1.0
+    k_angular: 1.5
+    turn_in_place: 1.0        # 제자리 회전 (rad/s). 0.6이면 180도에 5초 넘게 걸렸다 (2026-10-26). TB3 최대 약 2.8
+    # 목표 방향 점수 = 주변 ±smooth_deg 평균 여유 거리 - front_weight×|정면과 각도| - prev_weight×|직전 목표와 각도|
+    # prev_weight: 2026-10-25 녹화 재생에서 0 → 큰 좌우 뒤집힘 114회, 0.3 → 25회, 0.5 → 15회.
+    smooth_deg: 5.0
+    front_weight: 0.3
+    prev_weight: 0.5
+    # 벽 가까이(slow_distance 안)에서 직전 목표가 이 각도보다 꺾여 있으면 같은 쪽(좌/우)만 고른다.
+    # 막혀서 처음 돌 때도 이 각도보다 꺾고 있던 중이면 그 방향으로 돈다 (벽 앞 좌우 떨림 방지).
+    side_lock_deg: 15.0
+    # grid 방식 전용: 로봇 주변 ±grid_range를 grid_res 칸으로 나눠 경로를 찾고,
+    # 경로에서 lookahead 떨어진 점을 향해 조향한다.
+    grid_range: 2.0
+    grid_res: 0.05
+    lookahead: 0.35
+    # 로봇 0.5 m 안에서는 직전 조향 방향과 다른 쪽 길에 비용을 더한다 (경로 좌우 뒤집힘 방지).
+    aim_bias_range: 0.5
+    aim_bias: 1.0
+    max_invalid_deg: 10.0        # 무효값(0)이 이 각도 이상 이어지면 정지 거리에 장애물이 있다고 본다
+    min_front_valid_ratio: 0.5   # 정면 유효점 비율이 이보다 낮으면 전진하지 않는다
