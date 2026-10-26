@@ -4,6 +4,7 @@
 - 후보 있음: 후보가 하나라도 잡히면 검출로 본다.
 - 크기 일치: 가장 큰 후보의 폭이 라벨 거리에서 기대되는 폭의 0.5~2.0배일 때만 검출로 본다.
 큐브 없는 사진은 후보가 하나라도 잡히면 오검출이다.
+게이트(cam, gate_cfg)를 주면 게이트를 통과한 후보 수도 센다.
 """
 import json
 from collections import defaultdict
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import cv2
 
+from .gate import check_all
 from .geometry import CUBE_SIZE_MM
 from .hsv_detector import HsvConfig, detect
 
@@ -28,6 +30,7 @@ class SampleResult:
     n_candidates: int
     top_width: object
     size_ok: bool
+    n_accepted: object = None  # 게이트를 쓰지 않으면 None
 
 
 def load_samples(dirs):
@@ -42,8 +45,12 @@ def load_samples(dirs):
     return samples
 
 
-def evaluate_sample(meta, bgr, cfg: HsvConfig, fx=FX_DEFAULT) -> SampleResult:
+def evaluate_sample(meta, bgr, cfg: HsvConfig, fx=FX_DEFAULT, cam=None, gate_cfg=None) -> SampleResult:
     found = detect(bgr, cfg)
+    n_accepted = None
+    if cam is not None and gate_cfg is not None:
+        size = (bgr.shape[1], bgr.shape[0])
+        n_accepted = sum(c.accepted for c in check_all(found, cam, gate_cfg, size))
     top = found[0] if found else None
     size_ok = False
     if top is not None and meta["cube_present"] and meta.get("distance_cm"):
@@ -58,16 +65,17 @@ def evaluate_sample(meta, bgr, cfg: HsvConfig, fx=FX_DEFAULT) -> SampleResult:
         n_candidates=len(found),
         top_width=top.w if top else None,
         size_ok=size_ok,
+        n_accepted=n_accepted,
     )
 
 
-def evaluate(samples, cfg: HsvConfig, fx=FX_DEFAULT):
+def evaluate(samples, cfg: HsvConfig, fx=FX_DEFAULT, cam=None, gate_cfg=None):
     results = []
     for meta, png in samples:
         bgr = cv2.imread(str(png))
         if bgr is None:
             continue
-        results.append(evaluate_sample(meta, bgr, cfg, fx))
+        results.append(evaluate_sample(meta, bgr, cfg, fx, cam, gate_cfg))
     return results
 
 
@@ -88,6 +96,11 @@ def summarize(results):
     summary["detect_rate"] = rate(summary["detected"], summary["cube_total"])
     summary["size_ok_rate"] = rate(summary["size_ok"], summary["cube_total"])
     summary["false_positive_rate"] = rate(summary["false_positive"], summary["empty_total"])
+    if results and results[0].n_accepted is not None:
+        summary["gate_detected"] = sum(r.n_accepted > 0 for r in cube)
+        summary["gate_false_positive"] = sum(r.n_accepted > 0 for r in empty)
+        summary["gate_detect_rate"] = rate(summary["gate_detected"], summary["cube_total"])
+        summary["gate_false_positive_rate"] = rate(summary["gate_false_positive"], summary["empty_total"])
 
     by_distance = defaultdict(lambda: [0, 0])
     by_light = defaultdict(lambda: [0, 0, 0, 0])  # 큐브 검출, 큐브 전체, 오검출, 빈 장면 전체
