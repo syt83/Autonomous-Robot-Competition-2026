@@ -24,7 +24,9 @@ def make_image(patches):
 def test_default_config_loads():
     cfg = load_config()
     assert cfg.red_ranges == [(0, 10), (170, 179)]
-    assert cfg.s_min == 120
+    assert cfg.s_min == 140
+    assert cfg.v_min == 50
+    assert cfg.min_area == 80
     assert cfg.roi_top_ratio == 0.0
 
 

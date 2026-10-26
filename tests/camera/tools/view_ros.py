@@ -14,7 +14,7 @@
   s            박스·마스크가 그려진 합성 화면을 저장 (튜닝용 원본이 아니다)
   q 또는 ESC   종료
 
-실행 예: python3 tests/camera/tools/view_ros.py --light desk
+실행 예: python3 tests/camera/tools/view_ros.py --light desk --scale 2
 저장 위치는 기본이 ~/camera_dataset/오늘날짜 이다 (저장소 밖).
 """
 import argparse
@@ -52,6 +52,7 @@ parser.add_argument("--light", default="unknown", help="조명 이름 (파일 �
 parser.add_argument("--out", default=str(Path.home() / "camera_dataset" / date.today().isoformat()))
 parser.add_argument("--height-mm", type=float, default=100.0, help="바닥에서 렌즈 중심까지 높이(mm)")
 parser.add_argument("--tilt-deg", type=float, default=None, help="아래로 기울인 각도(도). 모르면 생략")
+parser.add_argument("--scale", type=float, default=1.6, help="창 확대 배율. 창 모서리를 끌어 크기를 바꿀 수도 있다")
 args = parser.parse_args()
 OUT_DIR = Path(args.out)
 
@@ -89,7 +90,9 @@ def read_camera_params():
     return out
 
 
-cv2.namedWindow(WIN)
+# 창 크기를 바꿀 수 있게 열고 배율만큼 키운다. 마우스 좌표는 영상 좌표로 들어온다.
+cv2.namedWindow(WIN, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+cv2.resizeWindow(WIN, int(1280 * args.scale), int(480 * args.scale))
 for name, init, top in (("H1_hi", r1[1], 30), ("H2_lo", r2[0], 179), ("S_min", cfg.s_min, 255),
                         ("V_min", cfg.v_min, 255), ("ROI_pct", int(cfg.roi_top_ratio * 100), 90)):
     cv2.createTrackbar(name, WIN, int(init), top, lambda v: None)
