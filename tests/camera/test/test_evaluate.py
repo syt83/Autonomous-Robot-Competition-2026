@@ -6,7 +6,13 @@ import numpy as np
 from cube_detector import HsvConfig
 from cube_detector.dataset import save_sample
 from cube_detector.evaluate import evaluate, load_samples, summarize
-from cube_detector.geometry import ground_distance_mm, tilt_from_sample_deg, width_distance_mm
+from cube_detector.geometry import (
+    CameraModel,
+    ground_distance_mm,
+    load_camera,
+    tilt_from_sample_deg,
+    width_distance_mm,
+)
 
 FX = 608.59
 FY, CY = 608.52, 240.58
@@ -59,3 +65,33 @@ def test_ground_distance_above_horizon_is_none():
 def test_width_distance():
     assert abs(width_distance_mm(FX * 50 / 500, FX) - 500) < 1e-6
     assert width_distance_mm(0, FX) is None
+
+
+def test_camera_ground_point_matches_flat_formula_without_distortion():
+    cam = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4)
+    v = CY + FY * math.tan(math.atan(110.0 / 800.0) - math.radians(22.4))
+    forward, left = cam.ground_point_mm(320.0, v)
+    assert abs(forward - 800.0) < 1e-3
+    assert abs(left) < 1e-6
+
+
+def test_camera_ground_point_left_is_positive_and_lens_offset_added():
+    cam = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4, lens_x_mm=30.0, lens_y_mm=40.0)
+    v = 300.0
+    center = cam.ground_point_mm(320.0, v)
+    left_px = cam.ground_point_mm(220.0, v)  # 화면 왼쪽 점은 로봇 왼쪽(+Y)
+    assert left_px[1] > center[1] == 40.0
+    no_offset = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4)
+    assert abs(center[0] - no_offset.ground_point_mm(320.0, v)[0] - 30.0) < 1e-6
+
+
+def test_camera_ground_point_above_horizon_is_none():
+    cam = CameraModel(fx=FX, fy=FY, cx=320.0, cy=CY, height_mm=110.0, tilt_deg=22.4)
+    horizon = CY - FY * math.tan(math.radians(22.4))
+    assert cam.ground_point_mm(320.0, horizon - 5) is None
+
+
+def test_default_camera_config_loads():
+    cam = load_camera()
+    assert len(cam.dist) == 5
+    assert 500 < cam.fx < 700 and cam.height_mm > 0
