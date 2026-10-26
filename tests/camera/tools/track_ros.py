@@ -8,6 +8,10 @@
 
 조작
   q 또는 ESC   종료
+  p            (--tune-lateral) 현재 lens_y_mm, yaw_deg 값을 camera.yaml 형식으로 출력
+
+--tune-lateral: 좌우 보정 값을 슬라이더로 맞춘다. 큐브를 로봇 중심선 위 가까운 곳(약 50 cm)에 놓고
+lens_y로 y를 0에 맞추고, 먼 곳(약 150~200 cm)에 놓고 yaw로 y를 0에 맞춘다. 두 번쯤 번갈아 반복한다.
 
 설정: config/hsv.yaml(검출), config/camera.yaml(카메라), config/gate.yaml(게이트·필터)
 실행 예: python3 tests/camera/tools/track_ros.py --scale 1.6
@@ -37,6 +41,7 @@ STATE_COLOR = {NONE: (180, 180, 180), TRACKING: (0, 255, 0), OCCLUDED: (0, 200, 
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--scale", type=float, default=1.6, help="창 확대 배율")
+parser.add_argument("--tune-lateral", action="store_true", help="lens_y_mm, yaw_deg 슬라이더로 좌우 보정 맞추기")
 args = parser.parse_args()
 
 cfg, cam, gate_cfg = load_config(), load_camera(), load_gate()
@@ -57,6 +62,10 @@ def on_image(msg):
 node.create_subscription(Image, TOPIC, on_image, qos_profile_sensor_data)
 cv2.namedWindow(WIN, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
 cv2.resizeWindow(WIN, int(640 * args.scale), int(480 * args.scale))
+if args.tune_lateral:
+    # 슬라이더는 정수라 lens_y는 mm + 100, yaw는 0.1도 단위 + 100으로 둔다
+    cv2.createTrackbar("lens_y+100", WIN, int(round(cam.lens_y_mm)) + 100, 200, lambda v: None)
+    cv2.createTrackbar("yaw*10+100", WIN, int(round(cam.yaw_deg * 10)) + 100, 200, lambda v: None)
 
 
 def to_pixel(forward_mm, left_mm):
@@ -82,6 +91,9 @@ while True:
         continue
     latest["new"] = False
     frame, stamp = latest["frame"], latest["stamp"]
+    if args.tune_lateral:
+        cam.lens_y_mm = cv2.getTrackbarPos("lens_y+100", WIN) - 100.0
+        cam.yaw_deg = (cv2.getTrackbarPos("yaw*10+100", WIN) - 100) / 10.0
     t0 = time.time()
     size = (frame.shape[1], frame.shape[0])
     checked = check_all(detect(frame, cfg), cam, gate_cfg, size)
@@ -112,9 +124,15 @@ while True:
     cv2.putText(view, f"conf={state.confidence:.1f} frames={state.frames_tracked}  "
                 f"work={work_ms:.1f}ms lag={lag_ms:.0f}ms", (6, 40),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 0), 1)
+    if args.tune_lateral:
+        cv2.putText(view, f"lens_y_mm={cam.lens_y_mm:+.0f} yaw_deg={cam.yaw_deg:+.1f}", (6, 62),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 255), 1)
     cv2.imshow(WIN, view)
-    if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+    key = cv2.waitKey(1) & 0xFF
+    if key in (ord("q"), 27):
         break
+    if key == ord("p") and args.tune_lateral:
+        print(f"lens_y_mm: {cam.lens_y_mm:.1f}\nyaw_deg: {cam.yaw_deg:.2f}", flush=True)
 
 node.destroy_node()
 rclpy.shutdown()

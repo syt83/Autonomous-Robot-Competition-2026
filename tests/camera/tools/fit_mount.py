@@ -7,8 +7,9 @@
 사진은 줄자로 렌즈 바로 아래 바닥부터 잰 거리에 큐브 앞면을 맞춰 찍은 것이어야 한다(distance_cm 라벨).
 내부 파라미터는 config/camera.yaml을 쓰고, 큐브 검출은 config/hsv.yaml을 쓴다.
 결과는 출력만 하고 config/camera.yaml은 직접 고친다. --check는 맞출 때 쓰지 않은 사진으로 검증한다.
---centerline을 주면 큐브가 로봇 중심선 위에 있었다고 보고 컬러 렌즈 좌우 위치(lens_y_mm)와
+--centerline을 주면 큐브가 로봇 중심선(바퀴 가운데) 위에 있었다고 보고 컬러 렌즈 좌우 위치(lens_y_mm)와
 카메라가 좌우로 돌아간 각도(yaw_deg)도 맞춘다. --check 사진도 같이 쓴다.
+로봇을 옆으로 옮겨 렌즈 앞에 큐브를 맞춘 사진에는 쓰지 않는다. 그럴 땐 track_ros.py --tune-lateral로 맞춘다.
 """
 import argparse
 import dataclasses
