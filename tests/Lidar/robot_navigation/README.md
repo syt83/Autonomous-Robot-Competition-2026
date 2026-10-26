@@ -10,6 +10,41 @@ LiDAR만으로 벽과 장애물을 피해 주행하는 반응형 주행 노드�
 /scan ─▶ drive_node ─▶ /cmd_vel_nav ─▶ twist_mux ─▶ /cmd_vel
 ```
 
+## 빠른 시작: 다른 노트북에서 출발·정지만 하기
+
+주행 노드는 Pi 안에서 돌고, 노트북은 출발·정지 신호만 보냅니다. 이 저장소나 패키지를 받을 필요가 없고, ROS 2 Jazzy만 설치되어 있으면 됩니다. 노트북과 Pi가 같은 와이파이에 있어야 합니다.
+
+**0. Pi에서 먼저 실행되어 있어야 합니다** (Pi에 SSH 접속 후. 창을 닫아도 유지하려면 `tmux` 안에서 실행)
+
+```bash
+~/nav_ws/src/robot_navigation/scripts/pi_bringup.sh
+```
+
+**1. 터미널을 새로 열 때마다 (노트북)**
+
+```bash
+export ROS_DOMAIN_ID=30
+source /opt/ros/jazzy/setup.bash
+```
+
+**2. 출발** (로봇을 돌아올 자리에 놓고 실행. 이 위치가 "출발 위치"가 됩니다)
+
+```bash
+ros2 service call /drive_node/enable std_srvs/srv/SetBool "{data: true}"
+```
+
+**3. 정지**
+
+```bash
+ros2 service call /drive_node/enable std_srvs/srv/SetBool "{data: false}"
+```
+
+- 출발하면 오른쪽 벽을 따라 60초 주행한 뒤 출발 위치로 돌아와 스스로 멈춥니다.
+- 2번에서 `waiting for service to become available...`만 계속 나오면 `ROS_DOMAIN_ID`가 30이 아니거나 Pi의 launch가 꺼진 것입니다. `ros2 service list | grep drive_node`로 `/drive_node/enable`이 보이는지 확인합니다.
+- 노트북에서 `drive_node`를 따로 띄우지 마세요. Pi와 동시에 명령을 내면 충돌합니다.
+- 정지 신호는 와이파이가 끊기면 늦게 먹을 수 있습니다. 로봇 옆에서 전원을 직접 끌 수 있게 해 두세요.
+- 위 2·3번은 이 저장소를 받았다면 `./scripts/start.sh`, `./scripts/stop.sh`로도 실행할 수 있습니다.
+
 ## 파일 구성
 
 | 파일 | 내용 |
