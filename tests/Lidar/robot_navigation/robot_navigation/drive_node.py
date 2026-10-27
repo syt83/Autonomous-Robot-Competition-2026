@@ -3,10 +3,10 @@
 입력: /scan (sensor_msgs/LaserScan), /odom (nav_msgs/Odometry, planner: wall에서 출발 위치 기억)
 출력: /cmd_vel_nav (twist_mux 입력, Twist 또는 TwistStamped)
 서비스: ~/enable (std_srvs/SetBool) 출발·정지
-        ~/return_home (std_srvs/Trigger) planner: wall에서 바로 복귀 시작 (나중에 큐브 확보 신호로 대체)
+        ~/return_home (std_srvs/Trigger) planner: wall에서 복귀 시작. approach_node가 큐브를 잡은 뒤 부른다
 
 planner:
-  wall  오른쪽 벽 따라가기로 explore_time초 탐색 → 180도 돌아 왼쪽 벽 따라 복귀 → 출발 위치에서 정지 (mission.py)
+  wall  오른쪽 벽 따라가기로 탐색 → 큐브 확보(~/return_home) 시 180도 돌아 왼쪽 벽 따라 복귀 → 출발 위치에서 정지 (mission.py)
   gap   직선 방향별 여유 거리로 트인 쪽 주행 (gap_follower.py)
   grid  국소 격자 경로 탐색 (local_planner.py, 실험 중)
 
@@ -32,6 +32,8 @@ from std_srvs.srv import SetBool, Trigger
 
 from robot_navigation.gap_follower import GapConfig, compute, confirm_near
 from robot_navigation.local_planner import plan
+from robot_navigation.homing import HomingConfig
+from robot_navigation.map_return import MapConfig
 from robot_navigation.mission import Mission, MissionConfig
 from robot_navigation.wall_follower import WallConfig
 
@@ -44,7 +46,7 @@ class DriveNode(Node):
         super().__init__('drive_node')
 
         # 설정 dataclass 필드를 그대로 ROS 파라미터로 선언한다. 기본값은 config/drive.yaml이 덮어쓴다.
-        for cls in (GapConfig, WallConfig, MissionConfig):
+        for cls in (GapConfig, WallConfig, MissionConfig, MapConfig, HomingConfig):
             defaults = cls()
             for f in fields(cls):
                 self.declare_parameter(f.name, float(getattr(defaults, f.name)))
@@ -60,7 +62,8 @@ class DriveNode(Node):
         self.planner = self.get_parameter('planner').value
         if self.planner not in (*PLANNERS, 'wall'):
             raise ValueError(f"planner는 {[*PLANNERS, 'wall']} 중 하나여야 함: {self.planner!r}")
-        self.mission = Mission(self.cfg, load(WallConfig), load(MissionConfig))
+        self.mission = Mission(self.cfg, load(WallConfig), load(MissionConfig), load(MapConfig),
+                               load(HomingConfig))
         self.use_stamped = self.get_parameter('use_stamped').value
         self.enabled = self.get_parameter('start_enabled').value
         self.scan_timeout = self.get_parameter('scan_timeout').value
@@ -108,9 +111,11 @@ class DriveNode(Node):
         self.prev_aim = None
         if self.enabled and self.planner == 'wall':
             self.mission.start(self.pose, self.now())
+            explore = self.mission.mcfg.explore_time
+            until = f'{explore:.0f}초 탐색 후' if explore > 0.0 else '큐브 확보(~/return_home) 시'
+            how = '지도 최단 경로로' if self.mission.mapret is not None else '갔던 길을 되짚어'
             self.get_logger().info(
-                f'출발 위치 기억 ({self.pose[0]:.2f}, {self.pose[1]:.2f}), '
-                f'{self.mission.mcfg.explore_time:.0f}초 탐색 후 복귀')
+                f'출발 위치 기억 ({self.pose[0]:.2f}, {self.pose[1]:.2f}), {until} {how} 복귀')
         if not self.enabled:
             self.mission.phase = 'IDLE'
             self.publish(0.0, 0.0)
@@ -150,6 +155,8 @@ class DriveNode(Node):
                 self.get_logger().info(f'단계 {self.mission.phase} (위치 {x:.2f}, {y:.2f})')
                 if self.mission.phase == 'DONE':
                     self.get_logger().info('출발 위치 도착, 정지')
+                if self.mission.phase == 'TURN' and self.mission.fallback_reason:
+                    self.get_logger().warn(f'지도 복귀 실패({self.mission.fallback_reason}), 갔던 길을 벽 따라 되짚음')
                 self.last_phase = self.mission.phase
             self.publish(cmd.linear, cmd.angular)
             self.get_logger().debug(
