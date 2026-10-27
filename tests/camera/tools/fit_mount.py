@@ -7,6 +7,9 @@
 사진은 줄자로 렌즈 바로 아래 바닥부터 잰 거리에 큐브 앞면을 맞춰 찍은 것이어야 한다(distance_cm 라벨).
 내부 파라미터는 config/camera.yaml을 쓰고, 큐브 검출은 config/hsv.yaml을 쓴다.
 결과는 출력만 하고 config/camera.yaml은 직접 고친다. --check는 맞출 때 쓰지 않은 사진으로 검증한다.
+--centerline을 주면 큐브가 로봇 중심선(바퀴 가운데) 위에 있었다고 보고 컬러 렌즈 좌우 위치(lens_y_mm)와
+카메라가 좌우로 돌아간 각도(yaw_deg)도 맞춘다. --check 사진도 같이 쓴다.
+로봇을 옆으로 옮겨 렌즈 앞에 큐브를 맞춘 사진에는 쓰지 않는다. 그럴 땐 track_ros.py --tune-lateral로 맞춘다.
 """
 import argparse
 import dataclasses
@@ -26,6 +29,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("dir", help="사진 폴더")
 parser.add_argument("--prefix", required=True, help="맞출 때 쓸 사진 이름 앞부분")
 parser.add_argument("--check", help="검증에 쓸 사진 이름 앞부분")
+parser.add_argument("--centerline", action="store_true", help="큐브가 로봇 중심선 위에 있었다고 보고 좌우 값도 맞춘다")
 args = parser.parse_args()
 
 cam = load_camera()
@@ -79,5 +83,15 @@ def report(name, samples):
 
 
 report("맞춤", fit)
-if args.check:
-    report("검증", bottom_points(args.check))
+check = bottom_points(args.check) if args.check else []
+if check:
+    report("검증", check)
+
+if args.centerline:
+    # 렌즈 기준 좌측 = a + b * 전방 으로 맞추면, 중심선 위 큐브를 0으로 만드는 값은 lens_y = -a, yaw = -atan(b)다.
+    flat = dataclasses.replace(best, lens_x_mm=0.0, lens_y_mm=0.0, yaw_deg=0.0)
+    pts = np.array([flat.ground_point_mm(u, v) for _, u, v in fit + check])
+    (a, b), *_ = np.linalg.lstsq(np.c_[np.ones(len(pts)), pts[:, 0]], pts[:, 1], rcond=None)
+    rest = pts[:, 1] - (a + b * pts[:, 0])
+    print(f"lens_y_mm: {-a:.1f}\nyaw_deg: {-np.degrees(np.arctan(b)):.2f}")
+    print(f"  중심선에서 벗어난 정도: 표준편차 {rest.std():.0f} mm, 최대 {abs(rest).max():.0f} mm (큐브를 놓은 오차 포함)")

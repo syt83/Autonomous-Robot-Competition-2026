@@ -26,6 +26,8 @@ class CameraModel:
     tilt_deg: float = 0.0
     lens_x_mm: float = 0.0
     lens_y_mm: float = 0.0
+    # 카메라가 위에서 볼 때 돌아간 각도(도). 왼쪽으로 돌면 +다.
+    yaw_deg: float = 0.0
 
     def undistort(self, u, v):
         """왜곡된 픽셀 (u, v)를 왜곡 없는 픽셀 좌표로 바꾼다."""
@@ -49,6 +51,9 @@ class CameraModel:
         s = self.height_mm / down
         forward = s * (math.cos(t) - yn * math.sin(t))
         left = -s * xn
+        yaw = math.radians(self.yaw_deg)
+        forward, left = (forward * math.cos(yaw) - left * math.sin(yaw),
+                         forward * math.sin(yaw) + left * math.cos(yaw))
         return forward + self.lens_x_mm, left + self.lens_y_mm
 
 
