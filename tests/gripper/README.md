@@ -39,6 +39,7 @@ python3 test_gripper.py --execute    # 3) 실제 동작
 | `torque_limit` | 최대 토크(0~1000). 큐브와 기구를 누르는 힘. 너무 높으면 기구·서보에 무리 |
 | `grasp_margin` | 닫힘 위치보다 이만큼 이상 덜 닫히고 멈추면 무언가를 잡은 것으로 본다. 큐브는 약 335 덜 닫혀서 150으로 둔다 |
 | `move_timeout_s` | 이 시간 안에 멈추지 않으면 그 자리 위치를 결과로 쓴다 |
+| `grip_squeeze`, `hold_load_max` | 잡은 뒤에는 닫힘 위치 대신 "멈춘 위치 + `grip_squeeze`단계"를 목표로 바꿔, 부하가 `hold_load_max`(0~1000) 이하가 되게 한다. 계속 최대 힘으로 밀면 서보의 과부하 보호(이 서보는 부하 25% 초과가 이어지면)로 토크가 풀려 다시 열리지 않는다 |
 
 전체 파이프라인의 `gripper_node`는 같은 값을 `tests/camera/config/gripper.yaml`에서 읽습니다. 위치를 바꾸면 두 파일을 같이 고칩니다.
 

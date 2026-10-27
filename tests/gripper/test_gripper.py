@@ -50,12 +50,30 @@ class Sts:
         params = (addr, value & 0xFF) if size == 1 else (addr, value & 0xFF, (value >> 8) & 0xFF)
         self._xfer(0x03, params, 0)
 
+    def hold(self, contact, direction, c):
+        # direction: 닫는 방향 (닫을수록 위치가 늘면 +1, 줄면 -1)
+        """잡은 자리에서 squeeze 단계만 더 누르는 위치로 목표를 바꿔, 계속 최대 힘으로 밀지 않게 한다.
+
+        STS3215는 부하가 과부하 기준(2026-10-27 이 서보: 25%)을 보호 시간 넘게 넘으면 토크를 풀어 버린다.
+        큐브를 잡은 채 닫힘 위치를 목표로 두면 토크 제한까지 계속 밀어서 곧 풀린다.
+        """
+        squeeze = int(c["grip_squeeze"])
+        while True:
+            self.write(GOAL_POSITION, int(contact + direction * squeeze), 2)
+            time.sleep(0.3)
+            load = abs(self.load())
+            if load <= c["hold_load_max"] or squeeze <= 0:
+                return squeeze, load
+            squeeze -= 5
+
     def load(self):
         v = self.read(PRESENT_LOAD, 2)
         return -(v & 0x7FFF) if v & 0x8000 else v
 
     def move_and_wait(self, target, c):
         """목표로 보내고 멈출 때까지 기다린 뒤 멈춘 위치를 돌려준다(큐브를 잡으면 목표 전에 멈춘다)."""
+        # 과부하 보호로 토크가 풀렸을 수 있어서 움직일 때마다 다시 켠다
+        self.write(TORQUE_ENABLE, 1, 1)
         self.write(ACCELERATION, int(c["acceleration"]), 1)
         self.write(GOAL_SPEED, int(c["speed"]), 2)
         self.write(GOAL_POSITION, int(target), 2)
@@ -80,7 +98,8 @@ def load_config(path):
     for key in ("open_position", "close_position"):
         if not isinstance(c[key], int) or not 0 <= c[key] <= 4095:
             raise ValueError(f"{key}: 0~4095 정수 필요")
-    for key in ("speed", "acceleration", "torque_limit", "hold_s", "cycles", "move_timeout_s", "grasp_margin"):
+    for key in ("speed", "acceleration", "torque_limit", "hold_s", "cycles", "move_timeout_s", "grasp_margin",
+                "grip_squeeze", "hold_load_max"):
         if isinstance(c[key], bool) or not isinstance(c[key], (int, float)) or c[key] < 0:
             raise ValueError(f"{key}: 0 이상 숫자 필요")
     if c["torque_limit"] > 1000:
@@ -110,9 +129,12 @@ def execute(servo, c):
         time.sleep(c["hold_s"])
         pos = servo.move_and_wait(c["close_position"], c)
         short = (c["close_position"] - pos) * direction
-        result = "잡음" if short >= c["grasp_margin"] else "빈손"
+        grasped = short >= c["grasp_margin"]
         print(f"[{n}/{int(c['cycles'])}] 닫기 -> 목표 {c['close_position']}, 멈춘 위치 {pos}, "
-              f"부하 {servo.load()} ({result}, {short}단계 덜 닫힘)")
+              f"부하 {servo.load()} ({'잡음' if grasped else '빈손'}, {short}단계 덜 닫힘)")
+        if grasped:
+            squeeze, load = servo.hold(pos, direction, c)
+            print(f"          잡은 채 유지: {squeeze}단계 더 누름, 부하 {load}")
         time.sleep(c["hold_s"])
     print("완료: 열린 상태로 복귀")
     servo.move_and_wait(c["open_position"], c)

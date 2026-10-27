@@ -10,5 +10,7 @@
   "move_timeout_s": 2.0,
   "grasp_margin": 150,
   "hold_s": 1.0,
-  "cycles": 3
+  "cycles": 3,
+  "grip_squeeze": 30,
+  "hold_load_max": 200
 }
