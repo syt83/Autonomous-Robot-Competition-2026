@@ -23,5 +23,10 @@ gripper_node:
     # 닫을 때 close_position보다 이만큼 이상 덜 닫히고 멈추면 무언가(큐브)를 잡은 것으로 본다.
     # 큐브를 잡으면 약 2105에서 멈춰 1770보다 약 335 덜 닫힌다. 빈손이면 0 근처다. 그 사이로 정했다
     grasp_margin: 150
+    # 잡은 뒤에는 닫힘 위치 대신 "멈춘 위치 + grip_squeeze단계"를 목표로 바꿔 부하를 hold_load_max(0~1000) 이하로 둔다.
+    # 계속 최대 힘(토크 제한)으로 밀면 이 서보의 과부하 보호(부하 25% 초과가 이어지면)로 토크가 풀려 다시 열리지 않았다
+    # (2026-10-27 그리퍼 단독 테스트).
+    grip_squeeze: 30
+    hold_load_max: 200
     open_on_start: true     # 노드가 뜨면 열린 위치로 간다
     torque_off_on_exit: true

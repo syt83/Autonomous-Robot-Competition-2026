@@ -26,6 +26,7 @@ class GripperNode(Node):
             'hardware': True, 'port': '/dev/ttyACM0', 'baud': 1000000, 'servo_id': 6,
             'open_position': 0, 'close_position': 0, 'speed': 1500, 'acceleration': 50,
             'torque_limit': 500, 'move_timeout_s': 2.0, 'grasp_margin': 40,
+            'grip_squeeze': 30, 'hold_load_max': 200,
             'open_on_start': True, 'torque_off_on_exit': True,
         }
         for name, value in defaults.items():
@@ -85,6 +86,11 @@ class GripperNode(Node):
         direction = 1 if target > self.p['open_position'] else -1
         short = (target - final) * direction
         grasped = short >= self.p['grasp_margin'] if self.servo is not None else True
+        if grasped and self.servo is not None:
+            # 계속 최대 힘으로 밀면 과부하 보호로 토크가 풀린다. 살짝만 더 누르는 위치로 바꿔 쥔다
+            with self.lock:
+                squeeze, load = self.servo.hold(final, direction, self.p['grip_squeeze'], self.p['hold_load_max'])
+            self.get_logger().info(f'잡은 채 유지: {squeeze}단계 더 누름, 부하 {load}')
         response.success = bool(grasped)
         response.message = f'{"grasped" if grasped else "empty"} at {final} (target {target})'
         self.get_logger().info(f'닫기 결과: {"잡음" if grasped else "빈손"} ({short}단계 덜 닫힘)')

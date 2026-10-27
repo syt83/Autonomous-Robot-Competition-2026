@@ -126,6 +126,8 @@ class StsServo:
 
         큐브를 잡으면 목표에 못 가고 멈춘다. 멈춤은 위치가 settle_s 동안 변하지 않는 것으로 판단한다.
         """
+        # 과부하 보호로 토크가 풀렸을 수 있어서 움직일 때마다 다시 켠다
+        self.torque(True)
         self.move(position, speed, acceleration)
         end = time.monotonic() + timeout_s
         last, still_since = None, None
@@ -141,3 +143,18 @@ class StsServo:
             last = pos
             time.sleep(0.02)
         return self.position()
+
+    def hold(self, contact, direction, squeeze, load_max):
+        """잡은 자리(contact)에서 squeeze 단계만 더 누르는 위치를 목표로 바꿔, 부하가 load_max 이하가 되게 한다.
+
+        STS3215는 부하가 과부하 기준(2026-10-27 이 서보: 25%)을 보호 시간 넘게 넘으면 토크를 풀어 버린다.
+        큐브를 잡은 채 닫힘 위치를 목표로 두면 토크 제한까지 계속 밀어서 곧 풀리고 다시 열리지 않는다.
+        direction은 닫는 방향(위치가 늘면 +1, 줄면 -1). 실제로 쓴 squeeze와 부하를 돌려준다.
+        """
+        while True:
+            self.bus.write(self.id, GOAL_POSITION, int(contact + direction * squeeze), 2)
+            time.sleep(0.3)
+            load = abs(self.load())
+            if load <= load_max or squeeze <= 0:
+                return squeeze, load
+            squeeze = max(0, squeeze - 5)
