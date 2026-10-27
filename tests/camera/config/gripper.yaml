@@ -9,16 +9,19 @@ gripper_node:
     baud: 1000000
     servo_id: 6
 
-    # TODO(A): 손으로 열고 닫아 보며 위치를 재서 넣는다 (scripts/gripper_sts.py watch).
-    # 둘 다 0이면 미설정으로 보고 서보를 움직이지 않는다.
-    open_position: 0
-    close_position: 0
+    # 2026-10-27 토크를 끄고 손으로 움직여 잰 위치: 활짝 열림 2637, 닫힘(집게가 맞닿음) 1756,
+    # 큐브(50 mm)를 끼우고 닫음 2105. 닫을수록 숫자가 줄어든다(열림~닫힘 약 77도).
+    # 기구 끝에 닿아 서보가 계속 힘을 주지 않도록 양 끝에서 조금 안쪽으로 잡았다.
+    # 둘이 같으면 미설정으로 보고 서보를 움직이지 않는다.
+    open_position: 2600
+    close_position: 1770
 
     speed: 1500             # 단계/초. 0이면 최대
     acceleration: 50        # 0이면 최대
     torque_limit: 500       # 0~1000. 큐브를 누르는 힘. 너무 높으면 기구·서보에 무리
     move_timeout_s: 2.0     # 이 시간 안에 멈추지 않으면 그 자리 위치를 결과로 쓴다
-    # 닫을 때 close_position보다 이만큼 이상 덜 닫히고 멈추면 무언가(큐브)를 잡은 것으로 본다
-    grasp_margin: 40
+    # 닫을 때 close_position보다 이만큼 이상 덜 닫히고 멈추면 무언가(큐브)를 잡은 것으로 본다.
+    # 큐브를 잡으면 약 2105에서 멈춰 1770보다 약 335 덜 닫힌다. 빈손이면 0 근처다. 그 사이로 정했다
+    grasp_margin: 150
     open_on_start: true     # 노드가 뜨면 열린 위치로 간다
     torque_off_on_exit: true
