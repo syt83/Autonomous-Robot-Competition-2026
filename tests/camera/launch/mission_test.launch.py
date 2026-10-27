@@ -1,9 +1,10 @@
-"""카메라 큐브 접근 + LiDAR 주행을 같이 시험하는 launch (Pi에서 실행).
+"""전체 파이프라인 시험 launch: LiDAR 주행 + 카메라 큐브 접근 + 그리퍼 (Pi에서 실행).
 
   robot_navigation/robot.launch.py (use_drive:=false)  모터 /odom, 라이다 /scan
   drive_node        벽 따라가기 탐색·복귀        → cmd_vel_nav
   cube.launch.py    카메라 드라이버 + cube_node   → /perception/cube
   approach_node     큐브가 1.2 m 안에 확정되면 큐브까지 간다 → cmd_vel_approach
+  gripper_node      출발할 때 열고, 큐브 앞에서 정지했을 때 닫는다 (서보 MG90S, GPIO18)
   twist_mux         approach(50) > navigation(10) → /cmd_vel
 
 B 파트 파일은 고치지 않는다. 주행 노드를 직접 띄우는 이유는 출력을 /cmd_vel 대신 cmd_vel_nav로 내보내
@@ -11,6 +12,8 @@ twist_mux에 넣기 위해서다. 같이 쓰는 방식이 정해지면 robot_bri
 
 사용:
   ros2 launch cube_perception mission_test.launch.py
+  ros2 launch cube_perception mission_test.launch.py use_gripper:=false        # 그리퍼 없이
+  ros2 launch cube_perception mission_test.launch.py gripper_hardware:=false   # 서보 없이 로그만
   출발: scripts/mission_start.sh   정지: scripts/mission_stop.sh
 """
 import os
@@ -19,6 +22,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -55,7 +59,18 @@ def generate_launch_description():
         name='approach_node',
         output='screen',
         emulate_tty=True,
-        parameters=[_share('cube_perception', 'config', 'approach.yaml')],
+        parameters=[_share('cube_perception', 'config', 'approach.yaml'),
+                    {'use_gripper': LaunchConfiguration('use_gripper')}],
+    )
+    gripper = Node(
+        package='cube_perception',
+        executable='gripper_node',
+        name='gripper_node',
+        output='screen',
+        emulate_tty=True,
+        condition=IfCondition(LaunchConfiguration('use_gripper')),
+        parameters=[_share('cube_perception', 'config', 'gripper.yaml'),
+                    {'hardware': LaunchConfiguration('gripper_hardware')}],
     )
     mux = Node(
         package='twist_mux',
@@ -70,5 +85,8 @@ def generate_launch_description():
         # OpenCR은 ttyACM1이었다. 번호 대신 by-id 경로를 쓴다.
         DeclareLaunchArgument('motor_port', default_value=OPENCR_PORT),
         DeclareLaunchArgument('lidar_port', default_value='/dev/ttyUSB0'),
-        robot, drive, cube, approach, mux,
+        DeclareLaunchArgument('use_gripper', default_value='true'),
+        DeclareLaunchArgument('gripper_hardware', default_value='true',
+                              description='false면 서보 없이 로그만 남긴다'),
+        robot, drive, cube, approach, gripper, mux,
     ])

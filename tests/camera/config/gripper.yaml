@@ -1,0 +1,13 @@
+# gripper_node 파라미터. 값은 그리퍼 단독 테스트(tests/gripper/config.json)와 같게 둔다.
+# 각도는 임시값이다. 서보 혼만 단 상태로 방향을 확인한 뒤 기구 한계에 닿지 않는 값으로 맞춘다.
+gripper_node:
+  ros__parameters:
+    hardware: true          # false면 서보 없이 로그만 (노트북 시험용)
+    gpio_pin: 18            # BCM 번호. 서보 신호선
+    min_pulse_ms: 0.5
+    max_pulse_ms: 2.4
+    open_angle: 120.0
+    close_angle: 60.0
+    move_time_s: 1.5        # 열기·닫기에 걸리는 시간
+    step_deg: 2.0
+    open_on_start: true     # 노드가 뜨면 열린 각도로 간다

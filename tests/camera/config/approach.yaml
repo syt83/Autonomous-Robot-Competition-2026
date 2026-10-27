@@ -8,6 +8,9 @@ approach_node:
     rate_hz: 20.0
     cube_timeout: 0.5         # 이 시간 동안 /perception/cube가 없으면 큐브를 못 본 것으로 본다
     return_service: /drive_node/return_home
+    use_gripper: true         # 출발할 때 열고, 큐브 앞에서 닫는다 (gripper_node)
+    gripper_open_service: /gripper_node/open
+    gripper_close_service: /gripper_node/close
 
     # LiDAR 각도 변환. 주행 노드의 drive.yaml과 같은 값이어야 한다.
     scan_yaw_deg: 180.0
@@ -26,8 +29,10 @@ approach_node:
     creep_start_m: 0.25       # 이보다 가까우면 큐브가 화면 아래로 빠지기 시작한다 (렌즈 앞 약 12 cm부터 바닥이 보임)
     creep_speed: 0.05
     creep_distance_m: 0.20    # TODO(A·C): 그리퍼 장착 상태에서 큐브가 그리퍼 안쪽까지 들어오는 거리를 재서 정한다
+                              # ToF가 오기 전까지는 이 거리만큼 가면 큐브가 그리퍼 안에 있다고 보고 닫는다
     memory_s: 3.0
     corridor_half_m: 0.11
     obstacle_margin_m: 0.10
     retry_s: 3.0
     captured_hold_s: 0.5
+    captured_timeout_s: 6.0   # 그리퍼 닫기·복귀 요청이 이 안에 끝나지 않아도 제어를 돌려준다
