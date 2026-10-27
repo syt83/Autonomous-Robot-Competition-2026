@@ -1,0 +1,190 @@
+"""큐브 접근 경로 생성. ROS에 의존하지 않는다.
+
+주행 노드(B, 벽 따라가기)가 탐색하는 동안 /perception/cube를 보고 있다가, 큐브가 가까이 확정되면
+제어를 넘겨받아 큐브까지 가고, 큐브를 잡을 자리에 오면 주행 노드에 복귀를 알린다.
+
+단계:
+  IDLE      시작 신호 전. 아무것도 내보내지 않는다.
+  SEARCH    큐브를 찾는 중. 아무것도 내보내지 않는다(주행 노드가 움직인다).
+  ALIGN     제자리 회전으로 큐브 방향을 맞춘다.
+  APPROACH  큐브까지 원호(pure pursuit)로 간다. 가까울수록 느리게.
+  CREEP     큐브가 카메라 아래로 사라지는 거리부터 오도메트리로 정해진 만큼 곧게 서행한다.
+  CAPTURED  정지하고 복귀를 요청한다(on_captured 호출). TODO(A): 그리퍼 닫기·스위치 확인(gripper_io)
+  DONE      제어를 돌려준다. 주행 노드가 출발 위치로 복귀한다.
+
+큐브 위치는 확정될 때마다 오도메트리 좌표로 저장한다. 카메라가 잠깐 놓쳐도(OCCLUDED, 근접 사각지대)
+저장한 위치를 로봇 기준으로 다시 계산해서 계속 간다.
+
+LiDAR는 큐브(높이 50 mm)를 보지 못한다(스캔 높이 약 165 mm). 그래서 큐브까지 가는 길에 LiDAR 점이 있으면
+그건 벽이나 장애물이다. 그 경우 접근을 그만두고 주행 노드에 맡긴 뒤 잠시 후 다시 시도한다.
+"""
+import math
+from dataclasses import dataclass
+
+# robot_interfaces/msg/Cube 상태 값과 같다
+CUBE_NONE, CUBE_TRACKING, CUBE_OCCLUDED, CUBE_IN_GRIPPER = 0, 1, 2, 3
+
+
+@dataclass
+class ApproachConfig:
+    engage_m: float = 1.2          # 큐브가 이 거리 안에서 확정되면 접근을 시작한다
+    min_confidence: float = 0.6    # 이 신뢰도 이상일 때만 시작한다
+    align_tol_deg: float = 5.0     # 방위각이 이 안이면 정렬 끝
+    realign_deg: float = 20.0      # 접근 중 방위각이 이보다 커지면 다시 제자리 정렬
+    turn_kp: float = 2.0           # 방위각(rad)당 회전 속도
+    max_angular: float = 0.8       # rad/s
+    fast_speed: float = 0.15       # m/s, 큐브가 멀 때
+    slow_speed: float = 0.08       # m/s, slow_m 안에서 (perception.md: 카메라 지연 때문에 0.08)
+    slow_m: float = 0.6
+    creep_start_m: float = 0.25    # 큐브가 이 거리보다 가까우면 서행 단계로 넘어간다
+    creep_speed: float = 0.05
+    creep_distance_m: float = 0.20 # 서행 단계에서 곧게 갈 거리 (그리퍼 장착 후 실측해 정한다)
+    memory_s: float = 3.0          # 큐브를 마지막으로 확정한 뒤 이 시간까지 저장 위치를 쓴다
+    corridor_half_m: float = 0.11  # 길 막힘 검사 폭의 절반 (로봇 폭 180 mm의 절반 + 여유)
+    obstacle_margin_m: float = 0.10  # 큐브보다 이만큼 앞에 LiDAR 점이 있으면 막힌 것
+    retry_s: float = 3.0           # 막혀서 그만둔 뒤 이 시간 동안 다시 시도하지 않는다
+    captured_hold_s: float = 0.5   # 잡은 뒤 이 시간 정지하고 제어를 돌려준다
+
+
+@dataclass
+class Command:
+    linear: float
+    angular: float
+
+
+def _wrap(a):
+    return math.atan2(math.sin(a), math.cos(a))
+
+
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+class Approach:
+    def __init__(self, cfg: ApproachConfig, on_captured=None):
+        self.cfg = cfg
+        self.on_captured = on_captured or (lambda: None)
+        self.phase = 'IDLE'
+        self.cube_odom = None       # 마지막으로 확정한 큐브 위치 (오도메트리 x, y)
+        self.cube_seen_t = None
+        self.retry_until = 0.0
+        self.creep_from = None
+        self.phase_t = 0.0
+        self.reason = ''
+
+    def start(self):
+        self.phase = 'SEARCH'
+        self.cube_odom = None
+
+    def stop(self):
+        self.phase = 'IDLE'
+
+    def _set(self, phase, t, reason=''):
+        self.phase, self.phase_t, self.reason = phase, t, reason
+
+    def _remember(self, cube, pose, t):
+        """확정된 큐브(로봇 기준 x, y)를 오도메트리 좌표로 저장한다."""
+        px, py, yaw = pose
+        self.cube_odom = (px + cube.x * math.cos(yaw) - cube.y * math.sin(yaw),
+                          py + cube.x * math.sin(yaw) + cube.y * math.cos(yaw))
+        self.cube_seen_t = t
+
+    def _relative(self, pose):
+        """저장한 큐브 위치를 지금 로봇 기준 (전방, 좌측)으로 바꾼다."""
+        px, py, yaw = pose
+        dx, dy = self.cube_odom[0] - px, self.cube_odom[1] - py
+        return dx * math.cos(yaw) + dy * math.sin(yaw), -dx * math.sin(yaw) + dy * math.cos(yaw)
+
+    def _blocked(self, points, cube_dist):
+        """로봇 앞 통로(폭 2 x corridor_half_m) 안, 큐브보다 앞에 LiDAR 점이 있으면 막힌 것이다."""
+        limit = cube_dist - self.cfg.obstacle_margin_m
+        return any(0.0 < x < limit and abs(y) <= self.cfg.corridor_half_m for x, y in points)
+
+    def step(self, cube, pose, points, t):
+        """한 번 갱신한다.
+
+        cube: 최신 /perception/cube (state, x, y, confidence 속성). 없으면 None
+        pose: 오도메트리 (x, y, yaw)
+        points: LiDAR 점들의 로봇 기준 (x, y) 목록
+        반환: Command, 또는 제어를 넘겨받지 않을 때 None
+        """
+        c = self.cfg
+        if self.phase in ('IDLE', 'DONE') or pose is None:
+            return None
+
+        fresh = cube is not None and cube.state == CUBE_TRACKING
+        if fresh:
+            self._remember(cube, pose, t)
+        known = self.cube_odom is not None and t - self.cube_seen_t <= c.memory_s
+
+        if self.phase == 'SEARCH':
+            if t < self.retry_until or not fresh or cube.confidence < c.min_confidence:
+                return None
+            if math.hypot(cube.x, cube.y) > c.engage_m:
+                return None
+            self._set('ALIGN', t, '큐브 확정')
+
+        if self.phase == 'CAPTURED':
+            if t - self.phase_t >= c.captured_hold_s:
+                self._set('DONE', t)
+                return None
+            return Command(0.0, 0.0)
+
+        if self.phase == 'CREEP':
+            sx, sy = self.creep_from
+            if math.hypot(pose[0] - sx, pose[1] - sy) >= c.creep_distance_m:
+                self._set('CAPTURED', t, '서행 거리 도달')
+                self.on_captured()
+                return Command(0.0, 0.0)
+            if self._blocked(points, c.creep_distance_m):
+                self._set('SEARCH', t, '서행 중 앞이 막힘')
+                self.retry_until = t + c.retry_s
+                return Command(0.0, 0.0)
+            return Command(c.creep_speed, 0.0)
+
+        # ALIGN, APPROACH
+        if not known:
+            self._set('SEARCH', t, '큐브를 놓침')
+            return Command(0.0, 0.0)
+        x, y = self._relative(pose)
+        dist = math.hypot(x, y)
+        bearing = math.atan2(y, x)
+
+        if dist <= c.creep_start_m and abs(bearing) <= math.radians(c.realign_deg):
+            self._set('CREEP', t, '사각지대 진입')
+            self.creep_from = (pose[0], pose[1])
+            return Command(c.creep_speed, 0.0)
+
+        if self._blocked(points, dist):
+            self._set('SEARCH', t, '큐브 앞이 막힘')
+            self.retry_until = t + c.retry_s
+            return Command(0.0, 0.0)
+
+        if self.phase == 'ALIGN':
+            if abs(bearing) <= math.radians(c.align_tol_deg):
+                self._set('APPROACH', t)
+            else:
+                return Command(0.0, _clamp(c.turn_kp * bearing, -c.max_angular, c.max_angular))
+
+        if abs(bearing) > math.radians(c.realign_deg):
+            self._set('ALIGN', t, '방향 크게 틀어짐')
+            return Command(0.0, _clamp(c.turn_kp * bearing, -c.max_angular, c.max_angular))
+
+        # pure pursuit: 큐브를 지나는 원호. 곡률 = 2y / d^2
+        speed = c.slow_speed if dist <= c.slow_m else c.fast_speed
+        curvature = 2.0 * y / (dist * dist)
+        angular = _clamp(speed * curvature, -c.max_angular, c.max_angular)
+        return Command(speed, angular)
+
+
+def scan_points(ranges, angle_min, angle_increment, range_min, scan_yaw_deg, scan_direction,
+                self_filter_range):
+    """LiDAR 스캔을 로봇 기준 (x, y) 점으로 바꾼다. 각도 변환은 주행 노드(drive.yaml)와 같게 한다."""
+    yaw = math.radians(scan_yaw_deg)
+    out = []
+    for i, r in enumerate(ranges):
+        if not math.isfinite(r) or r < max(range_min, self_filter_range):
+            continue
+        a = _wrap(yaw + scan_direction * (angle_min + i * angle_increment))
+        out.append((r * math.cos(a), r * math.sin(a)))
+    return out

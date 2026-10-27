@@ -13,9 +13,11 @@ D435i ─▶ realsense2_camera ─▶ /camera/camera/color/image_raw ─▶ cube
 | 경로 | 내용 | Pi로 보내나 |
 |---|---|---|
 | `cube_detector/` | ROS에 의존하지 않는 검출 코어 (HSV 검출, 거리 계산, 검증 게이트, 시간 필터) | 보냄 |
-| `cube_perception/cube_node.py` | ROS 2 노드 | 보냄 |
+| `cube_perception/cube_node.py` | ROS 2 노드: `/perception/cube` 발행 | 보냄 |
+| `cube_perception/approach.py`, `approach_node.py` | 큐브 접근 경로 생성 (ROS 없는 규칙 + ROS 노드) | 보냄 |
 | `config/` | `hsv.yaml`(검출), `camera.yaml`(카메라·장착), `gate.yaml`(게이트·필터). 현장 조정값은 여기에만 둔다 | 보냄 |
 | `launch/cube.launch.py` | 카메라 드라이버 + `cube_node` | 보냄 |
+| `launch/mission_test.launch.py` | 모터·라이다·주행 노드(B) + 카메라 + 큐브 접근 + twist_mux | 보냄 |
 | `scripts/` | `deploy_to_pi.sh`(노트북 → Pi 복사·빌드), `pi_cube.sh`(Pi에서 실행) | 보냄 |
 | `test/` | 단위 테스트 (`python3 -m pytest tests/camera -q`) | 보냄 |
 | `tools/` | 노트북 전용 도구 (촬영, 평가, 캘리브레이션, 실시간 확인) | 보내지 않음 |
@@ -55,3 +57,34 @@ mkdir -p ~/cube_ws/src && ln -s ~/robot_ws/tests/camera ~/cube_ws/src/cube_perce
 cd ~/cube_ws && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install
 source install/setup.bash && ros2 launch cube_perception cube.launch.py
 ```
+
+## 큐브 접근 + LiDAR 주행 같이 시험하기
+
+```
+/scan, /odom ─▶ drive_node (B, 벽 따라가기) ─▶ cmd_vel_nav ──────┐
+/perception/cube, /scan, /odom ─▶ approach_node ─▶ cmd_vel_approach ─┤ twist_mux ─▶ /cmd_vel
+                                                                     └ approach(50) > navigation(10)
+```
+
+| 단계 | 동작 |
+|---|---|
+| SEARCH | 아무것도 내보내지 않는다. 주행 노드가 벽을 따라 탐색한다 |
+| ALIGN | 큐브가 1.2 m 안에 확정되면 제어를 넘겨받아 제자리에서 방향을 맞춘다 |
+| APPROACH | 큐브를 지나는 원호로 간다. 0.6 m 안에서는 0.08 m/s |
+| CREEP | 큐브가 0.25 m 안으로 들어와 카메라 아래로 빠지면 오도메트리로 0.20 m 곧게 서행 |
+| CAPTURED | 정지하고 `/drive_node/return_home`을 불러 주행 노드가 출발 위치로 복귀하게 한다 |
+
+- 큐브 위치는 확정될 때마다 오도메트리 좌표로 저장한다. 카메라가 잠깐 놓치거나 가까이서 화면 밖으로 나가도 계속 간다.
+- LiDAR는 큐브(50 mm)를 보지 못하므로, 큐브까지 가는 길에 LiDAR 점이 있으면 벽·장애물로 보고 접근을 그만둔다. 3초 동안 주행 노드에 맡긴 뒤 다시 시도한다.
+- 주행 노드(B) 파일은 고치지 않았다. B가 열어 둔 `~/return_home` 서비스를 쓴다.
+- **아직 그리퍼를 닫지 않는다.** 서보·ToF·스위치(`gripper_io`)가 생기면 CREEP·CAPTURED에서 쓴다.
+
+Pi에서 (`deploy_to_pi.sh`로 올린 뒤):
+
+```bash
+~/nav_ws/src/cube_perception/scripts/pi_mission_test.sh     # 실행. 출발 신호 전에는 움직이지 않는다
+~/nav_ws/src/cube_perception/scripts/mission_start.sh       # 다른 터미널에서 출발
+~/nav_ws/src/cube_perception/scripts/mission_stop.sh        # 정지
+```
+
+설정은 `config/approach.yaml`, `config/twist_mux.yaml`이다. LiDAR 각도 값(`scan_yaw_deg` 등)은 주행 노드의 `drive.yaml`과 같아야 한다.
