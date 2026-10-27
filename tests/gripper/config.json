@@ -2,13 +2,13 @@
   "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7A057560-if00",
   "baud": 1000000,
   "servo_id": 6,
-  "open_position": 0,
-  "close_position": 0,
+  "open_position": 2600,
+  "close_position": 1770,
   "speed": 1500,
   "acceleration": 50,
   "torque_limit": 500,
   "move_timeout_s": 2.0,
-  "grasp_margin": 40,
+  "grasp_margin": 150,
   "hold_s": 1.0,
   "cycles": 3
 }
