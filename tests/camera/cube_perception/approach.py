@@ -9,7 +9,9 @@
   ALIGN     제자리 회전으로 큐브 방향을 맞춘다.
   APPROACH  큐브까지 원호(pure pursuit)로 간다. 가까울수록 느리게.
   CREEP     큐브가 카메라 아래로 사라지는 거리부터 오도메트리로 정해진 만큼 곧게 서행한다.
-  CAPTURED  정지하고 복귀를 요청한다(on_captured 호출). TODO(A): 그리퍼 닫기·스위치 확인(gripper_io)
+  CAPTURED  정지하고 on_captured를 부른다(노드가 그리퍼를 닫고 복귀를 요청한다). 노드가 finish()를 부를
+            때까지(최대 captured_timeout_s) 정지한 채 제어를 쥐고 있다. 그리퍼가 닫히는 동안 주행 노드가
+            움직이지 않게 하기 위해서다. TODO(A): 스위치로 확보 확인(VERIFY)
   DONE      제어를 돌려준다. 주행 노드가 출발 위치로 복귀한다.
 
 큐브 위치는 확정될 때마다 오도메트리 좌표로 저장한다. 카메라가 잠깐 놓쳐도(OCCLUDED, 근접 사각지대)
@@ -43,7 +45,8 @@ class ApproachConfig:
     corridor_half_m: float = 0.11  # 길 막힘 검사 폭의 절반 (로봇 폭 180 mm의 절반 + 여유)
     obstacle_margin_m: float = 0.10  # 큐브보다 이만큼 앞에 LiDAR 점이 있으면 막힌 것
     retry_s: float = 3.0           # 막혀서 그만둔 뒤 이 시간 동안 다시 시도하지 않는다
-    captured_hold_s: float = 0.5   # 잡은 뒤 이 시간 정지하고 제어를 돌려준다
+    captured_hold_s: float = 0.5   # 잡은 뒤 최소 이 시간은 정지한다
+    captured_timeout_s: float = 6.0  # finish()가 오지 않아도 이 시간이 지나면 제어를 돌려준다
 
 
 @dataclass
@@ -71,10 +74,23 @@ class Approach:
         self.creep_from = None
         self.phase_t = 0.0
         self.reason = ''
+        self.finished = False
 
     def start(self):
         self.phase = 'SEARCH'
         self.cube_odom = None
+        self.finished = False
+
+    def missed(self, t):
+        """그리퍼가 빈손으로 닫혔다. 큐브를 다시 찾는다(retry_s 뒤부터)."""
+        self.cube_odom = None
+        self.finished = False
+        self.retry_until = t + self.cfg.retry_s
+        self._set('SEARCH', t, '빈손, 다시 찾기')
+
+    def finish(self):
+        """확보 뒤 처리(그리퍼 닫기, 복귀 요청)가 끝났다고 알린다. 그 뒤 제어를 돌려준다."""
+        self.finished = True
 
     def stop(self):
         self.phase = 'IDLE'
@@ -125,8 +141,9 @@ class Approach:
             self._set('ALIGN', t, '큐브 확정')
 
         if self.phase == 'CAPTURED':
-            if t - self.phase_t >= c.captured_hold_s:
-                self._set('DONE', t)
+            held = t - self.phase_t
+            if (self.finished and held >= c.captured_hold_s) or held >= c.captured_timeout_s:
+                self._set('DONE', t, '' if self.finished else '확보 처리 시간 초과')
                 return None
             return Command(0.0, 0.0)
 

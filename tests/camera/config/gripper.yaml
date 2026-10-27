@@ -1,0 +1,32 @@
+# gripper_node 파라미터. 그리퍼 서보는 SO-ARM 팔로워 집게와 같은 Feetech STS3215 + USB 버스 서보 어댑터다.
+# 2026-10-27 Pi에서 확인: 어댑터 /dev/ttyACM0 (CH343, 1a86:55d3), 1 Mbps, 서보 ID 6, 모델 777, 12.4 V.
+# 위치는 0~4095(한 바퀴), 속도는 단계/초다.
+gripper_node:
+  ros__parameters:
+    hardware: true          # false면 서보 없이 로그만 (노트북 시험용)
+    # ttyACM 번호는 꽂는 순서에 따라 바뀌어서 by-id 경로를 쓴다
+    port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7A057560-if00
+    baud: 1000000
+    servo_id: 6
+
+    # 2026-10-27 토크를 끄고 손으로 움직여 잰 위치: 활짝 열림 2637, 닫힘(집게가 맞닿음) 1756,
+    # 큐브(50 mm)를 끼우고 닫음 2105. 닫을수록 숫자가 줄어든다(열림~닫힘 약 77도).
+    # 기구 끝에 닿아 서보가 계속 힘을 주지 않도록 양 끝에서 조금 안쪽으로 잡았다.
+    # 둘이 같으면 미설정으로 보고 서보를 움직이지 않는다.
+    open_position: 2600
+    close_position: 1770
+
+    speed: 1500             # 단계/초. 0이면 최대
+    acceleration: 50        # 0이면 최대
+    torque_limit: 500       # 0~1000. 큐브를 누르는 힘. 너무 높으면 기구·서보에 무리
+    move_timeout_s: 2.0     # 이 시간 안에 멈추지 않으면 그 자리 위치를 결과로 쓴다
+    # 닫을 때 close_position보다 이만큼 이상 덜 닫히고 멈추면 무언가(큐브)를 잡은 것으로 본다.
+    # 큐브를 잡으면 약 2105에서 멈춰 1770보다 약 335 덜 닫힌다. 빈손이면 0 근처다. 그 사이로 정했다
+    grasp_margin: 150
+    # 잡은 뒤에는 닫힘 위치 대신 "멈춘 위치 + grip_squeeze단계"를 목표로 바꿔 부하를 hold_load_max(0~1000) 이하로 둔다.
+    # 계속 최대 힘(토크 제한)으로 밀면 이 서보의 과부하 보호(부하 25% 초과가 이어지면)로 토크가 풀려 다시 열리지 않았다
+    # (2026-10-27 그리퍼 단독 테스트).
+    grip_squeeze: 30
+    hold_load_max: 200
+    open_on_start: true     # 노드가 뜨면 열린 위치로 간다
+    torque_off_on_exit: true

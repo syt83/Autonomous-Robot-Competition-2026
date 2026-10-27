@@ -35,6 +35,8 @@ def run(cube_xy, pose=(0.0, 0.0, 0.0), points=(), steps=600, cfg=None):
             x, y, yaw = pose
             pose = (x + cmd.linear * math.cos(yaw) * DT, y + cmd.linear * math.sin(yaw) * DT,
                     yaw + cmd.angular * DT)
+        if captured and not ap.finished:
+            ap.finish()  # 노드가 그리퍼를 닫고 복귀를 요청한 것으로 본다
         if ap.phase == 'DONE':
             break
     return ap, pose, phases, captured
@@ -101,3 +103,28 @@ def test_scan_points_follow_drive_yaml_convention():
     pts = scan_points([1.0, 0.05, float('inf')], 0.0, math.pi / 2, 0.0, 180.0, -1.0, 0.12)
     assert len(pts) == 1
     assert abs(pts[0][0] + 1.0) < 1e-9 and abs(pts[0][1]) < 1e-9
+
+
+def test_captured_holds_until_finish_or_timeout():
+    cfg = ApproachConfig(captured_hold_s=0.5, captured_timeout_s=6.0)
+    ap = Approach(cfg)
+    ap.start()
+    ap._set('CAPTURED', 0.0)
+    assert ap.step(None, (0, 0, 0), [], 3.0).linear == 0.0  # 그리퍼가 닫히는 동안 제어를 쥐고 정지
+    ap.finish()
+    assert ap.step(None, (0, 0, 0), [], 3.1) is None and ap.phase == 'DONE'
+    ap2 = Approach(cfg)
+    ap2.start()
+    ap2._set('CAPTURED', 0.0)
+    assert ap2.step(None, (0, 0, 0), [], 6.5) is None and ap2.reason == '확보 처리 시간 초과'
+
+
+def test_missed_goes_back_to_search_after_retry():
+    ap = Approach(ApproachConfig(retry_s=3.0))
+    ap.start()
+    ap._set('CAPTURED', 0.0)
+    ap.missed(1.0)
+    assert ap.phase == 'SEARCH' and ap.cube_odom is None
+    near = SimpleNamespace(state=CUBE_TRACKING, x=0.5, y=0.0, confidence=1.0)
+    assert ap.step(near, (0, 0, 0), [], 2.0) is None          # 3초 동안은 다시 잡지 않는다
+    assert ap.step(near, (0, 0, 0), [], 4.5) is not None and ap.phase in ('ALIGN', 'APPROACH')

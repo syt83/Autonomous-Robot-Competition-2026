@@ -5,7 +5,10 @@
       우선순위로 /cmd_vel에 넘긴다. 접근하지 않을 때는 아무것도 내보내지 않으므로 twist_mux 시간 초과 뒤
       주행 노드가 다시 움직인다.
 서비스: ~/enable (std_srvs/SetBool) 출발·정지. 시작 신호 전에는 움직이지 않는다(규정).
-호출:   큐브를 잡으면 /drive_node/return_home (std_srvs/Trigger)을 불러 주행 노드가 복귀하게 한다.
+호출:   출발할 때 /gripper_node/open으로 그리퍼를 연다.
+        큐브를 잡을 자리에 오면 정지한 채 /gripper_node/close로 그리퍼를 닫고, 다 닫히면
+        /drive_node/return_home (std_srvs/Trigger)을 불러 주행 노드가 복귀하게 한 뒤 제어를 돌려준다.
+        그리퍼가 빈손으로 닫히면(~/close의 success=false) 다시 열고 큐브를 다시 찾는다(retry_on_empty).
 
 경로 생성 규칙은 approach.py에 있다. 설정은 config/approach.yaml에서 읽는다.
 """
@@ -36,13 +39,17 @@ class ApproachNode(Node):
         self.declare_parameter('rate_hz', 20.0)
         self.declare_parameter('cube_timeout', 0.5)
         self.declare_parameter('return_service', '/drive_node/return_home')
+        self.declare_parameter('use_gripper', True)
+        self.declare_parameter('retry_on_empty', True)
+        self.declare_parameter('gripper_open_service', '/gripper_node/open')
+        self.declare_parameter('gripper_close_service', '/gripper_node/close')
         # LiDAR 각도 변환. 주행 노드의 drive.yaml과 같은 값이어야 한다.
         self.declare_parameter('scan_yaw_deg', 180.0)
         self.declare_parameter('scan_direction', -1.0)
         self.declare_parameter('self_filter_range', 0.12)
 
         cfg = ApproachConfig(**{f.name: float(self.get_parameter(f.name).value) for f in fields(ApproachConfig)})
-        self.approach = Approach(cfg, on_captured=self.request_return)
+        self.approach = Approach(cfg, on_captured=self.on_captured)
         self.use_stamped = self.get_parameter('use_stamped').value
         self.frame_id = self.get_parameter('frame_id').value
         self.cube_timeout = self.get_parameter('cube_timeout').value
@@ -59,6 +66,9 @@ class ApproachNode(Node):
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
         self.create_service(SetBool, '~/enable', self.on_enable)
         self.return_client = self.create_client(Trigger, self.get_parameter('return_service').value)
+        self.use_gripper = self.get_parameter('use_gripper').value
+        self.open_client = self.create_client(Trigger, self.get_parameter('gripper_open_service').value)
+        self.close_client = self.create_client(Trigger, self.get_parameter('gripper_close_service').value)
         self.create_timer(1.0 / self.get_parameter('rate_hz').value, self.on_timer)
 
         if self.get_parameter('start_enabled').value:
@@ -86,6 +96,8 @@ class ApproachNode(Node):
     def on_enable(self, request, response):
         if request.data:
             self.approach.start()
+            if self.use_gripper:
+                self.call(self.open_client, '그리퍼 열기')
         else:
             self.approach.stop()
             self.publish(0.0, 0.0)
@@ -94,12 +106,38 @@ class ApproachNode(Node):
         self.get_logger().info(f'큐브 접근 {response.message}')
         return response
 
-    def request_return(self):
-        if not self.return_client.service_is_ready():
-            self.get_logger().warn('복귀 서비스가 없다. 주행 노드가 떠 있는지 확인한다')
+    def call(self, client, what, then=None):
+        """Trigger 서비스를 비동기로 부르고, 끝나면 then(응답)을 부른다. 서비스가 없으면 then(None)."""
+        if not client.service_is_ready():
+            self.get_logger().warn(f'{what}: 서비스 {client.srv_name}가 없다')
+            if then:
+                then(None)
             return
-        self.return_client.call_async(Trigger.Request())
-        self.get_logger().info('큐브 확보 → 주행 노드에 복귀 요청')
+        self.get_logger().info(f'{what} 요청')
+        future = client.call_async(Trigger.Request())
+        if then:
+            future.add_done_callback(lambda f: then(f.result()))
+
+    def on_captured(self):
+        """정지한 상태에서 그리퍼를 닫는다. 잡았으면 복귀를 요청하고 제어를 돌려준다."""
+        def go_home(_=None):
+            self.call(self.return_client, '큐브 확보 → 주행 노드 복귀')
+            self.approach.finish()
+
+        def closed(result):
+            empty = result is not None and not result.success and result.message.startswith('empty')
+            if result is not None:
+                self.get_logger().info(f'그리퍼 닫기 결과: {result.message}')
+            if empty and self.get_parameter('retry_on_empty').value:
+                self.call(self.open_client, '빈손 → 그리퍼 다시 열기')
+                self.approach.missed(self.now())
+            else:
+                go_home()
+
+        if self.use_gripper:
+            self.call(self.close_client, '그리퍼 닫기', then=closed)
+        else:
+            go_home()
 
     def on_timer(self):
         t = self.now()
