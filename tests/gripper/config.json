@@ -1,0 +1,12 @@
+{
+  "gpio_pin": 18,
+  "min_pulse_ms": 0.5,
+  "max_pulse_ms": 2.4,
+  "open_angle": 120,
+  "close_angle": 60,
+  "start_angle": 90,
+  "move_time_s": 1.5,
+  "step_deg": 2,
+  "hold_s": 1.0,
+  "cycles": 3
+}
