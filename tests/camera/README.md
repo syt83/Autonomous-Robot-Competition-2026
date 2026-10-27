@@ -87,4 +87,6 @@ Pi에서 (`deploy_to_pi.sh`로 올린 뒤):
 ~/nav_ws/src/cube_perception/scripts/mission_stop.sh        # 정지
 ```
 
+모터 포트는 `/dev/serial/by-id/`의 OpenCR 경로를 기본으로 쓴다. `ttyACM0`/`ttyACM1` 번호는 꽂는 순서에 따라 바뀐다.
+
 설정은 `config/approach.yaml`, `config/twist_mux.yaml`이다. LiDAR 각도 값(`scan_yaw_deg` 등)은 주행 노드의 `drive.yaml`과 같아야 한다.

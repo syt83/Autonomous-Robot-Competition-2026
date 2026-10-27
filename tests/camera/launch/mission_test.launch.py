@@ -23,6 +23,9 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
+OPENCR_PORT = '/dev/serial/by-id/usb-ROBOTIS_OpenCR_Virtual_ComPort_in_FS_Mode_FFFFFFFEFFFF-if00'
+
+
 def _share(package, *path):
     return os.path.join(get_package_share_directory(package), *path)
 
@@ -63,7 +66,9 @@ def generate_launch_description():
         remappings=[('cmd_vel_out', 'cmd_vel')],
     )
     return LaunchDescription([
-        DeclareLaunchArgument('motor_port', default_value='/dev/ttyACM0'),
+        # ttyACM 번호는 꽂는 순서에 따라 바뀐다. 2026-10-27 Pi에서 ttyACM0은 다른 USB 시리얼 장치(1a86),
+        # OpenCR은 ttyACM1이었다. 번호 대신 by-id 경로를 쓴다.
+        DeclareLaunchArgument('motor_port', default_value=OPENCR_PORT),
         DeclareLaunchArgument('lidar_port', default_value='/dev/ttyUSB0'),
         robot, drive, cube, approach, mux,
     ])
