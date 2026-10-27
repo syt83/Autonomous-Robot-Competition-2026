@@ -81,6 +81,13 @@ class Approach:
         self.cube_odom = None
         self.finished = False
 
+    def missed(self, t):
+        """그리퍼가 빈손으로 닫혔다. 큐브를 다시 찾는다(retry_s 뒤부터)."""
+        self.cube_odom = None
+        self.finished = False
+        self.retry_until = t + self.cfg.retry_s
+        self._set('SEARCH', t, '빈손, 다시 찾기')
+
     def finish(self):
         """확보 뒤 처리(그리퍼 닫기, 복귀 요청)가 끝났다고 알린다. 그 뒤 제어를 돌려준다."""
         self.finished = True

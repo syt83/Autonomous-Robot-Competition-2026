@@ -117,3 +117,14 @@ def test_captured_holds_until_finish_or_timeout():
     ap2.start()
     ap2._set('CAPTURED', 0.0)
     assert ap2.step(None, (0, 0, 0), [], 6.5) is None and ap2.reason == '확보 처리 시간 초과'
+
+
+def test_missed_goes_back_to_search_after_retry():
+    ap = Approach(ApproachConfig(retry_s=3.0))
+    ap.start()
+    ap._set('CAPTURED', 0.0)
+    ap.missed(1.0)
+    assert ap.phase == 'SEARCH' and ap.cube_odom is None
+    near = SimpleNamespace(state=CUBE_TRACKING, x=0.5, y=0.0, confidence=1.0)
+    assert ap.step(near, (0, 0, 0), [], 2.0) is None          # 3초 동안은 다시 잡지 않는다
+    assert ap.step(near, (0, 0, 0), [], 4.5) is not None and ap.phase in ('ALIGN', 'APPROACH')

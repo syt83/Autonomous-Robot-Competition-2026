@@ -1,13 +1,24 @@
-# gripper_node 파라미터. 값은 그리퍼 단독 테스트(tests/gripper/config.json)와 같게 둔다.
-# 각도는 임시값이다. 서보 혼만 단 상태로 방향을 확인한 뒤 기구 한계에 닿지 않는 값으로 맞춘다.
+# gripper_node 파라미터. 그리퍼 서보는 SO-ARM 팔로워 집게와 같은 Feetech STS3215 + USB 버스 서보 어댑터다.
+# 2026-10-27 Pi에서 확인: 어댑터 /dev/ttyACM0 (CH343, 1a86:55d3), 1 Mbps, 서보 ID 6, 모델 777, 12.4 V.
+# 위치는 0~4095(한 바퀴), 속도는 단계/초다.
 gripper_node:
   ros__parameters:
     hardware: true          # false면 서보 없이 로그만 (노트북 시험용)
-    gpio_pin: 18            # BCM 번호. 서보 신호선
-    min_pulse_ms: 0.5
-    max_pulse_ms: 2.4
-    open_angle: 120.0
-    close_angle: 60.0
-    move_time_s: 1.5        # 열기·닫기에 걸리는 시간
-    step_deg: 2.0
-    open_on_start: true     # 노드가 뜨면 열린 각도로 간다
+    # ttyACM 번호는 꽂는 순서에 따라 바뀌어서 by-id 경로를 쓴다
+    port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7A057560-if00
+    baud: 1000000
+    servo_id: 6
+
+    # TODO(A): 손으로 열고 닫아 보며 위치를 재서 넣는다 (scripts/gripper_sts.py watch).
+    # 둘 다 0이면 미설정으로 보고 서보를 움직이지 않는다.
+    open_position: 0
+    close_position: 0
+
+    speed: 1500             # 단계/초. 0이면 최대
+    acceleration: 50        # 0이면 최대
+    torque_limit: 500       # 0~1000. 큐브를 누르는 힘. 너무 높으면 기구·서보에 무리
+    move_timeout_s: 2.0     # 이 시간 안에 멈추지 않으면 그 자리 위치를 결과로 쓴다
+    # 닫을 때 close_position보다 이만큼 이상 덜 닫히고 멈추면 무언가(큐브)를 잡은 것으로 본다
+    grasp_margin: 40
+    open_on_start: true     # 노드가 뜨면 열린 위치로 간다
+    torque_off_on_exit: true

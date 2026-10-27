@@ -15,7 +15,7 @@ D435i ─▶ realsense2_camera ─▶ /camera/camera/color/image_raw ─▶ cube
 | `cube_detector/` | ROS에 의존하지 않는 검출 코어 (HSV 검출, 거리 계산, 검증 게이트, 시간 필터) | 보냄 |
 | `cube_perception/cube_node.py` | ROS 2 노드: `/perception/cube` 발행 | 보냄 |
 | `cube_perception/approach.py`, `approach_node.py` | 큐브 접근 경로 생성 (ROS 없는 규칙 + ROS 노드) | 보냄 |
-| `cube_perception/gripper_node.py` | 그리퍼 서보 열기·닫기 서비스 (`tests/gripper` 단독 테스트와 같은 동작) | 보냄 |
+| `cube_perception/gripper_node.py`, `sts_servo.py` | 그리퍼 서보(Feetech STS3215, SO-ARM 팔로워 집게와 같은 구성) 열기·닫기 서비스와 드라이버 | 보냄 |
 | `config/` | `hsv.yaml`(검출), `camera.yaml`(카메라·장착), `gate.yaml`(게이트·필터). 현장 조정값은 여기에만 둔다 | 보냄 |
 | `launch/cube.launch.py` | 카메라 드라이버 + `cube_node` | 보냄 |
 | `launch/mission_test.launch.py` | **전체 파이프라인**: 모터·라이다·주행 노드(B) + 카메라 + 큐브 접근 + 그리퍼 + twist_mux | 보냄 |
@@ -67,7 +67,7 @@ source install/setup.bash && ros2 launch cube_perception cube.launch.py
                     /scan, /odom ───────┴▶ approach_node ─▶ cmd_vel_approach ┘  approach(50) > navigation(10)
                                             │ 열기·닫기
                                             ▼
-                                       gripper_node (서보 GPIO18)
+                                       gripper_node (STS3215, /dev/ttyACM*)
 ```
 
 | 단계 | 동작 |
@@ -77,17 +77,17 @@ source install/setup.bash && ros2 launch cube_perception cube.launch.py
 | ALIGN | 큐브가 1.2 m 안에 확정되면 제어를 넘겨받아 제자리에서 방향을 맞춘다 |
 | APPROACH | 큐브를 지나는 원호로 간다. 0.6 m 안에서는 0.08 m/s |
 | CREEP | 큐브가 0.25 m 안으로 들어오면(카메라 아래로 빠지기 시작) 오도메트리로 0.20 m 곧게 서행 |
-| CAPTURED | 정지한 채 그리퍼를 닫는다. 다 닫히면 `/drive_node/return_home`을 부르고 제어를 돌려준다 |
+| CAPTURED | 정지한 채 그리퍼를 닫는다. 큐브가 끼어 덜 닫히고 멈추면 잡은 것으로 보고 `/drive_node/return_home`을 부른 뒤 제어를 돌려준다. 끝까지 닫히면(빈손) 다시 열고 큐브를 다시 찾는다 |
 | 복귀 | 주행 노드가 왼쪽 벽을 따라 출발 위치로 돌아와 멈춘다 |
 
 - 큐브 위치는 확정될 때마다 오도메트리 좌표로 저장한다. 카메라가 잠깐 놓치거나 가까이서 화면 밖으로 나가도 계속 간다.
 - LiDAR는 큐브(50 mm)를 보지 못하므로, 큐브까지 가는 길에 LiDAR 점이 있으면 벽·장애물로 보고 접근을 그만둔다. 3초 동안 주행 노드에 맡긴 뒤 다시 시도한다.
-- **ToF와 마이크로스위치가 아직 없다.** 지금은 서행 거리(`creep_distance_m`)만큼 가면 큐브가 그리퍼 안에 있다고 보고 닫는다. 확보 확인 없이 복귀한다.
+- **ToF와 마이크로스위치가 아직 없다.** 지금은 서행 거리(`creep_distance_m`)만큼 가면 닫고, 서보가 멈춘 위치로 잡았는지 판단한다(`grasp_margin`).
 - 주행 노드(B) 파일은 고치지 않았다. B가 열어 둔 `~/return_home` 서비스를 쓴다.
 
 ### Pi에서 실행
 
-처음 한 번 (Pi에서, sudo 필요): 그리퍼용 gpiozero 설치, GPIO 권한.
+처음 한 번 (Pi에서, sudo 필요): pyserial·twist_mux 설치, 시리얼 장치 권한.
 
 ```bash
 ~/nav_ws/src/cube_perception/scripts/pi_setup.sh
@@ -120,6 +120,13 @@ Pi에서 실행과 출발·정지:
 | `motor_port` | OpenCR by-id 경로 | `ttyACM0`/`ttyACM1` 번호는 꽂는 순서에 따라 바뀐다 |
 | `lidar_port` | `/dev/ttyUSB0` | |
 
-설정은 `config/approach.yaml`, `config/gripper.yaml`, `config/twist_mux.yaml`이다. LiDAR 각도 값(`scan_yaw_deg` 등)은 주행 노드의 `drive.yaml`과 같아야 한다. 그리퍼 각도는 `tests/gripper/config.json`과 같은 임시값이니, 단독 테스트로 방향을 확인한 뒤 두 파일을 같이 고친다.
+그리퍼 위치는 처음에 직접 재야 한다 (`config/gripper.yaml`의 `open_position`, `close_position`이 0이면 그리퍼를 움직이지 않는다).
+
+```bash
+python3 ~/nav_ws/src/cube_perception/scripts/gripper_sts.py watch     # 토크 끄고 손으로 열고 닫으며 위치 보기
+python3 ~/nav_ws/src/cube_perception/scripts/gripper_sts.py close     # 위치를 넣은 뒤 닫기 (잡음/빈손 판정)
+```
+
+설정은 `config/approach.yaml`, `config/gripper.yaml`, `config/twist_mux.yaml`이다. LiDAR 각도 값(`scan_yaw_deg` 등)은 주행 노드의 `drive.yaml`과 같아야 한다.
 
 처음 시험할 때는 로봇을 손으로 잡을 수 있게 두고, 그리퍼는 `gripper_hardware:=false`로 흐름만 먼저 본다.

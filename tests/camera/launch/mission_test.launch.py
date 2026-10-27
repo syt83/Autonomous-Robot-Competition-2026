@@ -4,7 +4,7 @@
   drive_node        벽 따라가기 탐색·복귀        → cmd_vel_nav
   cube.launch.py    카메라 드라이버 + cube_node   → /perception/cube
   approach_node     큐브가 1.2 m 안에 확정되면 큐브까지 간다 → cmd_vel_approach
-  gripper_node      출발할 때 열고, 큐브 앞에서 정지했을 때 닫는다 (서보 MG90S, GPIO18)
+  gripper_node      출발할 때 열고, 큐브 앞에서 정지했을 때 닫는다 (Feetech STS3215, USB 어댑터)
   twist_mux         approach(50) > navigation(10) → /cmd_vel
 
 B 파트 파일은 고치지 않는다. 주행 노드를 직접 띄우는 이유는 출력을 /cmd_vel 대신 cmd_vel_nav로 내보내

@@ -18,8 +18,8 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>twist_mux</exec_depend>
-  <!-- gripper_node (Pi): sudo apt install python3-gpiozero python3-lgpio -->
-  <exec_depend>python3-gpiozero</exec_depend>
+  <!-- gripper_node: Feetech STS 버스 서보 시리얼 통신 -->
+  <exec_depend>python3-serial</exec_depend>
   <!-- mission_test.launch.py가 주행 노드를 같이 띄운다 -->
   <exec_depend>robot_navigation</exec_depend>
   <exec_depend>python3-opencv</exec_depend>

@@ -9,6 +9,7 @@ approach_node:
     cube_timeout: 0.5         # 이 시간 동안 /perception/cube가 없으면 큐브를 못 본 것으로 본다
     return_service: /drive_node/return_home
     use_gripper: true         # 출발할 때 열고, 큐브 앞에서 닫는다 (gripper_node)
+    retry_on_empty: true      # 그리퍼가 끝까지 닫히면(빈손) 다시 열고 큐브를 다시 찾는다
     gripper_open_service: /gripper_node/open
     gripper_close_service: /gripper_node/close
 

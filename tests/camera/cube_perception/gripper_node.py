@@ -1,18 +1,16 @@
-"""gripper_node: MG90S 그리퍼 서보를 서비스로 열고 닫는다 (Pi에서 실행).
+"""gripper_node: 그리퍼 서보(Feetech STS3215, SO-ARM 팔로워 집게와 같은 구성)를 서비스로 열고 닫는다 (Pi에서 실행).
 
-서비스: ~/open, ~/close (std_srvs/Trigger). 응답은 서보가 목표 각도까지 다 움직인 뒤에 온다.
-서보 동작은 tests/gripper/test_gripper.py(그리퍼 단독 테스트)와 같다: gpiozero(lgpio)로 PWM을 내고,
-step_deg씩 move_time_s 동안 천천히 움직인다. 각도·핀·펄스 폭은 config/gripper.yaml에 있다.
+서비스: ~/open, ~/close (std_srvs/Trigger). 응답은 서보가 멈춘 뒤에 온다.
+  ~/close 응답의 success는 "무언가를 잡았다"는 뜻이다: close_position보다 grasp_margin 이상 덜 닫히고
+  멈추면 큐브가 사이에 낀 것으로 본다. 끝까지 닫히면 빈손이라 success=false다.
+  ToF·마이크로스위치가 없는 지금 이것이 유일한 확보 확인이다.
 
-- 시작하면 열린 각도로 간다(open_on_start).
-- 종료할 때 PWM을 끊고 핀을 놓는다.
+- 위치·속도·토크 제한은 config/gripper.yaml에 있다. open_position과 close_position이 미설정(같은 값)이면
+  서보를 움직이지 않는다.
+- 시작하면 열린 위치로 간다(open_on_start). 종료할 때 토크를 끈다(torque_off_on_exit).
 - hardware: false면 서보 없이 로그만 남긴다 (노트북 시험용).
-
-TODO(A): ToF가 오면 큐브 진입 확인, 마이크로스위치가 생기면 닫은 뒤 확보 확인(VERIFY)을 넣는다.
 """
-import math
 import threading
-import time
 
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
@@ -24,72 +22,82 @@ from std_srvs.srv import Trigger
 class GripperNode(Node):
     def __init__(self):
         super().__init__('gripper_node')
-        self.declare_parameter('hardware', True)
-        self.declare_parameter('gpio_pin', 18)
-        self.declare_parameter('min_pulse_ms', 0.5)
-        self.declare_parameter('max_pulse_ms', 2.4)
-        self.declare_parameter('open_angle', 120.0)
-        self.declare_parameter('close_angle', 60.0)
-        self.declare_parameter('move_time_s', 1.5)
-        self.declare_parameter('step_deg', 2.0)
-        self.declare_parameter('open_on_start', True)
-        p = {name: self.get_parameter(name).value for name in (
-            'hardware', 'gpio_pin', 'min_pulse_ms', 'max_pulse_ms', 'open_angle', 'close_angle',
-            'move_time_s', 'step_deg', 'open_on_start')}
-        self.p = p
+        defaults = {
+            'hardware': True, 'port': '/dev/ttyACM0', 'baud': 1000000, 'servo_id': 6,
+            'open_position': 0, 'close_position': 0, 'speed': 1500, 'acceleration': 50,
+            'torque_limit': 500, 'move_timeout_s': 2.0, 'grasp_margin': 40,
+            'open_on_start': True, 'torque_off_on_exit': True,
+        }
+        for name, value in defaults.items():
+            self.declare_parameter(name, value)
+        self.p = {name: self.get_parameter(name).value for name in defaults}
         self.lock = threading.Lock()
-        self.angle = None
         self.servo = None
+        self.ready = self.p['open_position'] != self.p['close_position']
 
-        if p['hardware']:
-            from gpiozero import AngularServo  # Pi에서만 있다
-            self.servo = AngularServo(
-                int(p['gpio_pin']),
-                initial_angle=None,  # 생성할 때 임의 위치로 튀지 않게 PWM 없이 시작
-                min_angle=0, max_angle=180,
-                min_pulse_width=p['min_pulse_ms'] / 1000.0,
-                max_pulse_width=p['max_pulse_ms'] / 1000.0,
-            )
+        if self.p['hardware']:
+            from cube_perception.sts_servo import StsBus, StsServo
+            self.bus = StsBus(self.p['port'], int(self.p['baud']))
+            self.servo = StsServo(self.bus, int(self.p['servo_id']))
+            st = self.servo.status()
+            self.get_logger().info(f'서보 ID {self.p["servo_id"]}: 모델 {st["model"]}, 위치 {st["position"]}, '
+                                   f'{st["voltage_v"]} V, {st["temperature_c"]} C')
+            if self.ready:
+                self.servo.set_torque_limit(self.p['torque_limit'])
 
         group = MutuallyExclusiveCallbackGroup()
         self.create_service(Trigger, '~/open', self.on_open, callback_group=group)
         self.create_service(Trigger, '~/close', self.on_close, callback_group=group)
-        mode = f'GPIO{p["gpio_pin"]}' if p['hardware'] else '서보 없음(로그만)'
-        self.get_logger().info(f'gripper_node 시작 ({mode}, 열림 {p["open_angle"]}도 / 닫힘 {p["close_angle"]}도)')
-        if p['open_on_start']:
-            self.move(p['open_angle'])
+        if not self.ready:
+            self.get_logger().warn('open_position, close_position이 미설정이라 그리퍼를 움직이지 않는다 '
+                                   '(config/gripper.yaml, scripts/gripper_sts.py watch로 위치를 잰다)')
+        elif self.p['open_on_start']:
+            self.move(self.p['open_position'], '열기')
 
-    def move(self, target):
-        """현재 각도에서 target까지 천천히 움직인다. 처음 움직일 때는 바로 target으로 간다."""
+    def move(self, target, what):
+        """target까지 움직이고 최종 위치를 돌려준다. 서보가 없거나 미설정이면 None."""
+        if not self.ready:
+            self.get_logger().warn(f'{what}: 위치 미설정이라 건너뜀')
+            return None
         with self.lock:
-            if self.angle is None:
-                path = [target]  # 시작 위치를 모르므로 바로 보낸다
-            else:
-                steps = max(1, math.ceil(abs(target - self.angle) / self.p['step_deg']))
-                path = [self.angle + (target - self.angle) * i / steps for i in range(1, steps + 1)]
-            for a in path:
-                if self.servo is not None:
-                    self.servo.angle = a
-                time.sleep(self.p['move_time_s'] / len(path))
-            self.angle = target
-        self.get_logger().info(f'그리퍼 {target:.0f}도')
+            if self.servo is None:
+                self.get_logger().info(f'{what} → {target} (서보 없음)')
+                return target
+            self.servo.torque(True)
+            final = self.servo.move_and_wait(target, self.p['speed'], self.p['acceleration'],
+                                             self.p['move_timeout_s'])
+            self.get_logger().info(f'{what} → 목표 {target}, 멈춘 위치 {final}, 부하 {self.servo.load()}')
+            return final
 
     def on_open(self, request, response):
-        self.move(self.p['open_angle'])
-        response.success, response.message = True, 'opened'
+        final = self.move(self.p['open_position'], '열기')
+        response.success = final is not None
+        response.message = f'opened at {final}'
         return response
 
     def on_close(self, request, response):
-        self.move(self.p['close_angle'])
-        response.success, response.message = True, 'closed'
+        target = self.p['close_position']
+        final = self.move(target, '닫기')
+        if final is None:
+            response.success, response.message = False, 'not configured'
+            return response
+        # 닫는 방향으로 목표보다 grasp_margin 이상 못 갔으면 무언가 끼었다
+        direction = 1 if target > self.p['open_position'] else -1
+        short = (target - final) * direction
+        grasped = short >= self.p['grasp_margin'] if self.servo is not None else True
+        response.success = bool(grasped)
+        response.message = f'{"grasped" if grasped else "empty"} at {final} (target {target})'
+        self.get_logger().info(f'닫기 결과: {"잡음" if grasped else "빈손"} ({short}단계 덜 닫힘)')
         return response
 
     def release(self):
         if self.servo is not None:
-            # 어떤 경우에도 PWM을 끊고 핀을 놓는다
-            self.servo.detach()
-            self.servo.close()
-            self.servo = None
+            try:
+                if self.p['torque_off_on_exit']:
+                    self.servo.torque(False)
+            finally:
+                self.bus.close()
+                self.servo = None
 
 
 def main():
