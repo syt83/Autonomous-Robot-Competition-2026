@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'cube_node = cube_perception.cube_node:main',
+            'approach_node = cube_perception.approach_node:main',
         ],
     },
 )
