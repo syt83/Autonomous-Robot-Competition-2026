@@ -15,6 +15,7 @@
 | [README.md](/docs/architecture/README.md) | 전체 노드 구성, 선행 조건·제약, 미결정 사항, 일정 (이 문서) |
 | [perception.md](/docs/architecture/perception.md) | `cube_detector` 내부 파이프라인, 인터페이스 정의, 바닥 기하 거리 추정 |
 | [grasp-sequence.md](/docs/architecture/grasp-sequence.md) | 접근·확보 상태 머신 (`grasp_sequencer`) |
+| [mission1_drive/grid-navigation.md](/docs/architecture/mission1_drive/grid-navigation.md) | 임무 1 주행 제안: 가상 400 mm 격자로 중앙 (5,5) 직행, 복귀 (B와 합의 전) |
 
 ---
 
