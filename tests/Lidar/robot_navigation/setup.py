@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'drive_node = robot_navigation.drive_node:main',
+            'mission_recorder = robot_navigation.mission_recorder:main',
         ],
     },
 )

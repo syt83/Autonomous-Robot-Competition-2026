@@ -180,3 +180,35 @@ class DriftOdometry:
         # sim.move와 같은 순서: 이동은 회전 전 방향으로, 그 뒤 회전
         self.pose = (x + dist * math.cos(th), y + dist * math.sin(th), math.atan2(math.sin(th + rot), math.cos(th + rot)))
         return self.pose
+
+
+def arena(seed=0, n_blocks=6, n=9, cell=0.4):
+    """규정(안) 경기장: n×n칸(한 칸 cell) 바닥에 칸 하나를 꽉 채우는 장애물 블록을 중앙 기준 점대칭으로 놓는다.
+
+    출발 칸 (0, 0)·(n-1, n-1)과 중앙 칸, 출발 칸 옆 칸은 비워 두고, 출발 칸에서 중앙까지 길이 있는 배치만 쓴다.
+    (벽 선분 목록, 막힌 칸 집합)을 돌려준다. 칸 (i, j)의 중심은 ((i + 0.5)·cell, (j + 0.5)·cell).
+    """
+    rng = _random.Random(seed)
+    c = n // 2
+    keep = {(0, 0), (n - 1, n - 1), (c, c), (1, 0), (0, 1), (n - 2, n - 1), (n - 1, n - 2)}
+    while True:
+        blocked = set()
+        while len(blocked) < n_blocks:
+            i, j = rng.randrange(n), rng.randrange(n)
+            mirror = (n - 1 - i, n - 1 - j)
+            if (i, j) in keep or mirror in keep:
+                continue
+            blocked |= {(i, j), mirror}
+        seen, stack = {(0, 0)}, [(0, 0)]
+        while stack:
+            x, y = stack.pop()
+            for nb in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nb[0] < n and 0 <= nb[1] < n and nb not in blocked and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        if (c, c) in seen:
+            break
+    walls = box(0, 0, n * cell, n * cell)
+    for i, j in blocked:
+        walls += box(i * cell, j * cell, (i + 1) * cell, (j + 1) * cell)
+    return walls, blocked
