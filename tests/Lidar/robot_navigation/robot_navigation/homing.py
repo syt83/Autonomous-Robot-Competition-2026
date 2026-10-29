@@ -30,6 +30,20 @@ class HomingConfig:
     homing_rms: float = 0.015         # 겹친 점의 평균 제곱근 오차가 이보다 작아야 쓴다 (m)
     homing_near: float = 0.0          # 0보다 크면 정면 ±60도에서 이보다 가까운 점을 뺀다 (m). 0이면 안 뺀다: 출발 지점이 코너면 앞벽이 가까워서 빼면 위치가 안 보인다
     homing_tolerance: float = 0.004   # 스캔 맞추기로 잰 자세일 때 도착으로 보는 거리 (m)
+    # 오도메트리를 믿지 않고 출발점 알아보기: 오도메트리가 크게 어긋나면(바퀴가 떠서 헛돎, 큐브를 끌며 미끄러짐) 출발점에 와도
+    # "멀다"고 보고 위 맞추기를 하지 않았다 (2026-10-27 실기: 실제로는 출발점 6 cm, 오도메트리는 1.9 m).
+    # 복귀 중에는 지금 스캔의 거리 분포가 출발 스캔과 비슷하면 여러 방향에서 ICP를 시도해, 확실히 맞으면 출발점으로 본다.
+    homing_sig_max: float = 0.10      # 거리 분포(10~90% 분위수) 평균 차이가 이보다 작아야 후보 (m)
+    homing_global_inlier: float = 0.9  # 후보를 출발점으로 인정할 겹침 비율
+    homing_global_rms: float = 0.012   # 그때 오차 상한 (m)
+    homing_global_hits: float = 2.0    # 연속으로 이만큼 맞아야 인정
+    homing_global_period: float = 0.3  # 후보 검사 최소 간격 (초). Pi 계산량을 줄인다
+    # 생김새가 같은 다른 곳을 출발점으로 오인하지 않도록, 방향이 오도메트리 방향(IMU)과 이 각도 안에서 맞을 때만 인정한다.
+    # 경기장은 중앙 기준 점대칭이라 상대 출발 코너가 우리 출발점과 같아 보이지만 방향이 180도 다르다.
+    # 시뮬레이션 고리 통로(네 변이 같음)에서 다른 변을 출발점으로 오인했다.
+    homing_global_yaw_deg: float = 30.0
+    # 오도메트리 위치와 이 거리(m) 넘게 다른 지점은 인정하지 않는다. 점대칭인 상대 출발 코너는 4 m 이상 떨어져 있다.
+    homing_global_dist: float = 3.0
 
 
 def scan_points(ranges, angle_min, inc, range_min, cfg: GapConfig, max_range=3.0):
@@ -84,10 +98,21 @@ class HomeLocator:
         self.ref = np.zeros((0, 2))
         self.n_ref = 0
         self.last_quality = None
+        self.ref_sig = None
+        self.global_hits = 0
+        self.last_global = -1e9
 
     def reset(self):
         self.ref = np.zeros((0, 2))
         self.n_ref = 0
+        self.ref_sig = None
+        self.global_hits = 0
+        self.last_global = -1e9
+
+    def _signature(self, ranges, angle_min, inc, range_min):
+        """방향과 무관한 스캔 특징: 유효 거리의 10~90% 분위수."""
+        _, r = scan_points(ranges, angle_min, inc, range_min, self.cfg)
+        return np.percentile(r, np.arange(10, 100, 10)) if len(r) > 50 else None
 
     @property
     def ready(self):
@@ -109,6 +134,9 @@ class HomeLocator:
         world = np.column_stack([c * p[:, 0] - s * p[:, 1] + rel[0], s * p[:, 0] + c * p[:, 1] + rel[1]])
         self.ref = np.vstack([self.ref, world])
         self.n_ref += 1
+        sig = self._signature(ranges, angle_min, inc, range_min)
+        if sig is not None:
+            self.ref_sig = sig if self.ref_sig is None else (self.ref_sig * (self.n_ref - 1) + sig) / self.n_ref
         return True
 
     def locate(self, ranges, angle_min, inc, range_min, guess_rel):
@@ -130,3 +158,36 @@ class HomeLocator:
         if math.hypot(pose[0] - guess_rel[0], pose[1] - guess_rel[1]) > h.homing_gate:
             return None
         return pose
+
+    def locate_global(self, ranges, angle_min, inc, range_min, t, guess_yaw):
+        """오도메트리 없이 출발점인지 알아본다. 확실하면 출발 기준 자세 (x, y, yaw), 아니면 None.
+
+        거리 분포가 출발 스캔과 비슷한 스캔만 오도메트리 방향(guess_yaw, 출발 기준) 근처에서 ICP를 시작해 보고,
+        방향이 그 근처이고 겹침·오차 기준을 연속으로 넘으면 인정한다. 위치는 오도메트리를 믿지 않는다.
+        """
+        h = self.hcfg
+        if not self.ready or self.ref_sig is None or t - self.last_global < h.homing_global_period:
+            return None
+        self.last_global = t
+        sig = self._signature(ranges, angle_min, inc, range_min)
+        if sig is None or float(np.mean(np.abs(sig - self.ref_sig))) > h.homing_sig_max:
+            self.global_hits = 0
+            return None
+        cur = self._points(ranges, angle_min, inc, range_min)
+        cur = cur[::3] if len(cur) > 200 else cur
+        ref = self.ref[::max(1, len(self.ref) // 400)]
+        best = None
+        gate = math.radians(h.homing_global_yaw_deg)
+        for dth in (0.0, -gate, gate):
+            out = icp(ref, cur, (0.0, 0.0, guess_yaw + dth), gate0=0.3, iters=20)
+            if out is not None and abs(_wrap(out[0][2] - guess_yaw)) > gate:
+                continue
+            if out is not None and (best is None or out[1][0] - 5 * out[1][1] > best[1][0] - 5 * best[1][1]):
+                best = out
+        if best is None or best[1][0] < h.homing_global_inlier or best[1][1] > h.homing_global_rms \
+                or math.hypot(best[0][0], best[0][1]) > h.homing_radius:
+            self.global_hits = 0
+            return None
+        self.global_hits += 1
+        self.last_quality = best[1]
+        return best[0] if self.global_hits >= h.homing_global_hits else None

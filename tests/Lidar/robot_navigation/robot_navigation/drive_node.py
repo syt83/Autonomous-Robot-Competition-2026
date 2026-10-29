@@ -1,12 +1,15 @@
 """LiDAR 주행 노드.
 
-입력: /scan (sensor_msgs/LaserScan), /odom (nav_msgs/Odometry, planner: wall에서 출발 위치 기억)
+입력: /scan (sensor_msgs/LaserScan), /odom (nav_msgs/Odometry, planner: path에서 출발 위치 기억)
 출력: /cmd_vel_nav (twist_mux 입력, Twist 또는 TwistStamped)
+      ~/enabled (std_msgs/Bool, 마지막 값 유지) 주행 켜짐·꺼짐. mission_recorder가 이것으로 녹화를 시작·정지한다
+      ~/status (std_msgs/String, JSON) 스캔마다 단계·명령·자세. 녹화 분석용
 서비스: ~/enable (std_srvs/SetBool) 출발·정지
-        ~/return_home (std_srvs/Trigger) planner: wall에서 복귀 시작. approach_node가 큐브를 잡은 뒤 부른다
+        ~/return_home (std_srvs/Trigger) planner: path에서 복귀 시작. approach_node가 큐브를 잡은 뒤 부른다
 
 planner:
-  wall  오른쪽 벽 따라가기로 탐색 → 큐브 확보(~/return_home) 시 180도 돌아 왼쪽 벽 따라 복귀 → 출발 위치에서 정지 (mission.py)
+  path  지도 경로(최단 거리 + 최소 곡률)로 경기장 중앙까지 가서 둘러봄 → 큐브 확보(~/return_home) 시
+        지도 최단 경로로 출발 위치까지 복귀 → 정지 (mission.py, map_return.py)
   gap   직선 방향별 여유 거리로 트인 쪽 주행 (gap_follower.py)
   grid  국소 격자 경로 탐색 (local_planner.py, 실험 중)
 
@@ -17,6 +20,7 @@ TODO(A·B): /perception/cube 메시지 패키지가 생기면 구독해서, 큐�
   /approach_cube 액션을 호출하고 결과를 기다리는 동안 주행 명령을 멈춘다.
   (docs/architecture/perception.md "인터페이스 정의")
 """
+import json
 import math
 from dataclasses import fields
 
@@ -25,9 +29,10 @@ from geometry_msgs.msg import Twist, TwistStamped
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool, Trigger
 
 from robot_navigation.gap_follower import GapConfig, compute, confirm_near
@@ -35,9 +40,14 @@ from robot_navigation.local_planner import plan
 from robot_navigation.homing import HomingConfig
 from robot_navigation.map_return import MapConfig
 from robot_navigation.mission import Mission, MissionConfig
-from robot_navigation.wall_follower import WallConfig
 
-# planner 파라미터 값 → 주행 계산 함수 (gap, grid). wall은 Mission이 따로 처리한다.
+try:
+    # 큐브 인지 메시지 (tests/interfaces/robot_interfaces). 없으면(노트북 등) 큐브 신호 없이 동작한다.
+    from robot_interfaces.msg import Cube
+except ImportError:
+    Cube = None
+
+# planner 파라미터 값 → 주행 계산 함수 (gap, grid). path는 Mission이 따로 처리한다.
 PLANNERS = {'gap': compute, 'grid': plan}
 
 
@@ -46,7 +56,7 @@ class DriveNode(Node):
         super().__init__('drive_node')
 
         # 설정 dataclass 필드를 그대로 ROS 파라미터로 선언한다. 기본값은 config/drive.yaml이 덮어쓴다.
-        for cls in (GapConfig, WallConfig, MissionConfig, MapConfig, HomingConfig):
+        for cls in (GapConfig, MissionConfig, MapConfig, HomingConfig):
             defaults = cls()
             for f in fields(cls):
                 self.declare_parameter(f.name, float(getattr(defaults, f.name)))
@@ -54,16 +64,16 @@ class DriveNode(Node):
         self.declare_parameter('start_enabled', False)
         self.declare_parameter('scan_timeout', 0.5)
         self.declare_parameter('frame_id', 'base_link')
-        self.declare_parameter('planner', 'wall')
+        self.declare_parameter('planner', 'path')
+        self.declare_parameter('cube_hold', 1.0)
 
         load = lambda cls: cls(**{f.name: self.get_parameter(f.name).value  # noqa: E731
                                   for f in fields(cls)})
         self.cfg = load(GapConfig)
         self.planner = self.get_parameter('planner').value
-        if self.planner not in (*PLANNERS, 'wall'):
-            raise ValueError(f"planner는 {[*PLANNERS, 'wall']} 중 하나여야 함: {self.planner!r}")
-        self.mission = Mission(self.cfg, load(WallConfig), load(MissionConfig), load(MapConfig),
-                               load(HomingConfig))
+        if self.planner not in (*PLANNERS, 'path'):
+            raise ValueError(f"planner는 {[*PLANNERS, 'path']} 중 하나여야 함: {self.planner!r}")
+        self.mission = Mission(self.cfg, load(MissionConfig), load(MapConfig), load(HomingConfig))
         self.use_stamped = self.get_parameter('use_stamped').value
         self.enabled = self.get_parameter('start_enabled').value
         self.scan_timeout = self.get_parameter('scan_timeout').value
@@ -72,14 +82,27 @@ class DriveNode(Node):
         # twist_mux와 turtlebot3가 어떤 타입을 쓰는지 팀에서 확정하면 use_stamped로 맞춘다.
         msg_type = TwistStamped if self.use_stamped else Twist
         self.pub = self.create_publisher(msg_type, 'cmd_vel_nav', 10)
+        # 나중에 뜬 노드(녹화)도 지금 상태를 받도록 마지막 값을 남긴다.
+        self.enabled_pub = self.create_publisher(
+            Bool, '~/enabled', QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.status_pub = self.create_publisher(String, '~/status', 10)
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         self.create_service(SetBool, '~/enable', self.on_enable)
         self.create_service(Trigger, '~/return_home', self.on_return_home)
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
         self.pose = None          # (x, y, yaw) 오도메트리
         self.last_phase = None
+        self.last_replans = 0
+        # 카메라에 큐브가 보이면(TRACKING·OCCLUDED) cube_hold초 동안 보이는 것으로 본다 (상태 기록용).
+        self.cube_hold = self.get_parameter('cube_hold').value
+        self.cube_seen = None
+        if Cube is not None:
+            self.create_subscription(Cube, '/perception/cube', self.on_cube, 10)
+        else:
+            self.get_logger().warn('robot_interfaces가 없어 큐브 신호를 기록하지 않음')
         # 스캔이 끊기면 멈춘다.
         self.create_timer(0.1, self.on_watchdog)
+        self.enabled_pub.publish(Bool(data=bool(self.enabled)))
 
         self.last_scan_time = None
         # 직전 제자리 회전 속도. 막힌 동안 회전 방향을 유지하는 데 쓴다.
@@ -94,13 +117,22 @@ class DriveNode(Node):
             f'drive_node 시작 (planner={self.planner}, enabled={self.enabled}, '
             f'stamped={self.use_stamped})')
 
+    def on_cube(self, msg):
+        if msg.state in (Cube.TRACKING, Cube.OCCLUDED):
+            self.cube_seen = self.get_clock().now()
+
+    def cube_visible(self):
+        if self.cube_seen is None:
+            return False
+        return (self.get_clock().now() - self.cube_seen).nanoseconds * 1e-9 <= self.cube_hold
+
     def on_odom(self, msg):
         q = msg.pose.pose.orientation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
         self.pose = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw)
 
     def on_enable(self, request, response):
-        if request.data and self.planner == 'wall' and self.pose is None:
+        if request.data and self.planner == 'path' and self.pose is None:
             response.success = False
             response.message = '/odom을 아직 받지 못해 출발 위치를 기억할 수 없음. 모터 노드 확인'
             self.get_logger().warn(response.message)
@@ -109,23 +141,24 @@ class DriveNode(Node):
         self.prev_turn = 0.0
         self.prev_target = None
         self.prev_aim = None
-        if self.enabled and self.planner == 'wall':
+        if self.enabled and self.planner == 'path':
             self.mission.start(self.pose, self.now())
+            self.last_replans = 0
             explore = self.mission.mcfg.explore_time
-            until = f'{explore:.0f}초 탐색 후' if explore > 0.0 else '큐브 확보(~/return_home) 시'
-            how = '지도 최단 경로로' if self.mission.mapret is not None else '갔던 길을 되짚어'
+            until = f'{explore:.0f}초 뒤' if explore > 0.0 else '큐브 확보(~/return_home) 시'
             self.get_logger().info(
-                f'출발 위치 기억 ({self.pose[0]:.2f}, {self.pose[1]:.2f}), {until} {how} 복귀')
+                f'출발 위치 기억 ({self.pose[0]:.2f}, {self.pose[1]:.2f}), 중앙으로 출발, {until} 복귀')
         if not self.enabled:
             self.mission.phase = 'IDLE'
             self.publish(0.0, 0.0)
+        self.enabled_pub.publish(Bool(data=bool(self.enabled)))
         response.success = True
         response.message = 'enabled' if self.enabled else 'disabled'
         self.get_logger().info(f'주행 {response.message}')
         return response
 
     def on_return_home(self, request, response):
-        if self.planner != 'wall' or self.mission.phase != 'EXPLORE' or self.pose is None:
+        if self.planner != 'path' or self.mission.phase not in ('GOTO', 'SEARCH', 'WAIT') or self.pose is None:
             response.success = False
             response.message = f'탐색 중이 아님 (planner={self.planner}, phase={self.mission.phase})'
         else:
@@ -145,23 +178,34 @@ class DriveNode(Node):
         self.prev_ranges = list(scan.ranges)
         if not self.enabled:
             return
-        if self.planner == 'wall':
+        if self.planner == 'path':
             dt = 0.1 if prev_time is None else min(
                 0.5, (self.last_scan_time - prev_time).nanoseconds * 1e-9)
-            cmd = self.mission.step(ranges, scan.angle_min, scan.angle_increment, scan.range_min,
-                                    self.pose, self.now(), dt)
-            if self.mission.phase != self.last_phase:
+            mission = self.mission
+            mission.cube_visible = self.cube_visible()
+            cmd = mission.step(ranges, scan.angle_min, scan.angle_increment, scan.range_min,
+                               self.pose, self.now(), dt)
+            if mission.phase != self.last_phase:
                 x, y, _ = self.pose
-                self.get_logger().info(f'단계 {self.mission.phase} (위치 {x:.2f}, {y:.2f})')
-                if self.mission.phase == 'DONE':
-                    self.get_logger().info('출발 위치 도착, 정지')
-                if self.mission.phase == 'TURN' and self.mission.fallback_reason:
-                    self.get_logger().warn(f'지도 복귀 실패({self.mission.fallback_reason}), 갔던 길을 벽 따라 되짚음')
-                self.last_phase = self.mission.phase
+                self.get_logger().info(f'단계 {mission.phase} (위치 {x:.2f}, {y:.2f})')
+                if mission.phase == 'GOTO' and mission.goal is not None:
+                    self.get_logger().info(f'목표(중앙) ({mission.goal[0]:.2f}, {mission.goal[1]:.2f})')
+                if mission.phase == 'SEARCH':
+                    self.get_logger().info(f'갈 수 있는 곳 중 카메라로 못 본 곳이 없음: 한 바퀴 둘러봄 (막혀서 뺀 목표 {len(mission.blacklist)}개)')
+                if mission.phase == 'DONE':
+                    why = f' ({mission.done_reason})' if mission.done_reason else ''
+                    self.get_logger().info(f'출발 위치 도착, 정지{why}')
+                self.last_phase = mission.phase
+            if mission.replans > self.last_replans:
+                self.get_logger().warn(f'경로 다시 계획 ({mission.fallback_reason}, {mission.replans}번째)')
+                self.last_replans = mission.replans
             self.publish(cmd.linear, cmd.angular)
+            goal = None if mission.goal is None else [round(g, 3) for g in mission.goal]
+            target = None if mission.target is None else [round(g, 3) for g in mission.target]
+            self.publish_status(cmd, phase=mission.phase, cube=mission.cube_visible, goal=goal, explore=target,
+                                replans=mission.replans)
             self.get_logger().debug(
-                f'{self.mission.phase}/{self.mission.wall.state} v={cmd.linear:.2f} '
-                f'w={cmd.angular:.2f} front={cmd.front_clearance:.2f}')
+                f'{mission.phase} v={cmd.linear:.2f} w={cmd.angular:.2f} front={cmd.front_clearance:.2f}')
             return
         extra = {'prev_aim': self.prev_aim} if self.planner == 'grid' else {}
         cmd = PLANNERS[self.planner](
@@ -179,6 +223,7 @@ class DriveNode(Node):
         else:
             self.prev_target = cmd.target_angle
         self.publish(cmd.linear, cmd.angular)
+        self.publish_status(cmd)
         self.get_logger().debug(
             f'v={cmd.linear:.2f} w={cmd.angular:.2f} target={cmd.target_angle:.2f} '
             f'front={cmd.front_clearance:.2f} blocked={cmd.blocked}')
@@ -194,6 +239,14 @@ class DriveNode(Node):
         if age > self.scan_timeout:
             self.publish(0.0, 0.0)
             self.get_logger().warn(f'스캔 {age:.1f}초 없음, 정지', throttle_duration_sec=2.0)
+
+    def publish_status(self, cmd, **extra):
+        r = lambda v: None if v is None or not math.isfinite(v) else round(float(v), 3)  # noqa: E731
+        status = dict(planner=self.planner, v=r(cmd.linear), w=r(cmd.angular), target=r(cmd.target_angle),
+                      front=r(cmd.front_clearance), blocked=bool(cmd.blocked), **extra)
+        if self.pose is not None:
+            status['pose'] = [r(p) for p in self.pose]
+        self.status_pub.publish(String(data=json.dumps(status)))
 
     def publish(self, linear, angular):
         twist = Twist()

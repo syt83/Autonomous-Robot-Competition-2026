@@ -6,6 +6,7 @@
   approach_node     큐브가 1.2 m 안에 확정되면 큐브까지 간다 → cmd_vel_approach
   gripper_node      출발할 때 열고, 큐브 앞에서 정지했을 때 닫는다 (Feetech STS3215, USB 어댑터)
   twist_mux         approach(50) > navigation(10) → /cmd_vel
+  mission_recorder  주행 시작(mission_start.sh)부터 정지(mission_stop.sh)까지 ~/bags/rec_<시각>에 녹화
 
 B 파트 파일은 고치지 않는다. 주행 노드를 직접 띄우는 이유는 출력을 /cmd_vel 대신 cmd_vel_nav로 내보내
 twist_mux에 넣기 위해서다. 같이 쓰는 방식이 정해지면 robot_bringup으로 옮긴다.
@@ -14,6 +15,7 @@ twist_mux에 넣기 위해서다. 같이 쓰는 방식이 정해지면 robot_bri
   ros2 launch cube_perception mission_test.launch.py
   ros2 launch cube_perception mission_test.launch.py use_gripper:=false        # 그리퍼 없이
   ros2 launch cube_perception mission_test.launch.py gripper_hardware:=false   # 서보 없이 로그만
+  ros2 launch cube_perception mission_test.launch.py record:=false             # 녹화 없이
   출발: scripts/mission_start.sh   정지: scripts/mission_stop.sh
 """
 import os
@@ -80,6 +82,14 @@ def generate_launch_description():
         parameters=[_share('cube_perception', 'config', 'twist_mux.yaml')],
         remappings=[('cmd_vel_out', 'cmd_vel')],
     )
+    recorder = Node(
+        package='robot_navigation',
+        executable='mission_recorder',
+        name='mission_recorder',
+        output='screen',
+        emulate_tty=True,
+        condition=IfCondition(LaunchConfiguration('record')),
+    )
     return LaunchDescription([
         # ttyACM 번호는 꽂는 순서에 따라 바뀐다. 2026-10-27 Pi에서 ttyACM0은 다른 USB 시리얼 장치(1a86),
         # OpenCR은 ttyACM1이었다. 번호 대신 by-id 경로를 쓴다.
@@ -88,5 +98,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_gripper', default_value='true'),
         DeclareLaunchArgument('gripper_hardware', default_value='true',
                               description='false면 서보 없이 로그만 남긴다'),
-        robot, drive, cube, approach, gripper, mux,
+        DeclareLaunchArgument('record', default_value='true',
+                              description='주행 중 ~/bags에 rosbag 녹화'),
+        robot, drive, cube, approach, gripper, mux, recorder,
     ])
