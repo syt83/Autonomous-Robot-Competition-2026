@@ -41,6 +41,13 @@ class ApproachConfig:
     creep_start_m: float = 0.25    # 큐브가 이 거리보다 가까우면 서행 단계로 넘어간다
     creep_speed: float = 0.05
     creep_distance_m: float = 0.20 # 서행 단계에서 곧게 갈 거리 (그리퍼 장착 후 실측해 정한다)
+    # 서행 단계도 빠르게 가다가 마지막 creep_final_m만 creep_speed로 들어간다. 멈추는 순간 속도가 예전과 같아야
+    # 잡는 자리(creep_distance_m 실측값)와, 아직 움직이는 중에 그리퍼가 닫혀 앞이 들리는 문제(10/27 rec14·15)가 그대로다.
+    creep_fast_speed: float = 0.0  # 0이면 처음부터 creep_speed
+    creep_final_m: float = 0.08
+    # 카메라 지연(촬영 → /perception/cube 수신). 그동안 로봇이 간 만큼 큐브 위치가 앞으로 밀려 저장된다.
+    # 빠를수록 커서(0.22 m/s × 0.08 s = 1.8 cm) 저장할 때 촬영 순간 자세로 되돌려 계산한다.
+    cam_latency_s: float = 0.0
     memory_s: float = 3.0          # 큐브를 마지막으로 확정한 뒤 이 시간까지 저장 위치를 쓴다
     corridor_half_m: float = 0.11  # 길 막힘 검사 폭의 절반 (로봇 폭 180 mm의 절반 + 여유)
     obstacle_margin_m: float = 0.10  # 큐브보다 이만큼 앞에 LiDAR 점이 있으면 막힌 것
@@ -72,6 +79,8 @@ class Approach:
         self.cube_seen_t = None
         self.retry_until = 0.0
         self.creep_from = None
+        self.creep_len = 0.0        # 이번 서행에서 갈 거리
+        self.last_linear = 0.0      # 직전에 낸 전진 속도 (카메라 지연 보정)
         self.phase_t = 0.0
         self.reason = ''
         self.finished = False
@@ -101,6 +110,8 @@ class Approach:
     def _remember(self, cube, pose, t):
         """확정된 큐브(로봇 기준 x, y)를 오도메트리 좌표로 저장한다."""
         px, py, yaw = pose
+        back = self.last_linear * self.cfg.cam_latency_s     # 촬영 순간에는 이만큼 뒤에 있었다
+        px, py = px - back * math.cos(yaw), py - back * math.sin(yaw)
         self.cube_odom = (px + cube.x * math.cos(yaw) - cube.y * math.sin(yaw),
                           py + cube.x * math.sin(yaw) + cube.y * math.cos(yaw))
         self.cube_seen_t = t
@@ -117,6 +128,11 @@ class Approach:
         return any(0.0 < x < limit and abs(y) <= self.cfg.corridor_half_m for x, y in points)
 
     def step(self, cube, pose, points, t):
+        cmd = self._step(cube, pose, points, t)
+        self.last_linear = cmd.linear if cmd is not None else 0.0
+        return cmd
+
+    def _step(self, cube, pose, points, t):
         """한 번 갱신한다.
 
         cube: 최신 /perception/cube (state, x, y, confidence 속성). 없으면 None
@@ -149,7 +165,8 @@ class Approach:
 
         if self.phase == 'CREEP':
             sx, sy = self.creep_from
-            if math.hypot(pose[0] - sx, pose[1] - sy) >= c.creep_distance_m:
+            left = self.creep_len - math.hypot(pose[0] - sx, pose[1] - sy)
+            if left <= 0.0:
                 self._set('CAPTURED', t, '서행 거리 도달')
                 self.on_captured()
                 return Command(0.0, 0.0)
@@ -157,7 +174,8 @@ class Approach:
                 self._set('SEARCH', t, '서행 중 앞이 막힘')
                 self.retry_until = t + c.retry_s
                 return Command(0.0, 0.0)
-            return Command(c.creep_speed, 0.0)
+            fast = c.creep_fast_speed > c.creep_speed and left > c.creep_final_m
+            return Command(c.creep_fast_speed if fast else c.creep_speed, 0.0)
 
         # ALIGN, APPROACH
         if not known:
@@ -170,7 +188,9 @@ class Approach:
         if dist <= c.creep_start_m and abs(bearing) <= math.radians(c.realign_deg):
             self._set('CREEP', t, '사각지대 진입')
             self.creep_from = (pose[0], pose[1])
-            return Command(c.creep_speed, 0.0)
+            # 서행 시작 거리는 빠를수록 creep_start_m보다 더 가까워진다(한 주기에 1 cm 넘게 감). 그만큼 덜 간다.
+            self.creep_len = c.creep_distance_m - (c.creep_start_m - dist)
+            return Command(c.creep_fast_speed if c.creep_fast_speed > c.creep_speed else c.creep_speed, 0.0)
 
         if self._blocked(points, dist):
             self._set('SEARCH', t, '큐브 앞이 막힘')

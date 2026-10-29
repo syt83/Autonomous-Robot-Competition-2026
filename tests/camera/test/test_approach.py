@@ -128,3 +128,38 @@ def test_missed_goes_back_to_search_after_retry():
     near = SimpleNamespace(state=CUBE_TRACKING, x=0.5, y=0.0, confidence=1.0)
     assert ap.step(near, (0, 0, 0), [], 2.0) is None          # 3초 동안은 다시 잡지 않는다
     assert ap.step(near, (0, 0, 0), [], 4.5) is not None and ap.phase in ('ALIGN', 'APPROACH')
+
+
+def test_fast_approach_still_slows_down_for_the_last_part():
+    # 2026-10-29: 주행 속도(0.24)로 다가가고 서행 단계도 빠르게 가되, 마지막 creep_final_m은 creep_speed로 들어간다.
+    cfg = ApproachConfig(fast_speed=0.24, slow_speed=0.24, creep_start_m=0.25, creep_speed=0.05,
+                         creep_fast_speed=0.24, creep_final_m=0.10, creep_distance_m=0.24)
+    captured = []
+    ap = Approach(cfg, on_captured=lambda: captured.append(True))
+    ap.start()
+    pose, speeds, t = (0.0, 0.0, 0.0), [], 0.0
+    cube = (0.9, 0.1)
+    while not captured and t < 20.0:
+        cmd = ap.step(see(cube, pose), pose, [], t)
+        if cmd is not None:
+            if ap.phase == 'CREEP':
+                sx, sy = ap.creep_from
+                speeds.append((ap.creep_len - math.hypot(pose[0] - sx, pose[1] - sy), cmd.linear))
+            x, y, yaw = pose
+            pose = (x + cmd.linear * math.cos(yaw) * DT, y + cmd.linear * math.sin(yaw) * DT, yaw + cmd.angular * DT)
+        t += DT
+    assert captured
+    assert t < 7.0                                                         # 예전 설정은 약 11초
+    assert max(v for left, v in speeds if left > 0.11) == 0.24             # 서행 앞부분은 빠르게
+    assert all(v == 0.05 for left, v in speeds if left <= 0.10)            # 마지막 10 cm는 천천히
+    x, y, yaw = pose
+    fwd = (cube[0] - x) * math.cos(yaw) + (cube[1] - y) * math.sin(yaw)
+    assert -0.05 < fwd < 0.10                                              # 잡는 자리는 예전 시험과 같은 범위
+
+
+def test_camera_latency_is_compensated_when_remembering_the_cube():
+    # 촬영 뒤 cam_latency_s 동안 로봇이 간 만큼 큐브가 더 앞에 있다고 저장되지 않게, 촬영 순간 자세로 계산한다.
+    ap = Approach(ApproachConfig(cam_latency_s=0.1))
+    ap.last_linear = 0.2
+    ap._remember(SimpleNamespace(x=0.5, y=0.0), (1.0, 0.0, 0.0), 0.0)
+    assert abs(ap.cube_odom[0] - 1.48) < 1e-9                              # 0.2 m/s × 0.1 s = 2 cm 뒤에서 본 것
