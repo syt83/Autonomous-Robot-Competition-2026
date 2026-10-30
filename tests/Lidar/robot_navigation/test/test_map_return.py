@@ -29,7 +29,8 @@ def test_parameter_names_are_unique_across_config_classes():
 def test_drive_yaml_only_sets_known_parameters():
     params = yaml.safe_load(open(CONFIG))['drive_node']['ros__parameters']
     known = {f.name for cls in CLASSES for f in dataclasses.fields(cls)}
-    known |= {'planner', 'use_stamped', 'start_enabled', 'scan_timeout', 'frame_id', 'cube_hold'}
+    known |= {'planner', 'use_stamped', 'start_enabled', 'scan_timeout', 'frame_id', 'cube_hold',
+              'release_at_home', 'gripper_open_service'}
     assert sorted(set(params) - known) == []
 
 
