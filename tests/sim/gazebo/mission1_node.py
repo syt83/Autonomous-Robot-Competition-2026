@@ -8,6 +8,7 @@
 (cube_detector: hsv.yaml, gate.yaml, tracker)에 넣는다. 오도메트리는 Gazebo 바퀴 물리에서 나온다.
 
 그리퍼: gripper_node와 같은 순서로 Gazebo의 도는 집게를 움직인다 (config/gripper.yaml 값을 그대로 읽음).
+출발 칸에 도착하면 drive_node처럼(drive.yaml release_at_home) 멈춘 뒤 그리퍼를 열어 큐브를 내려놓고, 큐브가 출발 칸에 있으면 성공이다.
   출발할 때 open_position까지 열고, 접근이 '잡을 자리'라고 하면 close_position을 향해 speed(단계/초)로 닫는다.
   멈춘 위치가 close_position보다 grasp_margin 이상 덜 닫혔으면 잡은 것, 아니면 빈손으로 다시 연다.
   잡은 뒤에는 큐브를 몸체에 고정 관절로 붙인다(attach_on_grasp). 시뮬레이션의 마찰만으로는 복귀 중
@@ -56,6 +57,7 @@ from std_msgs.msg import Float64  # noqa: E402
 
 CTRL_HZ = 20.0
 TIME_LIMIT = 600.0
+RELEASE_SETTLE_S = 0.5  # 큐브를 놓은 뒤 이만큼 기다렸다 출발 칸 안인지 본다
 SETTLE_S = 1.0          # 첫 스캔 뒤 이만큼(모의 시간) 기다렸다 출발. 로봇이 바닥에 내려앉는 동안의 스캔을 버린다
 
 
@@ -174,6 +176,10 @@ class Mission1Gz(Node):
         self.cube_t = -1.0
         self.true = {}              # Gazebo 실제 자세: 이름 → (x, y, yaw)
         self.captured = False
+        with open(NAV / 'config' / 'drive.yaml') as f:     # drive_node: 출발 위치에 도착하면 그리퍼를 열어 큐브를 놓는다
+            self.release_at_home = bool(yaml.safe_load(f)['drive_node']['ros__parameters'].get('release_at_home', False))
+        self.releasing = False
+        self.released_t = None
         self.held = False
         self.started = False
         self.first_scan_t = None
@@ -375,11 +381,30 @@ class Mission1Gz(Node):
             self.note(f'{t:6.1f}s 주행 {phase[0]:7s} 접근 {phase[1]}')
             self.last_phase = phase
         if self.nav.phase == 'DONE':
-            self.finish('성공' if self.held and self._cube_at_start() else '도착했지만 큐브 없음')
+            self._at_home(t)
         elif self.nav.phase == 'FAILED':
             self.finish(f'실패: {self.nav.reason}')
         elif t >= TIME_LIMIT:
             self.finish('시간 초과')
+
+    def _at_home(self, t):
+        """출발 칸 도착. drive_node.release_cube처럼 멈춘 뒤 그리퍼를 열어 큐브를 놓고, 내려앉으면 판정한다."""
+        if not (self.held and self.release_at_home):
+            self.finish('성공' if self.held and self._cube_at_start() else '도착했지만 큐브 없음')
+            return
+        if not self.releasing:
+            self.releasing = True
+            self.note(f'{t:6.1f}s 출발 위치 도착, 그리퍼 열어 큐브 놓기')
+            for _ in range(3):
+                self.pub_detach.publish(Empty())
+            self.gripper.open(t, self._released)
+        elif self.released_t is not None and t - self.released_t >= RELEASE_SETTLE_S:
+            self.held = False
+            self.finish('성공' if self._cube_at_start() else '큐브를 놓았지만 출발 칸 밖')
+
+    def _released(self, _ok):
+        self.released_t = self.elapsed()
+        self.note(f'{self.released_t:6.1f}s 큐브 놓음 (큐브 위치 {self._cube_rel()})')
 
     def _cube_at_start(self):
         if 'cube' not in self.true:
@@ -409,9 +434,12 @@ def main():
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
-        if rclpy.ok():
-            node.pub_cmd.publish(Twist())
-            time.sleep(0.1)
+        try:        # Ctrl+C면 rclpy.ok()를 본 뒤에도 신호 처리기가 먼저 context를 닫을 수 있다
+            if rclpy.ok():
+                node.pub_cmd.publish(Twist())
+                time.sleep(0.1)
+        except Exception:   # noqa: BLE001 (RCLError: publisher's context is invalid)
+            pass
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
