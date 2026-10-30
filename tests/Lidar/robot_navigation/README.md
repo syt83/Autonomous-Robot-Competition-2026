@@ -56,6 +56,7 @@ ros2 service call /drive_node/enable std_srvs/srv/SetBool "{data: false}"
 | `robot_navigation/map_return.py` | 지도 주행: 점유 격자 지도, 스캔-지도 맞추기(자세 보정), A* 경로 + 경로 다듬기, 경로 따라가기. numpy 사용 |
 | `robot_navigation/gap_follower.py` | 스캔 전처리(`prepare_scan`)와 gap 주행 계산. ROS 의존 없음 |
 | `robot_navigation/local_planner.py` | grid 주행 (실험용, 기본값 아님) |
+| `robot_navigation/grid_nav.py` | 임무 1 격자 주행 (제안, ROS 노드 미연결): 바깥 벽으로 9 × 9 격자 맞추기, 칸 판정, A*, 중앙 왕복. 가상 경기장 `tests/sim/`에서 확인. 설정 `config/grid_nav.yaml` |
 | `robot_navigation/drive_node.py` | ROS 2 노드. `/scan`·`/odom` 구독, `/cmd_vel_nav` 발행, 출발·정지·복귀 서비스, 스캔 끊김 정지 |
 | `config/drive.yaml` | 현장 조정값 전부 (값마다 근거를 주석으로 적음) |
 | `launch/robot.launch.py` | 모터 + 라이다 + 주행 노드를 한 번에 실행 |
