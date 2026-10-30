@@ -2,7 +2,8 @@
 
 SO-ARM 팔로워 집게와 같은 구성: STS3215 + USB 버스 서보 어댑터(CH343, /dev/ttyACM*), 1 Mbps.
 패킷: FF FF ID LEN INSTR PARAM... CHECKSUM, CHECKSUM = ~(ID + LEN + INSTR + PARAM 합) & 0xFF.
-2바이트 값은 리틀 엔디언이고, 속도·부하처럼 부호가 있는 값은 15번 비트가 부호다.
+2바이트 값은 리틀 엔디언이다. 부호 있는 값은 Feetech SCServo 라이브러리(SMS_STS)와 같이 읽는다:
+속도·전류는 15번 비트, 부하는 10번 비트가 방향이다.
 """
 import time
 
@@ -31,9 +32,14 @@ class ServoError(RuntimeError):
     pass
 
 
-def _signed(value):
-    """15번 비트를 부호로 쓰는 값을 정수로 바꾼다."""
-    return -(value & 0x7FFF) if value & 0x8000 else value
+def _signed(value, bit=15):
+    """bit번 비트를 방향(부호)으로 쓰는 값을 정수로 바꾼다.
+
+    부하(PRESENT_LOAD)는 bit=10이다. 15번 비트로 읽으면 반대 방향 부하 -32가 1056으로 읽힌다
+    (2026-10-29 로그의 "부하 1056", "1048").
+    """
+    flag = 1 << bit
+    return -(value & ~flag & 0xFFFF) if value & flag else value
 
 
 class StsBus:
@@ -106,7 +112,11 @@ class StsServo:
 
     def load(self):
         """현재 부하(-1000~1000, 0.1% 단위). 부호는 방향이다."""
-        return _signed(self.bus.read(self.id, PRESENT_LOAD, 2))
+        return _signed(self.bus.read(self.id, PRESENT_LOAD, 2), bit=10)
+
+    def current(self):
+        """현재 전류(단계). STS3215는 1단계가 약 6.5 mA다."""
+        return _signed(self.bus.read(self.id, PRESENT_CURRENT, 2))
 
     def moving(self):
         return bool(self.bus.read(self.id, MOVING, 1))
