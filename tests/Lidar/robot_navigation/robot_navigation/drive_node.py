@@ -6,6 +6,8 @@
       ~/status (std_msgs/String, JSON) 스캔마다 단계·명령·자세. 녹화 분석용
 서비스: ~/enable (std_srvs/SetBool) 출발·정지
         ~/return_home (std_srvs/Trigger) planner: path에서 복귀 시작. approach_node가 큐브를 잡은 뒤 부른다
+부르는 서비스: gripper_open_service (std_srvs/Trigger, 기본 /gripper_node/open) 출발 위치에 도착하면 그리퍼를 열어
+        큐브를 내려놓는다 (release_at_home). 큐브를 잡아 복귀한 경우에만 도착(DONE)하므로 빈손일 때는 부르지 않는다
 
 planner:
   path  지도 경로(최단 거리 + 최소 곡률)로 경기장 중앙까지 가서 둘러봄 → 큐브 확보(~/return_home) 시
@@ -66,6 +68,8 @@ class DriveNode(Node):
         self.declare_parameter('frame_id', 'base_link')
         self.declare_parameter('planner', 'path')
         self.declare_parameter('cube_hold', 1.0)
+        self.declare_parameter('release_at_home', True)
+        self.declare_parameter('gripper_open_service', '/gripper_node/open')
 
         load = lambda cls: cls(**{f.name: self.get_parameter(f.name).value  # noqa: E731
                                   for f in fields(cls)})
@@ -89,6 +93,8 @@ class DriveNode(Node):
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         self.create_service(SetBool, '~/enable', self.on_enable)
         self.create_service(Trigger, '~/return_home', self.on_return_home)
+        self.release_at_home = self.get_parameter('release_at_home').value
+        self.open_client = self.create_client(Trigger, self.get_parameter('gripper_open_service').value)
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
         self.pose = None          # (x, y, yaw) 오도메트리
         self.last_phase = None
@@ -195,6 +201,8 @@ class DriveNode(Node):
                 if mission.phase == 'DONE':
                     why = f' ({mission.done_reason})' if mission.done_reason else ''
                     self.get_logger().info(f'출발 위치 도착, 정지{why}')
+                    self.publish(0.0, 0.0)          # 멈춘 뒤 놓는다
+                    self.release_cube()
                 self.last_phase = mission.phase
             if mission.replans > self.last_replans:
                 self.get_logger().warn(f'경로 다시 계획 ({mission.fallback_reason}, {mission.replans}번째)')
@@ -227,6 +235,23 @@ class DriveNode(Node):
         self.get_logger().debug(
             f'v={cmd.linear:.2f} w={cmd.angular:.2f} target={cmd.target_angle:.2f} '
             f'front={cmd.front_clearance:.2f} blocked={cmd.blocked}')
+
+    def release_cube(self):
+        """출발 위치에 도착하면 그리퍼를 열어 큐브를 내려놓는다 (규정: 큐브를 자기 시작점까지 가져옴)."""
+        if not self.release_at_home:
+            return
+        if not self.open_client.service_is_ready():
+            self.get_logger().warn(f'큐브 놓기: 서비스 {self.open_client.srv_name}가 없다')
+            return
+        self.get_logger().info('출발 위치에서 그리퍼 열기 요청 (큐브 놓기)')
+
+        def done(future):
+            result = future.result()
+            if result is not None and result.success:
+                self.get_logger().info(f'큐브 놓음 ({result.message})')
+            else:
+                self.get_logger().warn(f'큐브 놓기 실패 ({result.message if result else "응답 없음"})')
+        self.open_client.call_async(Trigger.Request()).add_done_callback(done)
 
     def on_watchdog(self):
         if not self.enabled:
