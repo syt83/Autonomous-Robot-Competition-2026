@@ -46,7 +46,7 @@ from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool, Trigger
 
 from robot_navigation.gap_follower import GapConfig, compute, confirm_near
-from robot_navigation.grid_nav import GridNav, GridNavConfig
+from mission1.grid_nav import GridNav, GridNavConfig
 from robot_navigation.local_planner import plan
 from robot_navigation.homing import HomingConfig
 from robot_navigation.map_return import MapConfig
@@ -148,7 +148,7 @@ class DriveNode(Node):
 
     def load_grid_nav(self):
         path = self.get_parameter('grid_nav_config').value or \
-            os.path.join(get_package_share_directory('robot_navigation'), 'config', 'grid_nav.yaml')
+            os.path.join(get_package_share_directory('mission1'), 'config', 'grid_nav.yaml')
         values = {}
         for f in (path, self.get_parameter('grid_nav_override').value):
             if f:

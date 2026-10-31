@@ -1,6 +1,6 @@
 """mission1.launch.py record:=폴더로 남긴 프레임을 GIF 하나로 묶는다 (PIL만 사용, ffmpeg 불필요).
 
-  python3 tests/sim/gazebo/make_gif.py /tmp/rec -o docs/images/sim/mission1-gazebo.gif
+  python3 tests/mission1/sim/gazebo/make_gif.py /tmp/rec -o docs/images/sim/mission1-gazebo.gif
 
 화면: 왼쪽은 경기장 머리 위 카메라(col이 오른쪽, row가 위쪽, 규정 그림과 같은 방향), 오른쪽 위는 로봇 카메라
 (초록 상자: 검출기가 큐브로 확정한 후보), 오른쪽 아래는 시각·단계·최근 사건.

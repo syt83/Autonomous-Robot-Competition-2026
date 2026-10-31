@@ -1,10 +1,10 @@
 # 임무 1 주행: 격자 기반 중앙 직행 (제안)
 
 임무 1(자율탐색·구출)의 주행 시나리오를 "오른쪽 벽 따라가기"에서 "가상 격자를 만들어 중앙으로 바로 가기"로 바꾸는 제안이다.
-주행 코드(`grid_nav.py`)와 가상 경기장([tests/sim](/tests/sim/README.md))을 만들어 시뮬레이션에서 확인했다(2026-10-29, 무작위 배치 100판 모두 성공). `drive_node`의 `planner: grid_nav`로 연결해 미니맵(5 × 5칸, 장애물 3개) 실기에서 큐브를 잡아 출발 칸에 놓는 데까지 확인했다(2026-10-30). 9 × 9 실기 시험은 아직이다. 주행은 B 담당이므로 대회에 쓸지는 B와 합의한다.
+주행 코드(`grid_nav.py`)와 가상 경기장([tests/mission1/sim](/tests/mission1/sim/README.md))을 만들어 시뮬레이션에서 확인했다(2026-10-29, 무작위 배치 100판 모두 성공). `drive_node`의 `planner: grid_nav`로 연결해 미니맵(5 × 5칸, 장애물 3개) 실기에서 큐브를 잡아 출발 칸에 놓는 데까지 확인했다(2026-10-30). 9 × 9 실기 시험은 아직이다. 주행은 B 담당이므로 대회에 쓸지는 B와 합의한다.
 
 - 대상 코드: `tests/Lidar/robot_navigation` (주행, B), `tests/camera` (큐브 접근·집기, A)
-- 구현: `tests/Lidar/robot_navigation/robot_navigation/grid_nav.py`, 설정 `config/grid_nav.yaml`, 가상 경기장 `tests/sim/`
+- 구현: `tests/mission1/mission1/grid_nav.py`, 설정 `tests/mission1/config/grid_nav.yaml`, 가상 경기장 `tests/mission1/sim/`
 - 근거 규정: [대회 규정 정리](/docs/rules/창원대_자율로봇경진대회_규정_정리.pdf) 3장(경기장), 4장(임무 1). 규정(안)이라 확정 규정과 다를 수 있다.
 
 
@@ -182,7 +182,7 @@
 ## 11. 진행 순서
 
 1. B와 이 방향 합의 (주행은 B 담당)
-2. ~~시뮬레이션에 9 × 9 경기장과 규정 그림 1 장애물 배치를 넣어 확인~~ 완료 (2026-10-29, [tests/sim](/tests/sim/README.md)). 시험하며 바꾼 점은 그 README에 있다
+2. ~~시뮬레이션에 9 × 9 경기장과 규정 그림 1 장애물 배치를 넣어 확인~~ 완료 (2026-10-29, [tests/mission1/sim](/tests/mission1/sim/README.md)). 시험하며 바꾼 점은 그 README에 있다
 3. ~~ROS 노드 연결~~ `drive_node`의 `planner: grid_nav`로 연결해 미니맵 실기 확인 (2026-10-30). 기본 planner로 쓸지는 B와 정함
 4. 실제 로봇에서 출발 격자 맞추기만 단독 시험
 5. 중앙 이동 → 집기 → 복귀 전체 시험

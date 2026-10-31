@@ -7,14 +7,14 @@
 
 | (1,9) 출발, 80.2초 | (9,1) 출발, 79.3초 |
 |---|---|
-| ![(1,9) 출발](../../../docs/images/sim/mission1-gazebo-start19.gif) | ![(9,1) 출발](../../../docs/images/sim/mission1-gazebo-start91.gif) |
+| ![(1,9) 출발](../../../../docs/images/sim/mission1-gazebo-start19.gif) | ![(9,1) 출발](../../../../docs/images/sim/mission1-gazebo-start91.gif) |
 
 왼쪽은 경기장을 위에서 본 화면입니다. 규정상 바닥과 장애물이 같은 회색이라 GIF에서만 장애물 칸을 어둡게, 출발 칸을 초록으로 칠했습니다.
 오른쪽 위는 로봇 카메라이고, 초록 상자는 검출 코드가 큐브로 확정한 후보입니다. 큐브에 다가가 잡는 구간은 느리게 보여 줍니다.
 
 | 로봇 코드 (그대로 사용) | Gazebo에서 받는 것 |
 |---|---|
-| `robot_navigation/grid_nav.py` 격자 주행 | 라이다 `/scan`(실제 장착처럼 뒤로 돈 순서로 바꿔 넣음), 바퀴 오도메트리 `/odom` |
+| `mission1/grid_nav.py` 격자 주행 | 라이다 `/scan`(실제 장착처럼 뒤로 돈 순서로 바꿔 넣음), 바퀴 오도메트리 `/odom` |
 | `cube_detector` HSV 검출·검증 게이트·시간 필터 (`hsv.yaml`, `gate.yaml`) | 카메라 `/camera/image` 640×480 |
 | `cube_perception/approach.py` 큐브 접근 | 위 두 결과 |
 | `config/gripper.yaml` 열림·닫힘 위치, 속도, 잡음 판정(`grasp_margin`) | 도는 집게 관절 각도 |
@@ -24,15 +24,15 @@
 ```bash
 sudo apt install ros-jazzy-ros-gz        # Gazebo Harmonic + ROS 연결 (한 번만)
 source /opt/ros/jazzy/setup.bash
-ros2 launch tests/sim/gazebo/mission1.launch.py                          # 무작위 배치, Gazebo 창 + 카메라 창
-ros2 launch tests/sim/gazebo/mission1.launch.py layout:=example          # 규정 그림 1 배치
-ros2 launch tests/sim/gazebo/mission1.launch.py seed:=7 light:=yellow    # 배치 고정, 노란 조명
-ros2 launch tests/sim/gazebo/mission1.launch.py seed:=7 gui:=false show_camera:=false   # 창 없이, 끝나면 종료
-ros2 launch tests/sim/gazebo/mission1.launch.py layout:=mini start:=1,5   # 미니맵 5×5칸, 장애물 3개 (실물 비교용)
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py                          # 무작위 배치, Gazebo 창 + 카메라 창
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py layout:=example          # 규정 그림 1 배치
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py seed:=7 light:=yellow    # 배치 고정, 노란 조명
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py seed:=7 gui:=false show_camera:=false   # 창 없이, 끝나면 종료
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py layout:=mini start:=1,5   # 미니맵 5×5칸, 장애물 3개 (실물 비교용)
 
 # 녹화해서 GIF 만들기 (위 GIF를 만든 명령)
-ros2 launch tests/sim/gazebo/mission1.launch.py layout:=example start:=1,9 exact_start:=true gui:=false show_camera:=false record:=$HOME/rec19
-python3 tests/sim/gazebo/make_gif.py $HOME/rec19 -o docs/images/sim/mission1-gazebo-start19.gif --width 640 --step 4 --title '규정 그림 1 배치, (1,9) 출발'
+ros2 launch tests/mission1/sim/gazebo/mission1.launch.py layout:=example start:=1,9 exact_start:=true gui:=false show_camera:=false record:=$HOME/rec19
+python3 tests/mission1/sim/gazebo/make_gif.py $HOME/rec19 -o docs/images/sim/mission1-gazebo-start19.gif --width 640 --step 4 --title '규정 그림 1 배치, (1,9) 출발'
 ```
 
 | 인자 | 내용 |
