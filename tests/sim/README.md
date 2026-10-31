@@ -17,6 +17,7 @@
 python3 tests/sim/mission1_sim.py                      # 무작위 배치, 창에서 실시간으로 보기
 python3 tests/sim/mission1_sim.py --layout example     # 규정 그림 1 배치
 python3 tests/sim/mission1_sim.py --seed 28 --speed 3  # 배치 고정, 3배속
+python3 tests/sim/mission1_sim.py --runs 80 --speed 20   # 창으로 80판 차례로, 끝에 요약
 python3 tests/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, 성공률
 ```
 
@@ -42,7 +43,7 @@ python3 tests/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, �
 | 배치 조건 | 두 출발 칸과 (5,5)는 비우고, 출발 칸에서 중앙까지 길이 있어야 한다 | 규정 4장 |
 | 큐브 | 50 mm, (5,5) 중앙 | 규정 3장 |
 | 출발 | (1,9)는 남쪽, (9,1)은 북쪽을 보고, 몸체를 칸 가운데에 ±3 cm, ±10도로 놓음 | 규정 그림 1 화살표 |
-| 로봇 | 가로 179 mm, 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm | [robot-status.md](../../docs/robot/robot-status.md) 실측 |
+| 로봇 | 가로 190 mm(넓은 바퀴), 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm | [robot-status.md](../../docs/robot/robot-status.md) 실측 |
 | 라이다 | 430점, 10 Hz, 거리 잡음 1 cm, 무효점 10%. 장착이 뒤로 돌아가 좌우가 뒤집힌 순서(실제와 같음) | drive.yaml `scan_yaw_deg`, `scan_direction` |
 | 카메라 | 시야 69도, 렌즈 앞 0.12~2.5 m, 벽·장애물에 가리면 못 봄, 거리 잡음 1.5% | camera.yaml, D435i 컬러 |
 | 오도메트리 | 이동·회전 비율 오차 + 잡음 | `test/sim.py` `DriftOdometry` |

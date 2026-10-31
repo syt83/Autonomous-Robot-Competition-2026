@@ -57,6 +57,12 @@ def setup(context):
     out = Path(tempfile.gettempdir()) / 'mission1_arena.sdf'
     cmd = [sys.executable, str(HERE / 'make_world.py'), '--layout', get('layout'), '--start', get('start'),
            '--light', get('light'), '-o', str(out)]
+    if get('cube_offset'):
+        cmd += ['--cube-offset', get('cube_offset')]
+    if get('blocks'):
+        cmd += ['--blocks', get('blocks')]
+    if float(get('extra')) != 0.0:
+        cmd += ['--extra', get('extra')]
     if get('exact_start') == 'true':
         cmd.append('--exact-start')
     if int(get('seed')) >= 0:
@@ -66,7 +72,7 @@ def setup(context):
     env = clean_env()
     params = ['use_sim_time:=true', f'info:={out.with_suffix(".json")}', f'show_camera:={get("show_camera")}',
               f'exit_on_result:={not gui}']
-    params += [f'{k}:={get(k)}' for k in ('trace', 'record') if get(k)]     # 빈 값(-p trace:=)은 ROS가 받지 못한다
+    params += [f'{k}:={get(k)}' for k in ('trace', 'record', 'miss_jump', 'force_miss', 'miss_pull') if get(k)]     # 빈 값(-p trace:=)은 ROS가 받지 못한다
     node = ExecuteProcess(cmd=[sys.executable, str(HERE / 'mission1_node.py'), '--ros-args',
                                *[x for p in params for x in ('-p', p)]], output='screen', env=env)
     actions = [
@@ -91,6 +97,14 @@ def generate_launch_description():
         DeclareLaunchArgument('trace', default_value='', description='주행 기록 json lines 경로 (디버그)'),
         DeclareLaunchArgument('record', default_value='', description='녹화 프레임 폴더. make_gif.py로 GIF를 만든다'),
         DeclareLaunchArgument('exact_start', default_value='false', description='출발 자세 오차 없이 칸 정중앙'),
+        DeclareLaunchArgument('miss_pull', default_value='', description='시험용: "횟수,거리" 그리퍼를 닫기 직전에 큐브를 앞으로 뺀다'),
+        DeclareLaunchArgument('force_miss', default_value='', description='시험용: 처음 이 횟수만큼은 잡았어도 빈손으로 처리한다'),
+        DeclareLaunchArgument('miss_jump', default_value='', description='시험용: 첫 빈손 때 큐브를 이 세계 좌표 x,y로 옮긴다'),
+        DeclareLaunchArgument('cube_offset', default_value='', description='큐브를 칸 중앙에서 옮길 거리 dx,dy (m). 밀린 상황 시험용'),
+        DeclareLaunchArgument('blocks', default_value='',
+                              description='장애물 칸 직접 지정 "col,row col,row ..." (layout 장애물 대신)'),
+        DeclareLaunchArgument('extra', default_value='0.0',
+                              description='바깥 벽을 출발 모서리 반대쪽으로 넓힐 거리(m). 실물이 규격보다 넓을 때'),
         DeclareLaunchArgument('gui', default_value='true', description='false면 Gazebo 창 없이 서버만'),
         OpaqueFunction(function=setup),
     ])

@@ -148,6 +148,9 @@ class Mission1Gz(Node):
         self.declare_parameter('trace', '')
         self.declare_parameter('exit_on_result', False)
         self.declare_parameter('record', '')
+        self.declare_parameter('miss_pull', '')     # "횟수,거리" 시험용: 그리퍼를 닫기 직전에 큐브를 로봇 앞쪽으로 거리(m)만큼 뺀다. 실제 빈손을 만든다
+        self.declare_parameter('force_miss', 0)     # 시험용: 처음 이 횟수만큼은 잡았어도 빈손으로 처리한다
+        self.declare_parameter('miss_jump', '')     # "x,y" 시험용: 첫 빈손 때 큐브를 이 세계 좌표로 옮긴다 (안 보이는 곳으로 밀린 상황)
         info = json.loads(Path(self.get_parameter('info').value).read_text())
         arena.configure(info.get('n', arena.N))
         self.start_cell = tuple(info['start'])
@@ -179,6 +182,10 @@ class Mission1Gz(Node):
         with open(NAV / 'config' / 'drive.yaml') as f:     # drive_node: 출발 위치에 도착하면 그리퍼를 열어 큐브를 놓는다
             self.release_at_home = bool(yaml.safe_load(f)['drive_node']['ros__parameters'].get('release_at_home', False))
         self.releasing = False
+        self.jumped = False
+        self.force_miss = self.get_parameter('force_miss').value
+        pull = self.get_parameter('miss_pull').value
+        self.pull_left, self.pull_m = (int(pull.split(',')[0]), float(pull.split(',')[1])) if pull else (0, 0.0)
         self.released_t = None
         self.held = False
         self.started = False
@@ -334,9 +341,38 @@ class Mission1Gz(Node):
                         '--reptype', 'gz.msgs.Boolean', '--timeout', '1000', '--req', req],
                        capture_output=True, timeout=3)
 
+    def _jump_cube(self):
+        jump = self.get_parameter('miss_jump').value
+        if not jump or self.jumped:
+            return
+        self.jumped = True
+        x, y = (float(v) for v in jump.split(','))
+        req = f'name: "cube", position: {{x: {x}, y: {y}, z: {CUBE / 2}}}, orientation: {{w: 1.0}}'
+        subprocess.run(['gz', 'service', '-s', '/world/arena/set_pose', '--reqtype', 'gz.msgs.Pose',
+                        '--reptype', 'gz.msgs.Boolean', '--timeout', '1000', '--req', req],
+                       capture_output=True, timeout=3)
+        self.note(f'시험: 큐브를 ({x}, {y})로 옮김')
+
+    def _pull_cube(self):
+        """시험: 잡으려는 순간 큐브를 로봇 앞쪽으로 뺀다."""
+        if self.pull_left <= 0 or 'cube' not in self.true or 'robot' not in self.true:
+            return
+        self.pull_left -= 1
+        x, y, _ = self.true['cube']
+        th = self.true['robot'][2]
+        x, y = x + self.pull_m * math.cos(th), y + self.pull_m * math.sin(th)
+        req = f'name: "cube", position: {{x: {x}, y: {y}, z: {CUBE / 2}}}, orientation: {{w: 1.0}}'
+        subprocess.run(['gz', 'service', '-s', '/world/arena/set_pose', '--reqtype', 'gz.msgs.Pose',
+                        '--reptype', 'gz.msgs.Boolean', '--timeout', '1000', '--req', req],
+                       capture_output=True, timeout=3)
+        self.note(f'시험: 큐브를 앞으로 {self.pull_m} m 뺌 (남은 횟수 {self.pull_left})')
+
     def _closed(self, grasped):
         t = self.elapsed()
         self.closing = False
+        if grasped and self.force_miss > 0:     # 시험: 잡았어도 빈손으로 처리한다
+            self.force_miss -= 1
+            grasped = False
         if grasped:
             if self.attach:
                 self._lift_cube()
@@ -348,6 +384,7 @@ class Mission1Gz(Node):
         else:
             self.note(f'{t:6.1f}s 빈손 (큐브 위치 {self._cube_rel()}), 다시 열고 찾기')
             self.gripper.open(t)
+            self._jump_cube()
             self.app.missed(t)
             self.nav.resume_search(t)
 
@@ -370,6 +407,7 @@ class Mission1Gz(Node):
             self.captured = False
             self.closing = True
             self.note(f'{t:6.1f}s 잡을 자리 (큐브 위치 {self._cube_rel()}), 그리퍼 닫기')
+            self._pull_cube()
             self.gripper.close(t, self._closed)
         cmd = (a.linear, a.angular) if a is not None else self.cmd_nav
         tw = Twist()

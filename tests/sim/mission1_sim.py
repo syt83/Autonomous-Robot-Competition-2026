@@ -3,6 +3,7 @@
   python3 tests/sim/mission1_sim.py                 # 무작위 배치, 창을 띄워 실시간으로 본다
   python3 tests/sim/mission1_sim.py --layout example  # 규정 그림 1 배치
   python3 tests/sim/mission1_sim.py --seed 7 --speed 3  # 배치 고정, 3배속
+  python3 tests/sim/mission1_sim.py --runs 50 --speed 20  # 창으로 50판 차례로
   python3 tests/sim/mission1_sim.py --runs 50 --headless  # 창 없이 50판 돌려 성공률만 본다
 
 로봇에서 도는 것과 같은 코드:
@@ -14,7 +15,7 @@
   오도메트리 test/sim.py DriftOdometry (level 1 = 2026-10-26 실측 70초에 약 10 cm)
   카메라    시야 69도, 큐브를 렌즈 앞 0.12~2.5 m에서 본다. 벽·장애물에 가리면 못 본다. 거리 잡음 1.5%
   그리퍼    큐브 중심이 그리퍼 안(끝에서 6.5 cm 깊이까지, 좌우 ±3.5 cm)에 있을 때 닫으면 잡힌다
-  로봇      robot-status.md 실측: 가로 179 mm, 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm.
+  로봇      robot-status.md 실측: 가로 190 mm(넓은 바퀴, 2026-10-31), 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm.
             회전 중심은 아직 재지 않아 라이다 중심으로 둔다. 몸체가 벽에 닿으면 그 자리에 멈추고 충돌로 센다
   상대 로봇은 없다.
 """
@@ -40,7 +41,7 @@ from robot_navigation.gap_follower import GapConfig, _wrap  # noqa: E402
 from robot_navigation.grid_nav import BLOCKED, FREE, GridNav, GridNavConfig  # noqa: E402
 
 # ---- 로봇·센서 (robot-status.md, camera.yaml) ----
-FRONT, REAR, HALF = 0.164, 0.091, 0.0895      # 라이다 중심 기준 앞(그리퍼 끝)·뒤·반폭 (m)
+FRONT, REAR, HALF = 0.164, 0.091, 0.095       # 라이다 중심 기준 앞(그리퍼 끝)·뒤·반폭 (m)
 JAW_DEPTH, JAW_HALF = 0.065, 0.035             # 큐브 중심이 들어갈 수 있는 그리퍼 안쪽 깊이·반폭
 CAM_X, CAM_Y = 0.125, 0.061                    # 렌즈 위치 (lens_x는 아직 재지 않은 추정값)
 CAM_HFOV = math.radians(69.0)
@@ -473,7 +474,7 @@ def main():
     ap.add_argument('--random-heading', action='store_true', help='출발 방향을 벽 두 방향 중 무작위로')
     ap.add_argument('--speed', type=float, default=1.0, help='화면 재생 배속')
     ap.add_argument('--headless', action='store_true', help='창 없이 결과만')
-    ap.add_argument('--runs', type=int, default=1, help='--headless로 여러 판')
+    ap.add_argument('--runs', type=int, default=1, help='여러 판. 창으로 차례로 보여 주고 끝에 요약한다 (--speed로 빠르게)')
     args = ap.parse_args()
 
     if args.headless:
@@ -495,11 +496,33 @@ def main():
             print(f'성공 시간 평균 {sum(times) / len(times):.1f}s, 최대 {max(times):.1f}s')
         return
 
-    seed = args.seed if args.seed is not None else random.randrange(10000)
+    if args.runs > 1:
+        base = args.seed if args.seed is not None else 0
+        results, times, hits = {}, [], []
+        for seed in range(base, base + args.runs):
+            run = show(args, seed, hold=False)
+            if run is None:
+                break
+            results[run.result] = results.get(run.result, 0) + 1
+            if run.result == '성공':
+                times.append(run.t)
+            if run.w.collisions:
+                hits.append(seed)
+        print('\n'.join(f'{k}: {v}' for k, v in results.items()))
+        if times:
+            print(f'성공 시간 평균 {sum(times) / len(times):.1f}s, 최대 {max(times):.1f}s')
+        print(f'충돌한 판: {hits}')
+        return
+    show(args, args.seed if args.seed is not None else random.randrange(10000), hold=True)
+
+
+def show(args, seed, hold):
+    """한 판을 창으로 보여 준다. hold면 끝난 뒤 창을 닫을 때까지 기다리고, 아니면 바로 닫는다. 도중에 창을 닫으면 None."""
     run = build(args, seed)
     view = Viewer(run, f'임무 1 시뮬레이션 (seed {seed})')
     print(f'seed {seed}, 출발 {run.w.start_cell}, 장애물 {len(run.w.blocks)}칸')
     wall0, sim0, frame = time.time(), 0.0, 0.0
+    period = 0.1 * max(1.0, args.speed / 4)     # 빠르게 볼 때는 그림을 덜 그린다
     while not view.closed:
         if view.paused:
             view.plt.pause(0.05)
@@ -508,7 +531,7 @@ def main():
         if run.result is None:
             run.step()
         if run.t >= frame or run.result is not None:
-            frame = run.t + 0.1
+            frame = run.t + period
             view.draw()
             # 실시간 × speed로 맞춘다
             lag = (run.t - sim0) / args.speed - (time.time() - wall0)
@@ -517,8 +540,13 @@ def main():
         if run.result is not None:
             print(f'결과: {run.result} ({run.t:.1f}s, 충돌 {run.w.collisions}회)')
             view.draw()
+            if not hold:
+                view.plt.pause(0.3)
+                view.plt.close(view.fig)
+                return run
             while not view.closed:
                 view.plt.pause(0.1)
+    return None
 
 
 if __name__ == '__main__':
