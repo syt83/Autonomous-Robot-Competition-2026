@@ -62,7 +62,7 @@ class GridNavConfig:
     cell_free: float = -2.0          # 이보다 작으면 빈칸으로 확정
     cell_release: float = -4.0       # 막힌 칸이어도 증거가 이보다 작으면 푼다. 잠깐 찍힌 점으로 막힌 칸이 쌓여 집으로 가는 길이 없어졌다 (2026-10-31 실기)
     cell_margin: float = 0.06        # 광선이 지나간 칸 판정에서 칸 가장자리 이 폭(m)은 쓰지 않는다 (위치 오차, 경계 모호)
-    face_tol: float = 0.04           # 라이다 점이 격자선에서 이 거리(m) 안이면 장애물 면으로 본다. 모서리 근처는 쓰지 않는다
+    face_tol: float = 0.05           # 라이다 점이 격자선에서 이 거리(m) 안이면 장애물 면으로 본다. 모서리 근처는 쓰지 않는다
     symmetric: float = 1.0           # 1이면 확정한 칸의 점대칭 칸도 같은 상태로 채운다
     # 자세 보정 (GridMap.match 설정)
     match_res: float = 0.025         # 아는 벽 지도 칸 크기 (m)
