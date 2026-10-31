@@ -326,8 +326,9 @@ def main():
         arena.configure(arena.MINI_N)
     if args.blocks:
         blocks = [tuple(int(v) for v in b.split(',')) for b in args.blocks.split()]
-        bad = [b for b in blocks if not (1 <= b[0] <= arena.N and 1 <= b[1] <= arena.N)
-               or b in (arena.START_A, arena.START_B, arena.GOAL)]
+        # 큐브를 옮겨 놓은 시험(cube_offset)에서는 큐브 자리에 블록을 놓아도 된다
+        keep = (arena.START_A, arena.START_B) + (() if args.cube_offset != '0,0' else (arena.GOAL,))
+        bad = [b for b in blocks if not (1 <= b[0] <= arena.N and 1 <= b[1] <= arena.N) or b in keep]
         if bad:
             ap.error(f'경기장 밖이거나 출발·큐브 칸인 장애물: {bad}')
     else:
