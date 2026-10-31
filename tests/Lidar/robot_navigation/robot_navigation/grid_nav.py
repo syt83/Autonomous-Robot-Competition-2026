@@ -12,11 +12,14 @@
   FIT     멈춘 채 스캔 몇 장을 모아 바깥 벽 두 면을 찾고 경기장 좌표의 로봇 자세를 정한다
   GO      중앙 칸까지 A* 경로를 계획하고, 그 바로 앞 칸의 중심까지 간다. 막힌 칸이 새로 확정되면 다시 계획한다
           (보통은 그 전에 카메라가 큐브를 보고 접근 노드가 넘겨받는다)
+  LOOK    그리퍼가 빈손으로 닫혔다(resume_search). 물러나서 멈춘 채 본다. 큐브가 보이면 접근 노드가 다시 넘겨받는다
+          (횟수 제한 없이 계속). 안 보이면 큐브 칸에서 가까운 칸부터 경기장 전체로 넓혀 가며 찾는다 (_next_tour)
   SEARCH  중앙 앞 칸 중심에서 큐브 쪽을 보고, 그래도 접근이 시작되지 않으면 제자리에서 돌며 큐브를 찾는다.
-          칸 중심에서 돌아야 옆 장애물에 몸체가 닿지 않는다 (라이다 중심에서 몸체 모서리까지 약 0.19 m, 칸 반폭 0.2 m)
-  RETURN  큐브를 잡으면(start_return) 출발 칸까지 경로를 따라간다
+          칸 중심에서 돌아야 옆 장애물에 몸체가 닿지 않는다 (라이다 중심에서 몸체 모서리까지 0.19 m, 칸 반폭 0.2 m)
+  RETURN  큐브를 잡으면(start_return) 돌 자리가 없을 때 먼저 후진하고, 출발 칸까지 경로를 따라간다
   DONE    출발 칸 중심 home_tolerance 안에 도착. 정지
-  FAILED  격자를 맞추지 못함, 경로 없음, 큐브 못 찾음. 정지 (사유는 reason)
+  FAILED  격자를 맞추지 못함, 경로 없음. 정지 (사유는 reason). 큐브를 못 찾아서는 멈추지 않는다.
+          search_time_limit이 지나면 빈손이어도 출발 칸으로 돌아온다 (규정: 임무 1 최대 10분)
 
 자세: 오도메트리 변화로 예측하고, 스캔을 아는 벽(바깥 벽 + 확정된 장애물 칸)에 맞춰 보정한다.
 스캔 맞추기는 map_return.py의 GridMap.match를 그대로 쓴다.
@@ -69,18 +72,30 @@ class GridNavConfig:
     speed: float = 0.18              # 최대 전진 속도 (m/s). drive.yaml max_linear와 같게
     min_speed: float = 0.04
     lookahead: float = 0.20          # 경로에서 이만큼 앞의 점을 향해 간다 (m)
+    bend_ahead: float = 0.10         # 목표점에서 이만큼(m) 더 앞의 경로가 꺾였으면 감속한다. 0.3이면 모퉁이 0.5 m 앞부터 기어갔다 (실기)
+    bend_min_scale: float = 0.5      # 꺾일 때 줄이는 속도 하한 (speed의 비율). 0.35면 0.063 m/s까지 내려갔다 (실기)
+    center_pass: float = 0.05        # 지금 칸 중심을 다음 칸 쪽으로 이만큼(m) 넘게 지났을 때만 그 중심을 경로에서 뺀다
     k_heading: float = 2.0           # 방향 오차(rad)당 회전 속도
     pivot_angle_deg: float = 60.0    # 목표 방향이 이보다 틀어지면 제자리에서 먼저 돈다
-    pivot_done_deg: float = 15.0
+    pivot_done_deg: float = 5.0      # 제자리 회전을 끝내는 남은 각도. 15도면 덜 돈 채 출발해 모서리 쪽을 향했다 (실기)
     nav_stop: float = 0.18           # 정면(로봇 폭 안)이 이보다 가까우면 전진하지 않는다. 그리퍼 끝(라이다 앞 0.164) + 1.6 cm
     nav_slow: float = 0.40           # 정면이 이 안이면 감속
     replan_period: float = 0.5       # 경로 재계획 간격 (초)
     arrive_tol: float = 0.05         # 중앙 앞 칸 중심에 이 거리(m) 안이면 도착
+    search_hold: float = 3.5         # SEARCH에서 큐브 쪽을 본 뒤 돌기 전에 기다리는 시간 (초). 접근 노드의 재시도 간격(retry_s 3초)보다 길게
     search_turns: float = 1.0        # SEARCH에서 제자리로 돌 바퀴 수
-    retry_backup_m: float = 0.20     # 빈손으로 닫혔을 때 다시 찾기 전에 물러날 거리
-    max_retries: float = 3.0         # 빈손 뒤 다시 찾기 최대 횟수
+    turn_clear: float = 0.20         # 라이다 중심에서 이 거리(m) 안에 벽이 있으면 제자리로 돌 자리가 없다. 몸체 모서리 회전 반지름 0.19 + 1 cm
+    turn_self: float = 0.175         # 이 거리(m) 안의 점은 몸체(그리퍼 끝 0.17)·잡은 큐브로 보고 벽 판단에서 뺀다
+    return_backup_m: float = 0.60    # 복귀할 때 돌 자리를 찾아 후진할 최대 거리 (m). 양옆 블록이 2칸 이어진 통로도 빠져나온다
+    return_backup_speed: float = 0.12  # 그 후진 속도 (m/s)
+    retry_backup_m: float = 0.30     # 빈손으로 닫혔을 때 물러날 거리 (m). 렌즈 앞 사각지대를 벗어나 큐브가 보이게
+    retry_backup_speed: float = 0.12 # 그 후진 속도 (m/s)
+    retry_open_wait: float = 1.5     # 빈손 뒤 그리퍼가 열릴 때까지 기다리는 시간 (초). 2600까지 약 1.4초
+    retry_look: float = 2.5          # 물러난 뒤 멈춰서 큐브가 보이기를 기다리는 시간 (초). 후진 + 이 시간 > 접근 재시도 간격(retry_s 3초)
+    search_time_limit: float = 480.0 # 출발 후 이 시간(초)이 지나도 큐브를 못 잡으면 빈손으로 복귀한다. 규정 임무 1 최대 10분에서 복귀 2분을 남긴다
     home_tolerance: float = 0.04     # 출발 칸 중심 이 거리(m) 안이면 도착
     stuck_time: float = 4.0          # 이 시간(초) 동안 못 움직이면 뒤로 물러났다가 다시 계획한다
+    blocked_time: float = 1.5        # 정면이 막힌(nav_stop 안) 채 이 시간(초) 못 움직이면 stuck_time을 기다리지 않고 물러난다
     backup_time: float = 1.5         # 물러나는 시간 (초)
     backup_speed: float = 0.06       # 물러나는 속도 (m/s)
     rear_stop: float = 0.14          # 뒤(로봇 폭 안)가 이보다 가까우면 물러나지 않는다. 몸체 뒤끝이 라이다 뒤 0.091 m
@@ -290,8 +305,8 @@ class CellMap:
         self.version += 1
         return True
 
-    def plan(self, start, goal):
-        """4방향 + 대각선(양옆 칸이 막히지 않았을 때) A*. 모르는 칸은 빈칸으로 본다. 칸 목록 또는 None."""
+    def plan(self, start, goal, avoid=None):
+        """4방향 + 대각선(양옆 칸이 막히지 않았을 때) A*. 모르는 칸은 빈칸으로 본다. avoid 칸은 지나가지 않는다. 칸 목록 또는 None."""
         n = self.n
         blocked = self.state == BLOCKED
         sqrt2 = math.sqrt(2.0)
@@ -314,7 +329,7 @@ class CellMap:
                 continue
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
                 nx, ny = c[0] + dx, c[1] + dy
-                if not (0 <= nx < n and 0 <= ny < n) or blocked[nx, ny]:
+                if not (0 <= nx < n and 0 <= ny < n) or blocked[nx, ny] or (nx, ny) == avoid:
                     continue
                 if dx and dy and (blocked[c[0] + dx, c[1]] or blocked[c[0], c[1] + dy]):
                     continue
@@ -370,6 +385,11 @@ class GridNav:
 
     def __init__(self, cfg: GapConfig, ncfg: GridNavConfig):
         self.cfg, self.ncfg = cfg, ncfg
+        self._reset()
+
+    def _reset(self):
+        """지도·자세·진행 상태를 처음으로. 출발(start)마다 부른다."""
+        ncfg = self.ncfg
         self.cells = CellMap(ncfg)
         self.walls = KnownWalls(ncfg)
         self.phase = 'IDLE'
@@ -391,30 +411,40 @@ class GridNav:
         self.stuck_count = {}        # 칸 → 못 움직인 횟수
         self.corrected = False       # 마지막 스텝에 스캔 맞추기로 보정했는지
         self.retries = 0
+        self.search_hold_until = 0.0
+        self.look_until = 0.0
+        self.back_from = 0.0
+        self.tour_cell = None        # 큐브를 찾아 돌 때 지금 가는 칸. None이면 큐브 앞 칸으로 간다
+        self.tour_seen = set()       # 이번 바퀴에 이미 간 칸
+        self.t_start = None
+        self.clear_from = None       # 복귀를 시작한 자리. 돌 자리를 찾아 후진하는 동안만 값이 있다
 
     # ---- 바깥에서 부르는 것 ----
     def start(self):
+        """출발. 지도와 자세를 비우고 격자 맞추기부터 한다. 같은 노드로 여러 판을 돌릴 때 전 판의 장애물 지도·자세·
+        다시 찾기 횟수가 남지 않게 한다 (2026-10-30 실기: 장애물을 옮기고 다시 출발했을 때 전 판 지도를 들고 출발했다)."""
+        self._reset()
         self.phase = 'FIT'
-        self.fit_pts = []
-        self.reason = ''
 
     def start_return(self):
-        """큐브를 잡았다. 출발 칸으로 돌아간다."""
+        """큐브를 잡았다. 출발 칸으로 돌아간다. 제자리로 돌 자리가 없으면 먼저 들어온 길로 후진한다 (_turn_blocked)."""
         if self.pose is None:
             return
         self._set_goal((0, 0), 'RETURN')
+        self.clear_from = self.pose[:2]
 
     def resume_search(self, t):
         """그리퍼가 빈손으로 닫혔다. 큐브는 대개 렌즈 바로 앞 사각지대(렌즈 앞 약 12 cm 안)에 있어서
-        그 자리에서 돌면 보이지 않는다. retry_backup_m만큼 물러난 뒤 중앙 앞 칸 중심으로 돌아가 처음부터 다시 찾는다."""
+        그 자리에서 돌면 보이지 않는다. retry_backup_m만큼 물러나 멈춘 채 본다. 보이면 접근 노드가 다시 넘겨받고
+        (횟수 제한 없음), retry_look 동안 안 보이면 둘레 칸을 돌며 찾는다."""
         if self.pose is None or self.goal is None:
             return
         self.retries += 1
-        if self.retries > self.ncfg.max_retries:
-            self.phase, self.reason = 'FAILED', f'빈손 뒤 다시 찾기 {int(self.ncfg.max_retries)}번 실패'
-            return
-        self._set_goal(self.goal, 'GO')
-        self.backup_until = t + self.ncfg.retry_backup_m / self.ncfg.backup_speed
+        self.phase, self.path, self.pivot, self.progress = 'LOOK', None, 0.0, None
+        # 그리퍼가 열릴 때까지 기다렸다가 물러난다. 닫힌 채 물러나면 큐브를 끌고 간다
+        self.back_from = t + self.ncfg.retry_open_wait
+        self.backup_until = self.back_from + self.ncfg.retry_backup_m / self.ncfg.retry_backup_speed
+        self.look_until = self.backup_until + self.ncfg.retry_look
 
     def stop(self):
         self.phase = 'IDLE'
@@ -465,19 +495,52 @@ class GridNav:
         u, v, th = self.pose
         nc = self.ncfg
 
+        if self.t_start is None:
+            self.t_start = t
+        if self.phase in ('GO', 'SEARCH', 'LOOK') and t - self.t_start > nc.search_time_limit:
+            self.reason = f'{nc.search_time_limit:.0f}초 안에 큐브를 못 잡아 빈손으로 복귀'
+            self.start_return()
+
+        if self.phase == 'LOOK':
+            if t < self.back_from:
+                return stop
+            if t < self.backup_until:
+                back = -nc.retry_backup_speed if self._rear_clear(ranges, angle_min, inc, range_min) else 0.0
+                return DriveCommand(back, 0.0, math.pi, front, True)
+            if t < self.look_until:
+                return stop
+            self._next_tour()
+            return stop
+
         if self.phase == 'SEARCH':
             rate = self.cfg.turn_in_place * 0.6
             if self.search_face:
-                gx, gy = cell_center(nc, *self.goal)
-                err = _wrap(math.atan2(gy - v, gx - u) - th)
-                if abs(err) > math.radians(5.0):
-                    return DriveCommand(0.0, math.copysign(rate, err), err, front, True)
+                touring = self.tour_cell is not None      # 찾으러 다닐 때는 큐브가 칸 중앙에 있다고 보지 않는다. 바로 돈다
+                if not touring:
+                    gx, gy = cell_center(nc, *self.goal)
+                    err = _wrap(math.atan2(gy - v, gx - u) - th)
+                    if abs(err) > math.radians(5.0):
+                        return DriveCommand(0.0, math.copysign(rate, err), err, front, True)
                 self.search_face, self.turned = False, 0.0
+                self.search_hold_until = t + (0.0 if touring else nc.search_hold)
+            if t < self.search_hold_until:
+                # 큐브를 본 채 기다린다. 오는 길에 비스듬히 봐서 "앞이 막힘"이 되면 접근은 3초 뒤에 다시 시도하는데,
+                # 바로 돌기 시작하면 그때 다른 곳을 보고 있어 한 바퀴를 돌고 실패했다 (시뮬레이션)
+                return stop
             self.turned += rate * 0.1          # step()은 스캔마다(10 Hz) 불린다
             if self.turned >= 2 * math.pi * nc.search_turns:
-                self.phase, self.reason = 'FAILED', '중앙에서 큐브를 찾지 못함'
+                self._next_tour()
                 return stop
             return DriveCommand(0.0, rate, 0.0, front, True)
+
+        if self.clear_from is not None:
+            # 큐브를 잡은 자리는 칸 중심이 아니라, 옆에 블록이 있으면 돌아설 때 몸체 앞 모서리가 스친다.
+            # 곧게 들어온 길이니 돌 자리가 날 때까지 후진한다 (시뮬레이션: 약 2.5%의 판에서 스쳤다)
+            backed = math.hypot(u - self.clear_from[0], v - self.clear_from[1])
+            if backed < nc.return_backup_m and self._turn_blocked(ranges, angle_min, inc, range_min) \
+                    and self._rear_clear(ranges, angle_min, inc, range_min):
+                return DriveCommand(-nc.return_backup_speed, 0.0, math.pi, front, True)
+            self.clear_from = None
 
         if t < self.backup_until:
             return DriveCommand(-nc.backup_speed if self._rear_clear(ranges, angle_min, inc, range_min) else 0.0,
@@ -485,6 +548,8 @@ class GridNav:
 
         if self.path is None or t >= self.next_plan or self.plan_version != self.cells.version:
             if not self._plan() and not (self.cells.clear_forced() and self._plan()):
+                if self.phase == 'GO' and self._next_tour():    # 이 칸으로는 못 간다. 다른 칸으로
+                    return stop
                 self.phase, self.reason = 'FAILED', '경로 없음'
                 return stop
             self.next_plan = t + nc.replan_period
@@ -501,7 +566,14 @@ class GridNav:
         target = self._lookahead((u, v), nc.lookahead)
         alpha = _wrap(math.atan2(target[1] - v, target[0] - u) - th)
         if self.pivot == 0.0 and abs(alpha) > math.radians(nc.pivot_angle_deg):
-            self.pivot = math.copysign(1.0, alpha)
+            wx, wy = self.path[1]
+            to_wp = _wrap(math.atan2(wy - v, wx - u) - th)
+            if abs(to_wp) < math.radians(nc.pivot_angle_deg) and math.hypot(wx - u, wy - v) > 0.03 \
+                    and self._turn_blocked(ranges, angle_min, inc, range_min):
+                # 벽이 가까워 여기서 돌면 몸체 모서리가 스친다. 칸 중심까지 곧게 간 뒤 돈다 (시뮬레이션: 중심 8 cm 앞에서 돌다 스쳤다)
+                target, alpha = (wx, wy), to_wp
+            else:
+                self.pivot = math.copysign(1.0, alpha)
         if self.pivot != 0.0:
             if abs(alpha) < math.radians(nc.pivot_done_deg) or alpha * self.pivot < 0:
                 self.pivot = 0.0
@@ -510,10 +582,10 @@ class GridNav:
         rot = _clamp(nc.k_heading * alpha, self.cfg.max_angular)
         speed = nc.speed * max(0.0, math.cos(alpha)) ** 2
         # 앞 경로 꺾임 전에 감속
-        ahead = self._lookahead((u, v), nc.lookahead + 0.3)
+        ahead = self._lookahead((u, v), nc.lookahead + nc.bend_ahead)
         bend = abs(_wrap(math.atan2(ahead[1] - target[1], ahead[0] - target[0]) - math.atan2(target[1] - v, target[0] - u))) \
             if math.hypot(ahead[0] - target[0], ahead[1] - target[1]) > 1e-6 else 0.0
-        speed *= max(0.35, 1.0 - 0.65 * bend / (math.pi / 2))
+        speed *= max(nc.bend_min_scale, 1.0 - (1.0 - nc.bend_min_scale) * bend / (math.pi / 2))
         if front < nc.nav_slow:
             speed *= max(0.0, (front - nc.nav_stop) / (nc.nav_slow - nc.nav_stop))
         if scan.front_unknown:
@@ -529,32 +601,84 @@ class GridNav:
         c, n = self.ncfg.grid_cell, int(self.ncfg.grid_size)
         return (min(n - 1, max(0, int(u / c))), min(n - 1, max(0, int(v / c))))
 
+    def _next_tour(self):
+        """큐브가 안 보여 찾으러 다닐 다음 칸을 고른다. 큐브 칸에서 가까운 칸부터 넓혀 간다 (상하좌우 거리).
+        둘레 칸은 지금 자리에서 먼 쪽(반대편)부터, 그보다 먼 칸은 가까운 칸부터 간다. 이미 본 칸과 지금 칸은 건너뛰고,
+        둘레보다 먼 칸은 이미 본 칸 바로 옆이면 건너뛴다 (카메라로 이미 본 곳이라 도는 시간만 든다).
+        전체를 다 봤으면 처음부터 다시 돈다. 갈 칸이 하나도 없으면 False."""
+        g, n, c = self.goal, self.cells.n, self.ncfg
+        u, v, _ = self.pose
+        self.tour_seen.add(self.cell_of(u, v))
+
+        def dist(cell):
+            x, y = cell_center(c, *cell)
+            return math.hypot(x - u, y - v)
+
+        def pick():
+            for d in range(1, 2 * n):
+                ring = [(g[0] + i, g[1] + j) for i in range(-d, d + 1) for j in range(-d, d + 1)
+                        if abs(i) + abs(j) == d]
+                ring = [x for x in ring if 0 <= x[0] < n and 0 <= x[1] < n
+                        and self.cells.state[x] != BLOCKED and x not in self.tour_seen]
+                if d > 1:
+                    ring = [x for x in ring if not any((x[0] + i, x[1] + j) in self.tour_seen
+                                                       for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+                if ring:
+                    return max(ring, key=dist) if d == 1 else min(ring, key=dist)
+            return None
+
+        cell = pick()
+        if cell is None:
+            self.tour_seen = set()
+            cell = pick()
+        if cell is None:
+            return False
+        self.tour_cell = cell
+        self.tour_seen.add(cell)
+        self.phase, self.path, self.pivot, self.progress = 'GO', None, 0.0, None
+        return True
+
     def _set_goal(self, cell, phase):
         self.goal, self.phase = cell, phase
         self.path, self.pivot, self.progress = None, 0.0, None
 
     def _plan(self):
         u, v, _ = self.pose
-        cells = self.cells.plan(self.cell_of(u, v), self.goal)
+        touring = self.phase == 'GO' and self.tour_cell is not None
+        if touring:
+            # 큐브 칸은 다른 길이 없을 때만 지나간다. 찾으러 다니는 중이니 비었을 가능성이 높다 (그 칸이 유일한 길인 배치가 있다)
+            cells = self.cells.plan(self.cell_of(u, v), self.tour_cell, avoid=self.goal) \
+                or self.cells.plan(self.cell_of(u, v), self.tour_cell)
+        else:
+            cells = self.cells.plan(self.cell_of(u, v), self.goal)
         self.plan_version = self.cells.version
         if cells is None:
             return False
-        if self.phase == 'GO' and len(cells) > 1:
+        if self.phase == 'GO' and not touring and len(cells) > 1:
             cells = cells[:-1]                 # 큐브 칸에는 들어가지 않는다
         self.stop_cell = cells[-1]
         self.path_cells = cells
         # 지금 칸의 중심도 지난다. 칸에 막 들어선 채로 다음 칸 중심으로 곧장 가면 꺾이는 곳에서 장애물 모서리를
-        # 스친다 (시뮬레이션). 이미 다음 칸 쪽으로 중심을 지났으면 건너뛴다.
+        # 스친다 (시뮬레이션). 다음 칸 쪽으로 중심을 center_pass(5 cm)보다 더 지났을 때만 건너뛴다.
+        # 0 cm로 판정하던 때는 꺾이는 칸 중심 18 cm 앞에서 옆 오차 2 cm 때문에 중심을 건너뛰어, 다음 칸 중심으로
+        # 대각선 직행(64도) → 제자리 회전 → 벽 끝 모서리에 막혀 11초를 썼다 (2026-10-30 실기 4회차)
         c0 = cell_center(self.ncfg, *cells[0])
         pts = [(u, v)]
         if len(cells) == 1:
             pts.append(c0)
         else:
             c1 = cell_center(self.ncfg, *cells[1])
-            if (c0[0] - u) * (c1[0] - c0[0]) + (c0[1] - v) * (c1[1] - c0[1]) >= 0 and math.hypot(c0[0] - u, c0[1] - v) > 0.03:
+            dx, dy = c1[0] - c0[0], c1[1] - c0[1]
+            passed = ((u - c0[0]) * dx + (v - c0[1]) * dy) / math.hypot(dx, dy)    # 다음 칸 쪽으로 중심을 지난 거리
+            if passed < self.ncfg.center_pass and math.hypot(c0[0] - u, c0[1] - v) > 0.03:
                 pts.append(c0)
         self.path = pts + [cell_center(self.ncfg, *c) for c in cells[1:]]
         return True
+
+    def _turn_blocked(self, ranges, angle_min, inc, range_min):
+        """제자리로 돌면 몸체 모서리가 지나가는 원 안에 벽이 있는지. 그리퍼·잡은 큐브는 라이다에서 turn_self 안이라 뺀다."""
+        _, dist = scan_points(ranges, angle_min, inc, range_min, self.cfg, max_range=0.5)
+        return bool(np.any((dist > self.ncfg.turn_self) & (dist < self.ncfg.turn_clear)))
 
     def _rear_clear(self, ranges, angle_min, inc, range_min):
         ang, dist = scan_points(ranges, angle_min, inc, range_min, self.cfg, max_range=0.5)
@@ -593,7 +717,7 @@ class GridNav:
         p0, t0 = self.progress
         if math.hypot(self.pose[0] - p0[0], self.pose[1] - p0[1]) > 0.05 or abs(_wrap(self.pose[2] - p0[2])) > 0.35:
             self.progress = (self.pose, t)
-        elif t - t0 > self.ncfg.stuck_time:
+        elif t - t0 > (self.ncfg.blocked_time if cmd.blocked else self.ncfg.stuck_time):
             # 먼저 뒤로 물러났다가 다시 계획한다. 같은 칸 앞에서 계속 막히면 그 칸을 막힌 것으로 본다
             self.backup_until = t + self.ncfg.backup_time
             self.progress = (self.pose, t + self.ncfg.backup_time)

@@ -75,6 +75,7 @@ class Approach:
         self.cfg = cfg
         self.on_captured = on_captured or (lambda: None)
         self.phase = 'IDLE'
+        self.must_align = False     # 빈손 뒤 다시 들어갈 때 True. 큐브가 가까워도 먼저 정렬한다
         self.cube_odom = None       # 마지막으로 확정한 큐브 위치 (오도메트리 x, y)
         self.cube_seen_t = None
         self.retry_until = 0.0
@@ -86,6 +87,7 @@ class Approach:
         self.finished = False
 
     def start(self):
+        self.must_align = False
         self.phase = 'SEARCH'
         self.cube_odom = None
         self.finished = False
@@ -95,6 +97,8 @@ class Approach:
         self.cube_odom = None
         self.finished = False
         self.retry_until = t + self.cfg.retry_s
+        # 다시 들어갈 때는 큐브가 가까워도 먼저 정렬한다. 안 그러면 같은 선으로 들어가 큐브를 또 민다 (시뮬레이션 seed 11179)
+        self.must_align = True
         self._set('SEARCH', t, '빈손, 다시 찾기')
 
     def finish(self):
@@ -185,7 +189,8 @@ class Approach:
         dist = math.hypot(x, y)
         bearing = math.atan2(y, x)
 
-        if dist <= c.creep_start_m and abs(bearing) <= math.radians(c.realign_deg):
+        creep_tol = c.align_tol_deg if self.must_align else c.realign_deg
+        if dist <= c.creep_start_m and abs(bearing) <= math.radians(creep_tol):
             self._set('CREEP', t, '사각지대 진입')
             self.creep_from = (pose[0], pose[1])
             # 서행 시작 거리는 빠를수록 creep_start_m보다 더 가까워진다(한 주기에 1 cm 넘게 감). 그만큼 덜 간다.
@@ -203,7 +208,7 @@ class Approach:
             else:
                 return Command(0.0, _clamp(c.turn_kp * bearing, -c.max_angular, c.max_angular))
 
-        if abs(bearing) > math.radians(c.realign_deg):
+        if abs(bearing) > math.radians(c.realign_deg) or (self.must_align and dist <= c.creep_start_m):
             self._set('ALIGN', t, '방향 크게 틀어짐')
             return Command(0.0, _clamp(c.turn_kp * bearing, -c.max_angular, c.max_angular))
 

@@ -16,13 +16,15 @@ twist_mux에 넣기 위해서다. 같이 쓰는 방식이 정해지면 robot_bri
   ros2 launch cube_perception mission_test.launch.py use_gripper:=false        # 그리퍼 없이
   ros2 launch cube_perception mission_test.launch.py gripper_hardware:=false   # 서보 없이 로그만
   ros2 launch cube_perception mission_test.launch.py record:=false             # 녹화 없이
+  ros2 launch cube_perception mission_test.launch.py planner:=grid_nav         # 격자 주행 (grid_nav.py)
+  ros2 launch cube_perception mission_test.launch.py planner:=grid_nav grid_nav_override:=mini   # 미니맵 5 × 5칸
   출발: scripts/mission_start.sh   정지: scripts/mission_stop.sh
 """
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
@@ -36,6 +38,26 @@ def _share(package, *path):
     return os.path.join(get_package_share_directory(package), *path)
 
 
+def _drive(context):
+    # planner를 비워 두면 drive.yaml 값(path)을 쓴다. grid_nav_override:=mini는 config/grid_nav_mini.yaml
+    extra = {'use_stamped': True}
+    planner = LaunchConfiguration('planner').perform(context)
+    if planner:
+        extra['planner'] = planner
+    override = LaunchConfiguration('grid_nav_override').perform(context)
+    if override:
+        extra['grid_nav_override'] = (_share('robot_navigation', 'config', f'grid_nav_{override}.yaml')
+                                      if '/' not in override and not override.endswith('.yaml') else override)
+    return [Node(
+        package='robot_navigation',
+        executable='drive_node',
+        name='drive_node',
+        output='screen',
+        emulate_tty=True,
+        parameters=[_share('robot_navigation', 'config', 'drive.yaml'), extra],
+    )]
+
+
 def generate_launch_description():
     robot = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(_share('robot_navigation', 'launch', 'robot.launch.py')),
@@ -45,14 +67,7 @@ def generate_launch_description():
             'lidar_port': LaunchConfiguration('lidar_port'),
         }.items(),
     )
-    drive = Node(
-        package='robot_navigation',
-        executable='drive_node',
-        name='drive_node',
-        output='screen',
-        emulate_tty=True,
-        parameters=[_share('robot_navigation', 'config', 'drive.yaml'), {'use_stamped': True}],
-    )
+    drive = OpaqueFunction(function=_drive)
     cube = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(_share('cube_perception', 'launch', 'cube.launch.py')))
     approach = Node(
@@ -98,6 +113,10 @@ def generate_launch_description():
         DeclareLaunchArgument('use_gripper', default_value='true'),
         DeclareLaunchArgument('gripper_hardware', default_value='true',
                               description='false면 서보 없이 로그만 남긴다'),
+        DeclareLaunchArgument('planner', default_value='',
+                              description='drive_node 주행 방식. 비우면 drive.yaml 값(path). grid_nav: 격자 주행'),
+        DeclareLaunchArgument('grid_nav_override', default_value='',
+                              description='grid_nav 덮어쓰기 yaml. mini면 config/grid_nav_mini.yaml'),
         DeclareLaunchArgument('record', default_value='true',
                               description='주행 중 ~/bags에 rosbag 녹화'),
         robot, drive, cube, approach, gripper, mux, recorder,

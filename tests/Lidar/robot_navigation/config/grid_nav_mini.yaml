@@ -1,0 +1,8 @@
+# 미니맵 시험용 grid_nav 덮어쓰기 (규정 아님). grid_nav.yaml 위에 이 값만 바꾼다.
+# 5 × 5칸(벽 안쪽 2.0 m), 장애물 3개, 점대칭 아님. 배치는 tests/sim/arena.py MINI, tests/sim/gazebo/README.md "미니맵"
+# 사용: ros2 launch cube_perception mission_test.launch.py planner:=grid_nav grid_nav_override:=mini
+grid_nav:
+  ros__parameters:
+    grid_size: 5.0
+    goal_cell: 2.0            # 0부터 센 칸 번호. 미니맵 (3,3)
+    symmetric: 0.0            # 미니맵 장애물은 점대칭이 아니다
