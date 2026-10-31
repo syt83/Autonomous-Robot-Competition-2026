@@ -229,3 +229,135 @@ def test_search_holds_facing_cube_before_spinning():
     assert nav.step(ranges, -math.pi, inc, 0.1, 10.0).angular == 0.0
     assert nav.step(ranges, -math.pi, inc, 0.1, 12.9).angular == 0.0
     assert nav.step(ranges, -math.pi, inc, 0.1, 13.1).angular != 0.0
+
+
+def test_plan_does_not_go_back_to_cell_center_behind():
+    """칸 중심이 로봇 뒤에 있으면 경로에 넣지 않는다. 앞에 있으면 지난다 (2026-10-31 실기: 출발하자마자 130도 돌았다)."""
+    nav = GridNav(GapConfig(), GridNavConfig(grid_size=5.0, goal_cell=2.0, symmetric=0.0))
+    nav.cells.state[1, 1] = BLOCKED                  # (0, 1) 쪽으로 가는 경로가 된다
+    nav.phase, nav.goal = 'GO', (2, 2)
+    nav.pose = (0.27, 0.24, 0.0)                     # 칸 중심 (0.2, 0.2)가 뒤에 있다
+    assert nav._plan() and nav.path_cells[1] == (0, 1)
+    assert (0.2, 0.2) not in [tuple(round(x, 3) for x in p) for p in nav.path]
+    nav.pose = (0.27, 0.24, math.pi)                 # 같은 자리에서 칸 중심 쪽을 보고 있다
+    assert nav._plan() and nav.path[1] == pytest.approx((0.2, 0.2))
+
+
+def test_fit_puts_all_fit_scans_into_map(monkeypatch):
+    """격자를 맞춘 스캔을 모두 지도에 넣는다. 1장만 넣으면 바로 옆 벽을 모른 채 경로를 짠다."""
+    gap = GapConfig(scan_yaw_deg=180.0, scan_direction=-1.0)
+    nav = GridNav(gap, GridNavConfig(fit_scans=5.0))
+    monkeypatch.setattr('robot_navigation.grid_nav.fit_start', lambda pts, cfg: (0.2, 0.2, 0.0))
+    calls = []
+    monkeypatch.setattr(nav.cells, 'update', lambda pose, a, d: calls.append(pose))
+    nav.start()
+    monkeypatch.setattr(nav.cells, 'update', lambda pose, a, d: calls.append(pose))
+    ranges, inc = _scan_with_wall_at(gap, 0.3)
+    for _ in range(5):
+        nav.observe(ranges, -math.pi, inc, 0.1, (0.0, 0.0, 0.0))
+    assert nav.phase == 'GO' and len(calls) == 5
+
+
+def test_blocked_move_is_given_up_without_blocking_cells():
+    """앞이 막히면 그 이동만 포기하고 다른 길로 간다. 칸은 막지 않아 중앙 칸으로 가는 길이 남는다."""
+    nav = GridNav(GapConfig(), GridNavConfig(grid_size=5.0, goal_cell=2.0, symmetric=0.0, blocked_time=1.0))
+    nav.goal, nav.phase, nav.pose = (2, 2), 'GO', (0.6, 0.6, 0.78)     # 칸 (1, 1)
+    nav.path_cells, nav.stop_cell = [(1, 1), (2, 2)], (1, 1)
+    from robot_navigation.gap_follower import DriveCommand
+    cmd = DriveCommand(0.0, 0.0, 0.0, 0.17, True)
+    nav._check_stuck(cmd, 10.0)
+    nav._check_stuck(cmd, 11.5)
+    assert ((1, 1), (2, 2)) in nav.cells.banned and nav.cells.state[2, 2] != BLOCKED
+    assert nav.backup_until > 11.5
+    path = nav.cells.plan((1, 1), (2, 2))
+    assert path[-1] == (2, 2) and len(path) > 2          # 대각선 대신 칸을 거쳐 간다
+    assert nav.cells.clear_forced() and not nav.cells.banned
+
+
+def _mini_cfg(**kw):
+    return GridNavConfig(grid_size=5.0, goal_cell=2.0, symmetric=0.0, **kw)
+
+
+def test_offset_block_face_does_not_block_next_cell():
+    """격자에서 8 cm 어긋난 면이 다른 격자선과 만나는 곳의 점으로 옆 칸을 막지 않는다 (2026-10-31 실기)."""
+    cells = CellMap(_mini_cfg())
+    # 로봇 (u=1.40, v=0.70, yaw=0)에서 본 u=1.28의 면. 면 방향은 v축이고, v=1.2 격자선을 지난다
+    v = np.linspace(0.85, 1.25, 41)
+    du, dv = 1.28 - 1.40, v - 0.70
+    ang, dist = np.arctan2(dv, du), np.hypot(du, dv)
+    for _ in range(10):
+        cells.update((1.40, 0.70, 0.0), ang, dist)
+    assert cells.state[3, 3] != BLOCKED
+
+
+def test_grid_aligned_face_still_blocks():
+    """격자선 위에 있는 진짜 면은 그대로 막힌 칸이 된다."""
+    cells = CellMap(_mini_cfg())
+    u = np.linspace(0.45, 0.75, 31)        # v=1.2 격자선 위의 세로 면, 로봇은 v=0.6
+    du, dv = u - 0.6, 1.2 - 0.6
+    ang, dist = np.arctan2(dv, du), np.hypot(du, dv)
+    for _ in range(5):
+        cells.update((0.6, 0.6, 0.0), ang, dist)
+    assert cells.state[1, 3] == BLOCKED
+
+
+def test_blocked_cell_is_released_only_with_strong_free_evidence():
+    cells = CellMap(_mini_cfg())
+    cells.L[3, 3] = 5.0
+    cells._decide()
+    assert cells.state[3, 3] == BLOCKED
+    cells.L[3, 3] = -3.0                   # 빈칸 쪽이지만 아직 약하다
+    cells._decide()
+    assert cells.state[3, 3] == BLOCKED
+    cells.L[3, 3] = -4.5
+    cells._decide()
+    assert cells.state[3, 3] != BLOCKED
+
+
+def test_return_does_not_fail_when_no_path():
+    """복귀 중 길이 없어도 멈춰 끝내지 않는다. 약한 칸을 풀어 다시 계획한다."""
+    gap = GapConfig()
+    nav = GridNav(gap, _mini_cfg())
+    nav.pose = (0.6, 0.6, 0.0)
+    nav.start_return()
+    nav.clear_from = None
+    for c in ((0, 1), (1, 1), (2, 1), (2, 0)):
+        nav.cells.state[c] = BLOCKED       # 출발 칸으로 가는 길을 막는다. 증거 L은 0이라 약하다
+    ranges, inc = _scan_with_wall_at(gap, 1.0)
+    nav.step(ranges, -math.pi, inc, 0.1, 1.0)
+    assert nav.phase == 'RETURN'
+    assert nav.cells.plan((1, 1), (0, 0)) is not None
+
+
+def test_return_treats_center_cell_by_lidar():
+    """큐브를 집은 뒤에는 중앙 칸에 장애물 증거가 있으면 막힌 칸이 된다. 집기 전에는 비어 있다고 본다."""
+    nav = GridNav(GapConfig(), _mini_cfg())
+    nav.pose = (0.6, 1.0, 0.0)
+    nav.cells.L[2, 2] = 6.0
+    nav.cells._decide()
+    assert nav.cells.state[2, 2] != BLOCKED
+    nav.start_return()
+    nav.cells._decide()
+    assert nav.cells.state[2, 2] == BLOCKED
+
+
+def test_search_does_not_spin_next_to_wall():
+    """옆 12 cm에 벽이 있으면 큐브 쪽으로 돌지 않고 다른 칸으로 간다. 25 cm면 돈다."""
+    gap = GapConfig()
+    for wall_y, turns in ((0.12, False), (0.25, True)):
+        nav = GridNav(gap, _mini_cfg())
+        nav.pose, nav.goal, nav.phase, nav.search_face = (1.4, 1.0, math.pi / 2), (2, 2), 'SEARCH', True
+        ranges, inc = _scan_with_wall_at(gap, wall_y)
+        cmd = nav.step(ranges, -math.pi, inc, 0.1, 1.0)
+        assert (abs(cmd.angular) > 0.0) == turns
+        assert nav.phase == ('SEARCH' if turns else 'GO')
+
+
+def test_search_ignores_single_noisy_lidar_point():
+    """벽은 20 cm인데 한 점만 16 cm로 튀면 도는 것을 막지 않는다."""
+    gap = GapConfig()
+    nav = GridNav(gap, _mini_cfg())
+    ranges, inc = _scan_with_wall_at(gap, 0.25)
+    i = min(range(len(ranges)), key=lambda k: ranges[k])
+    ranges[i] = 0.16
+    assert not nav._turn_blocked(ranges, -math.pi, inc, 0.1, nav.ncfg.search_clear)
