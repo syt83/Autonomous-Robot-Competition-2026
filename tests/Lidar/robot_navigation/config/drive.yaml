@@ -111,7 +111,7 @@ drive_node:
     gap_threshold: 0.25      # stop_distance보다 크게 둔다
     # 정면 거리: 로봇 앞쪽 폭 ±front_half_width 직사각형 안의 최소 전방 거리.
     # 예전 정면 ±20도 부채꼴은 통로 옆벽 때문에 감속·정지했다 (2026-10-26 녹화: 감속 시간 98% → 43%).
-    front_half_width: 0.10   # TB3 burger 반폭 0.09 + 1 cm. 그리퍼를 달아 폭이 바뀌면 다시 맞출 것
+    front_half_width: 0.105  # 반폭 0.095 (넓은 바퀴로 바꿔 옆면 190 mm, 2026-10-31) + 1 cm
     front_deg: 20.0          # 정면 유효점 비율(min_front_valid_ratio)을 셀 광선 범위
     # 라이다 중심 기준 거리. 목표: 카메라 앞면에서 벽까지 5 cm.
     #   stop_distance = (라이다 중심 → 카메라 앞면, 앞뒤 방향) + 0.05

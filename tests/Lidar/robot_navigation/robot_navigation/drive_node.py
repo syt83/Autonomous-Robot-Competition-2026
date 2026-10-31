@@ -14,6 +14,10 @@ planner:
         지도 최단 경로로 출발 위치까지 복귀 → 정지 (mission.py, map_return.py)
   gap   직선 방향별 여유 거리로 트인 쪽 주행 (gap_follower.py)
   grid  국소 격자 경로 탐색 (local_planner.py, 실험 중)
+  grid_nav  임무 1 격자 주행 (grid_nav.py): 바깥 벽으로 경기장 격자를 맞추고 칸 지도로 중앙 앞 칸까지 →
+        큐브 확보(~/return_home) 시 출발 칸으로 복귀 → 정지. 설정은 config/grid_nav.yaml(+ grid_nav_override).
+        접근 노드가 cmd_vel_approach를 내보내는 동안에는 주행 명령을 멈추고 지도만 갱신한다.
+        접근이 큐브를 잡지 못하고 끝나면 물러났다가 다시 찾는다 (tests/sim의 시뮬레이션과 같은 순서)
 
 시작 신호 전에는 움직이지 않는다 (규정). 시작 트리거 방식이 정해지면 ~/enable을 그 방식에 연결한다.
 
@@ -24,7 +28,11 @@ TODO(A·B): /perception/cube 메시지 패키지가 생기면 구독해서, 큐�
 """
 import json
 import math
+import os
 from dataclasses import fields
+
+import yaml
+from ament_index_python.packages import get_package_share_directory
 
 import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
@@ -38,6 +46,7 @@ from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool, Trigger
 
 from robot_navigation.gap_follower import GapConfig, compute, confirm_near
+from robot_navigation.grid_nav import GridNav, GridNavConfig
 from robot_navigation.local_planner import plan
 from robot_navigation.homing import HomingConfig
 from robot_navigation.map_return import MapConfig
@@ -70,13 +79,18 @@ class DriveNode(Node):
         self.declare_parameter('cube_hold', 1.0)
         self.declare_parameter('release_at_home', True)
         self.declare_parameter('gripper_open_service', '/gripper_node/open')
+        # grid_nav: GridNavConfig 필드 이름이 MissionConfig와 겹쳐(speed 등) ROS 파라미터로 선언하지 않고 yaml을 직접 읽는다.
+        self.declare_parameter('grid_nav_config', '')      # 비우면 share/robot_navigation/config/grid_nav.yaml
+        self.declare_parameter('grid_nav_override', '')    # 이 yaml의 grid_nav 값으로 덮어쓴다 (예: grid_nav_mini.yaml)
+        self.declare_parameter('approach_topic', 'cmd_vel_approach')
+        self.declare_parameter('approach_hold', 0.5)       # 접근 명령이 이 시간(초) 안에 왔으면 접근 중으로 본다
 
         load = lambda cls: cls(**{f.name: self.get_parameter(f.name).value  # noqa: E731
                                   for f in fields(cls)})
         self.cfg = load(GapConfig)
         self.planner = self.get_parameter('planner').value
-        if self.planner not in (*PLANNERS, 'path'):
-            raise ValueError(f"planner는 {[*PLANNERS, 'path']} 중 하나여야 함: {self.planner!r}")
+        if self.planner not in (*PLANNERS, 'path', 'grid_nav'):
+            raise ValueError(f"planner는 {[*PLANNERS, 'path', 'grid_nav']} 중 하나여야 함: {self.planner!r}")
         self.mission = Mission(self.cfg, load(MissionConfig), load(MapConfig), load(HomingConfig))
         self.use_stamped = self.get_parameter('use_stamped').value
         self.enabled = self.get_parameter('start_enabled').value
@@ -96,6 +110,15 @@ class DriveNode(Node):
         self.release_at_home = self.get_parameter('release_at_home').value
         self.open_client = self.create_client(Trigger, self.get_parameter('gripper_open_service').value)
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
+        self.nav = None
+        self.approach_t = None      # 접근 노드 명령을 마지막으로 받은 시각
+        self.approach_since = None  # 이번 접근이 시작된 시각
+        self.approach_moved = None  # 이번 접근에서 0이 아닌 명령을 마지막으로 받은 시각
+        self.approach_was = False
+        if self.planner == 'grid_nav':
+            self.nav = GridNav(self.cfg, self.load_grid_nav())
+            self.approach_hold = self.get_parameter('approach_hold').value
+            self.create_subscription(msg_type, self.get_parameter('approach_topic').value, self.on_approach, 10)
         self.pose = None          # (x, y, yaw) 오도메트리
         self.last_phase = None
         self.last_replans = 0
@@ -123,6 +146,42 @@ class DriveNode(Node):
             f'drive_node 시작 (planner={self.planner}, enabled={self.enabled}, '
             f'stamped={self.use_stamped})')
 
+    def load_grid_nav(self):
+        path = self.get_parameter('grid_nav_config').value or \
+            os.path.join(get_package_share_directory('robot_navigation'), 'config', 'grid_nav.yaml')
+        values = {}
+        for f in (path, self.get_parameter('grid_nav_override').value):
+            if f:
+                with open(f, encoding='utf-8') as fp:
+                    values.update(yaml.safe_load(fp)['grid_nav']['ros__parameters'])
+                self.get_logger().info(f'grid_nav 설정: {f}')
+        names = {f.name for f in fields(GridNavConfig)}
+        cfg = GridNavConfig(**{k: float(v) for k, v in values.items() if k in names})
+        self.get_logger().info(f'grid_nav: {cfg.grid_size:.0f} × {cfg.grid_size:.0f}칸, 칸 {cfg.grid_cell} m, '
+                               f'큐브 칸 {cfg.goal_cell:.0f}, 점대칭 {cfg.symmetric:.0f}')
+        return cfg
+
+    def on_approach(self, msg):
+        # approach_node는 접근 중에만(그리퍼를 닫으려고 멈춘 동안의 0 명령 포함) 내보낸다.
+        # 다시 시도하다 앞이 막혀 곧바로 그만둘 때도 0 명령을 한 번 내보낸다 (2026-10-30 실기, 3초마다)
+        t = self.now()
+        if self.approach_t is None or t - self.approach_t > self.approach_hold:
+            self.approach_since, self.approach_moved = t, None
+        self.approach_t = t
+        twist = msg.twist if hasattr(msg, 'twist') else msg
+        if twist.linear.x != 0.0 or twist.angular.z != 0.0:
+            self.approach_moved = t
+
+    def approach_missed(self):
+        """방금 끝난 접근이 그리퍼를 닫고도 큐브를 못 잡은 것인지. 1초 넘게 접근하다 멈춰(0 명령) 그리퍼를 닫는
+        시간(0.8초 이상)이 지나고 끝났으면 빈손이다. 짧게 끝난 접근(정렬 중 앞이 막힘 등)은 아니다."""
+        t_end = self.approach_t
+        return (t_end - self.approach_since >= 1.0 and self.approach_moved is not None
+                and t_end - self.approach_moved >= 0.8)
+
+    def approach_active(self):
+        return self.approach_t is not None and self.now() - self.approach_t <= self.approach_hold
+
     def on_cube(self, msg):
         if msg.state in (Cube.TRACKING, Cube.OCCLUDED):
             self.cube_seen = self.get_clock().now()
@@ -138,7 +197,7 @@ class DriveNode(Node):
         self.pose = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw)
 
     def on_enable(self, request, response):
-        if request.data and self.planner == 'path' and self.pose is None:
+        if request.data and self.planner in ('path', 'grid_nav') and self.pose is None:
             response.success = False
             response.message = '/odom을 아직 받지 못해 출발 위치를 기억할 수 없음. 모터 노드 확인'
             self.get_logger().warn(response.message)
@@ -154,8 +213,15 @@ class DriveNode(Node):
             until = f'{explore:.0f}초 뒤' if explore > 0.0 else '큐브 확보(~/return_home) 시'
             self.get_logger().info(
                 f'출발 위치 기억 ({self.pose[0]:.2f}, {self.pose[1]:.2f}), 중앙으로 출발, {until} 복귀')
+        if self.enabled and self.planner == 'grid_nav':
+            self.nav.start()      # 지도·자세를 비우고 격자 맞추기부터 (grid_nav.GridNav.start)
+            self.last_phase = None
+            self.approach_t, self.approach_was = None, False
+            self.get_logger().info('grid_nav 출발: 멈춘 채 바깥 벽 두 면으로 격자를 맞춘다')
         if not self.enabled:
             self.mission.phase = 'IDLE'
+            if self.nav is not None:
+                self.nav.stop()
             self.publish(0.0, 0.0)
         self.enabled_pub.publish(Bool(data=bool(self.enabled)))
         response.success = True
@@ -164,6 +230,16 @@ class DriveNode(Node):
         return response
 
     def on_return_home(self, request, response):
+        if self.planner == 'grid_nav':
+            # FAILED여도 받는다. 주행이 멈춘 뒤 접근 노드가 큐브를 잡은 적이 있다 (2026-10-30 실기 2회차)
+            if self.nav.phase in ('GO', 'SEARCH', 'LOOK', 'FAILED') and self.nav.pose is not None:
+                self.nav.start_return()
+                response.success, response.message = True, '복귀 시작'
+            else:
+                response.success = False
+                response.message = f'탐색 중이 아님 (planner=grid_nav, phase={self.nav.phase})'
+            self.get_logger().info(response.message)
+            return response
         if self.planner != 'path' or self.mission.phase not in ('GOTO', 'SEARCH', 'WAIT') or self.pose is None:
             response.success = False
             response.message = f'탐색 중이 아님 (planner={self.planner}, phase={self.mission.phase})'
@@ -183,6 +259,9 @@ class DriveNode(Node):
         ranges = confirm_near(scan.ranges, self.prev_ranges, self.cfg.near_confirm_range)
         self.prev_ranges = list(scan.ranges)
         if not self.enabled:
+            return
+        if self.planner == 'grid_nav':
+            self.step_grid_nav(ranges, scan)
             return
         if self.planner == 'path':
             dt = 0.1 if prev_time is None else min(
@@ -235,6 +314,39 @@ class DriveNode(Node):
         self.get_logger().debug(
             f'v={cmd.linear:.2f} w={cmd.angular:.2f} target={cmd.target_angle:.2f} '
             f'front={cmd.front_clearance:.2f} blocked={cmd.blocked}')
+
+    def step_grid_nav(self, ranges, scan):
+        nav, t = self.nav, self.now()
+        nav.observe(ranges, scan.angle_min, scan.angle_increment, scan.range_min, self.pose)
+        active = self.approach_active()
+        if self.approach_was and not active and nav.phase in ('GO', 'SEARCH', 'LOOK'):
+            # 접근이 복귀 요청 없이 끝났다 (잡았으면 ~/return_home으로 RETURN이 됐다)
+            if self.approach_missed():
+                self.get_logger().info('빈손으로 닫힘: 물러나서 큐브를 본다')
+                nav.resume_search(t)
+            else:
+                self.get_logger().info(f'접근이 짧게 끝남 ({self.approach_t - self.approach_since:.1f}초): 주행을 이어 간다')
+        self.approach_was = active
+        if active:
+            cmd = None          # 접근 노드가 움직인다 (twist_mux 우선순위). 지도만 갱신한다
+        else:
+            cmd = nav.step(ranges, scan.angle_min, scan.angle_increment, scan.range_min, t)
+        if nav.phase != self.last_phase:
+            u, v, _ = nav.pose if nav.pose is not None else (math.nan, math.nan, 0.0)
+            why = f' ({nav.reason})' if nav.reason else ''
+            self.get_logger().info(f'단계 {nav.phase}{why} (경기장 좌표 {u:.2f}, {v:.2f})')
+            if nav.phase in ('DONE', 'FAILED'):
+                self.publish(0.0, 0.0)
+            if nav.phase == 'DONE':
+                self.get_logger().info('출발 위치 도착, 정지')
+                self.release_cube()
+            self.last_phase = nav.phase
+        if cmd is not None:
+            self.publish(cmd.linear, cmd.angular)
+            r = lambda v: None if v is None else round(float(v), 3)  # noqa: E731
+            self.publish_status(cmd, phase=nav.phase, approach=active, cube=self.cube_visible(),
+                                grid_pose=None if nav.pose is None else [r(p) for p in nav.pose],
+                                goal=None if nav.stop_cell is None else list(nav.stop_cell))
 
     def release_cube(self):
         """출발 위치에 도착하면 그리퍼를 열어 큐브를 내려놓는다 (규정: 큐브를 자기 시작점까지 가져옴)."""

@@ -163,3 +163,23 @@ def test_camera_latency_is_compensated_when_remembering_the_cube():
     ap.last_linear = 0.2
     ap._remember(SimpleNamespace(x=0.5, y=0.0), (1.0, 0.0, 0.0), 0.0)
     assert abs(ap.cube_odom[0] - 1.48) < 1e-9                              # 0.2 m/s × 0.1 s = 2 cm 뒤에서 본 것
+
+
+def test_first_try_creeps_off_axis_but_retry_aligns_first():
+    # 큐브가 가깝고 10도 틀어졌을 때: 첫 시도는 지금처럼 바로 서행하고, 빈손 뒤에는 제자리에서 먼저 맞춘다.
+    cfg = ApproachConfig(retry_s=0.0, creep_start_m=0.25, align_tol_deg=5.0, realign_deg=20.0)
+    off = SimpleNamespace(state=CUBE_TRACKING, x=0.2 * math.cos(math.radians(10)), y=0.2 * math.sin(math.radians(10)),
+                          confidence=1.0)
+    ap = Approach(cfg)
+    ap.start()
+    ap.step(off, (0, 0, 0), [], 1.0)
+    assert ap.phase == 'CREEP'
+
+    ap = Approach(cfg)
+    ap.start()
+    ap.missed(0.0)
+    cmd = ap.step(off, (0, 0, 0), [], 1.0)
+    assert ap.phase == 'ALIGN' and cmd.linear == 0.0 and cmd.angular > 0.0
+    front = SimpleNamespace(state=CUBE_TRACKING, x=0.2, y=0.0, confidence=1.0)
+    ap.step(front, (0, 0, 0), [], 1.1)
+    assert ap.phase == 'CREEP'
