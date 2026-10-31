@@ -11,8 +11,8 @@
   임무 2 탈락 영역 경계(바깥 한 칸 링 안쪽 테두리)가 임무 1 바닥에도 노란 선으로 표시된다. 선 폭은 규정에 없어 20 mm로 둔다
 
 로봇 모델 (robot-status.md 실측과 사진 3장, 구동부는 터틀봇3 Burger와 같다)
-  몸체      가로 179 mm, 세로 255 mm. 라이다 중심이 그리퍼 끝에서 뒤로 164 mm, 뒤 끝에서 앞으로 91 mm
-  바퀴      터틀봇3 Burger: 반지름 33 mm, 폭 18 mm, 바퀴 간격 160 mm. 바퀴 축이 라이다 중심보다 앞 32 mm
+  몸체      가로 190 mm(넓은 바퀴 바깥끝까지, 2026-10-31), 세로 255 mm. 라이다 중심이 그리퍼 끝에서 뒤로 164 mm, 뒤 끝에서 앞으로 91 mm
+  바퀴      터틀봇3 Burger: 반지름 33 mm, 바퀴 간격 160 mm. 폭 30 mm(넓은 바퀴). 바퀴 축이 라이다 중심보다 앞 32 mm
             (Burger의 base_scan 위치. 측면 사진에서도 약 29 mm). 뒤에 볼 캐스터 하나
   그리퍼    SO-ARM 팔로워 집게 구성: 왼쪽 집게는 고정, 오른쪽 집게가 서보(STS3215)로 돈다.
             서보 위치 1756(맞닿음)~2637(활짝)을 관절 각도로 그대로 옮긴다 (4096단계 = 한 바퀴).
@@ -33,9 +33,9 @@ sys.path.insert(0, str(HERE.parent))
 import arena  # noqa: E402
 
 # ---- 로봇. x는 라이다 중심 기준 앞(m) (mission1_sim.py와 같은 기준) ----
-FRONT, REAR, HALF = 0.164, 0.091, 0.0895
+FRONT, REAR, HALF = 0.164, 0.091, 0.095
 AXLE_X = 0.032                       # 바퀴 축(회전 중심, 오도메트리 원점)의 라이다 중심 기준 위치
-WHEEL_R, WHEEL_SEP, WHEEL_W = 0.033, 0.160, 0.018
+WHEEL_R, WHEEL_SEP, WHEEL_W = 0.033, 0.160, 0.030   # 폭은 옆면 190 mm - 바퀴 간격 160 mm (간격은 그대로라고 가정)
 CASTER_X = AXLE_X - 0.081            # Burger 볼 캐스터 위치 (바퀴 축 뒤 81 mm)
 BODY_TOP = 0.130
 PALM_X = 0.099                       # 그리퍼 안쪽 끝(몸체 앞면). 큐브가 이보다 깊이 들어오지 못한다
@@ -109,13 +109,24 @@ def _box(name, center, size, rgb, collide=True, mu=None):
     return col + f'<visual name="{name}_v">{pose}{_box_geom(size)}{_material(rgb)}</visual>'
 
 
-def arena_model(blocks):
+def wall_box(extra=0.0, start=None):
+    """바깥 벽 안쪽 사각형 (x0, y0, x1, y1). extra > 0이면 출발 모서리 반대쪽 두 벽만 그만큼 바깥으로 옮긴다
+    (실물 경기장이 규격보다 넓을 때를 흉내 낸다. 칸·장애물·큐브 위치는 출발 모서리 기준 그대로)."""
+    s = arena.SIDE
+    if start == arena.START_B:        # 오른쪽 아래 출발: 왼쪽·위 벽을 민다
+        return (-extra, 0.0, s, s + extra)
+    return (0.0, -extra, s + extra, s)   # 왼쪽 위 출발: 오른쪽·아래 벽을 민다
+
+
+def arena_model(blocks, extra=0.0, start=None):
     s, h, t = arena.SIDE, WALL_H, WALL_T
+    x0, y0, x1, y1 = wall_box(extra, start)
+    w, d = x1 - x0, y1 - y0
     parts = [
-        _box('wall_s', (s / 2, -t / 2, h / 2), (s + 2 * t, t, h), GRAY),
-        _box('wall_n', (s / 2, s + t / 2, h / 2), (s + 2 * t, t, h), GRAY),
-        _box('wall_w', (-t / 2, s / 2, h / 2), (t, s, h), GRAY),
-        _box('wall_e', (s + t / 2, s / 2, h / 2), (t, s, h), GRAY),
+        _box('wall_s', ((x0 + x1) / 2, y0 - t / 2, h / 2), (w + 2 * t, t, h), GRAY),
+        _box('wall_n', ((x0 + x1) / 2, y1 + t / 2, h / 2), (w + 2 * t, t, h), GRAY),
+        _box('wall_w', (x0 - t / 2, (y0 + y1) / 2, h / 2), (t, d, h), GRAY),
+        _box('wall_e', (x1 + t / 2, (y0 + y1) / 2, h / 2), (t, d, h), GRAY),
     ]
     for c in blocks:
         cx, cy = arena.cell_center(c)
@@ -130,8 +141,9 @@ def arena_model(blocks):
     return f'<model name="arena"><static>true</static><link name="link">{"".join(parts)}</link></model>'
 
 
-def cube_model():
+def cube_model(offset=(0.0, 0.0)):
     x, y = arena.cell_center(arena.GOAL)
+    x, y = x + offset[0], y + offset[1]
     c, m = CUBE, CUBE_MASS
     i = m * c * c / 6
     return f'''<model name="cube"><pose>{x} {y} {c / 2} 0 0 0</pose>
@@ -250,10 +262,10 @@ def robot_model(lidar_pose):
   </model>'''
 
 
-def overview_model(size=480):
+def overview_model(size=480, extra=0.0):
     """녹화용 머리 위 카메라. 경기장 가운데 위 4.6 m에서 아래를 본다. 로봇 코드는 이 영상을 쓰지 않는다."""
     s = arena.SIDE
-    hfov = 2 * math.atan((s / 2 + 0.12) / 4.6)
+    hfov = 2 * math.atan((s / 2 + 0.12 + extra) / 4.6)
     return f'''<model name="overview"><static>true</static><pose>{s / 2} {s / 2} 4.6 0 {math.pi / 2} 0</pose>
     <link name="link"><sensor name="overview" type="camera"><topic>overview/image</topic><update_rate>4</update_rate>
       <always_on>true</always_on><camera><horizontal_fov>{hfov}</horizontal_fov>
@@ -261,7 +273,7 @@ def overview_model(size=480):
       <clip><near>0.5</near><far>10</far></clip></camera></sensor></link></model>'''
 
 
-def world_sdf(blocks, pose, light='normal'):
+def world_sdf(blocks, pose, light='normal', extra=0.0, start=None, cube_offset=(0.0, 0.0)):
     rgb, gain, amb = LIGHTS[light]
     d = tuple(min(1.0, c * gain) for c in rgb)
     s = arena.SIDE
@@ -283,10 +295,10 @@ def world_sdf(blocks, pose, light='normal'):
     <visual name="v"><geometry><plane><normal>0 0 1</normal><size>12 12</size></plane></geometry>
       {_material(GRAY)}</visual>
   </link></model>
-  {arena_model(blocks)}
-  {cube_model()}
+  {arena_model(blocks, extra, start)}
+  {cube_model(cube_offset)}
   {robot_model(pose)}
-  {overview_model()}
+  {overview_model(extra=extra)}
 </world>
 </sdf>
 '''
@@ -300,6 +312,11 @@ def main():
     ap.add_argument('--start', default='random', help='random, 또는 출발 모서리 칸 "col,row" (9×9: 1,9·9,1, 미니맵: 1,5·5,1)')
     ap.add_argument('--random-heading', action='store_true')
     ap.add_argument('--exact-start', action='store_true', help='출발 자세 오차 없이 칸 정중앙, 규정 화살표 방향')
+    ap.add_argument('--blocks', default='',
+                    help='장애물 칸을 직접 지정 "col,row col,row ..." (layout의 장애물 대신). 예: 미니맵 "2,5 2,4 2,3"')
+    ap.add_argument('--cube-offset', default='0,0', help='큐브를 칸 중앙에서 옮길 거리 "dx,dy"(m). 규정 아님, 큐브가 밀린 상황 시험용')
+    ap.add_argument('--extra', type=float, default=0.0,
+                    help='바깥 벽을 출발 모서리 반대쪽으로 넓힐 거리(m). 예: 미니맵 2.0 m를 실물 2.2 m로 → 0.2')
     ap.add_argument('--light', choices=sorted(LIGHTS), default='normal')
     ap.add_argument('-o', '--out', required=True, help='world 파일 경로. 옆에 같은 이름 .json으로 배치 정보를 남긴다')
     args = ap.parse_args()
@@ -307,7 +324,14 @@ def main():
     seed = args.seed if args.seed is not None else random.randrange(10000)
     if args.layout == 'mini':
         arena.configure(arena.MINI_N)
-    blocks = {'example': arena.EXAMPLE, 'mini': arena.MINI}.get(args.layout) or arena.random_layout(seed)
+    if args.blocks:
+        blocks = [tuple(int(v) for v in b.split(',')) for b in args.blocks.split()]
+        bad = [b for b in blocks if not (1 <= b[0] <= arena.N and 1 <= b[1] <= arena.N)
+               or b in (arena.START_A, arena.START_B, arena.GOAL)]
+        if bad:
+            ap.error(f'경기장 밖이거나 출발·큐브 칸인 장애물: {bad}')
+    else:
+        blocks = {'example': arena.EXAMPLE, 'mini': arena.MINI}.get(args.layout) or arena.random_layout(seed)
     if args.start == 'random':
         start = random.Random(seed + 1).choice([arena.START_A, arena.START_B])
     else:
@@ -316,11 +340,12 @@ def main():
             ap.error(f'출발 칸은 {arena.START_A} 또는 {arena.START_B}')
     pose = start_pose(start, random.Random(seed), args.random_heading, args.exact_start)
     out = Path(args.out)
-    out.write_text(world_sdf(blocks, pose, args.light), encoding='utf-8')
+    out.write_text(world_sdf(blocks, pose, args.light, args.extra, start, tuple(float(v) for v in args.cube_offset.split(','))), encoding='utf-8')
     info = {'seed': seed, 'layout': args.layout, 'n': arena.N, 'start': list(start), 'blocks': [list(b) for b in blocks],
-            'light': args.light, 'pose': list(pose)}
+            'light': args.light, 'pose': list(pose), 'extra': args.extra}
     out.with_suffix('.json').write_text(json.dumps(info), encoding='utf-8')
-    print(f'seed {seed}, {arena.N}×{arena.N}칸, 출발 {start}, 장애물 {len(blocks)}칸, 조명 {args.light} → {out}')
+    inner = arena.SIDE + args.extra
+    print(f'seed {seed}, {arena.N}×{arena.N}칸, 벽 안쪽 {inner:.2f} m, 출발 {start}, 장애물 {len(blocks)}칸, 조명 {args.light} → {out}')
 
 
 if __name__ == '__main__':
