@@ -10,6 +10,8 @@ start_return()이 실행된다. explore_time이 0보다 크면 그 시간이 지
               goal_auto면 출발 스캔에서 가까운 바깥 벽 두 면의 반대 대각선 쪽을 중앙으로 고른다.
               가다가 막히면 그 목표 주변(blacklist_radius)을 빼고 다시 고른다.
               큐브가 1.2 m 안에 보이면 approach_node가 twist_mux 우선순위로 넘겨받는다.
+  LOOK        그리퍼가 빈손으로 닫혔다(resume_search). 그리퍼가 열리기를 기다렸다가 물러나서 멈춘 채 본다. 큐브는 대개 카메라
+              사각지대에 있어서 그 자리에서는 안 보인다. 보이면 approach_node가 다시 넘겨받고, 안 보이면 GOTO로 탐색을 이어 간다.
   SEARCH      갈 수 있는 곳을 다 봤으면 제자리에서 한 바퀴 돌며 카메라로 큐브를 찾는다.
   WAIT        다 돌았는데 큐브 확보 신호가 없으면 그 자리에서 기다린다.
   MAP_RETURN  지도에서 출발 위치까지 최단 경로로 돌아온다. 출발점 가까이에서는 출발 스캔 맞추기(homing.py)로 정밀 도착.
@@ -24,7 +26,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from robot_navigation.gap_follower import DriveCommand, GapConfig, _wrap
-from robot_navigation.homing import HomeLocator, HomingConfig
+from robot_navigation.homing import HomeLocator, HomingConfig, scan_points
 from robot_navigation.map_return import MapConfig, MapReturn
 
 
@@ -41,6 +43,11 @@ class MissionConfig:
     goal_y: float = 1.6
     goal_auto: float = 1.0          # 1이면 goal_x·goal_y의 부호를 출발 스캔으로 정한다 (가까운 바깥 벽의 반대쪽). 0이면 적힌 부호대로
     search_speed: float = 0.8       # 둘러볼 때 제자리 회전 속도 (rad/s)
+    # 빈손으로 닫혔을 때 (LOOK)
+    retry_open_wait: float = 1.5    # 그리퍼가 열릴 때까지 기다린 뒤 물러난다. 닫힌 채 물러나면 큐브를 끌고 간다 (초)
+    retry_backup_m: float = 0.35    # 물러날 거리 (m, 오도메트리)
+    retry_backup_speed: float = 0.12  # 그 후진 속도 (m/s)
+    retry_look: float = 2.5         # 물러난 뒤 큐브가 보이기를 기다리는 시간 (초)
 
 
 class Mission:
@@ -74,6 +81,10 @@ class Mission:
         self.t_start = 0.0
         self.search_left = 0.0            # SEARCH에서 더 돌아야 하는 각도 (rad)
         self.last_yaw = None
+        self.look_from = None             # LOOK: 물러나기 시작한 자리
+        self.back_from = 0.0              # LOOK: 물러나기 시작할 시각
+        self.back_until = 0.0             # LOOK: 바퀴가 헛돌아도 이 시각에는 그만 물러난다
+        self.look_until = None            # LOOK: 다 물러난 뒤 큐브를 기다릴 시각
 
     def start(self, pose, t):
         """출발. pose = (x, y, yaw) 오도메트리."""
@@ -159,6 +170,41 @@ class Mission:
         self.phase = 'MAP_RETURN'
         self.mapret.set_goal(self.home[:2], unknown_free=False)
 
+    def resume_search(self, pose, t):
+        """그리퍼가 빈손으로 닫혔다. 물러나서 큐브를 다시 본다. 탐색 중이 아니면 무시한다."""
+        if self.phase not in ('GOTO', 'SEARCH', 'WAIT', 'LOOK'):
+            return
+        m = self.mcfg
+        self.phase = 'LOOK'
+        self.look_from = pose[:2]
+        self.back_from = t + m.retry_open_wait
+        self.back_until = self.back_from + 2.0 * m.retry_backup_m / m.retry_backup_speed
+        self.look_until = None
+
+    def _rear_clear(self, ranges, angle_min, inc, range_min):
+        ang, dist = scan_points(ranges, angle_min, inc, range_min, self.cfg, max_range=0.5)
+        x, y = np.cos(ang) * dist, np.sin(ang) * dist
+        behind = (x < 0.0) & (np.abs(y) <= self.cfg.front_half_width)
+        return not np.any(-x[behind] < self.mapcfg.rear_clear)
+
+    def _look(self, ranges, angle_min, inc, range_min, pose, t):
+        """LOOK: 기다림 → 물러남 → 멈춰서 봄 → GOTO. 뒤가 막히면 거기서 멈춰서 본다."""
+        m, stop = self.mcfg, DriveCommand(0.0, 0.0, 0.0, math.inf, True)
+        if t < self.back_from:
+            self.look_from = pose[:2]
+            return stop
+        if self.look_until is None:
+            backed = math.hypot(pose[0] - self.look_from[0], pose[1] - self.look_from[1])
+            if backed < m.retry_backup_m and t < self.back_until and self._rear_clear(ranges, angle_min, inc, range_min):
+                return DriveCommand(-m.retry_backup_speed, 0.0, math.pi, math.inf, True)
+            self.look_until = t + m.retry_look
+        if t < self.look_until:
+            return stop
+        self.phase = 'GOTO'
+        self.next_target = t
+        self.mapret.next_plan = -math.inf     # 물러난 자리에서 바로 다시 계획한다
+        return stop
+
     def _pick_goal(self, ranges, angle_min, inc, range_min):
         """출발 자세 기준 목표 (앞, 왼쪽). goal_auto면 앞·뒤, 왼쪽·오른쪽 중 벽이 먼 쪽으로 부호를 정한다.
 
@@ -224,7 +270,7 @@ class Mission:
         if self.phase in ('IDLE', 'DONE'):
             return DriveCommand(0.0, 0.0, 0.0, math.inf, True)
 
-        if self.phase in ('GOTO', 'SEARCH', 'WAIT'):
+        if self.phase in ('GOTO', 'SEARCH', 'WAIT', 'LOOK'):
             if m.explore_time > 0.0 and t - self.t_start >= m.explore_time:
                 self.start_return(pose)
             else:
@@ -250,8 +296,11 @@ class Mission:
         return self._follow(ranges, angle_min, angle_increment, range_min, pose, t, dt)
 
     def _explore(self, ranges, angle_min, inc, range_min, pose, t, dt):
-        """GOTO → SEARCH → WAIT."""
+        """GOTO → SEARCH → WAIT. 빈손이면 LOOK을 거쳐 GOTO로."""
         m, mr = self.mcfg, self.mapret
+        if self.phase == 'LOOK':
+            mr.update(ranges, angle_min, inc, range_min, pose)
+            return self._look(ranges, angle_min, inc, range_min, pose, t)
         if self.phase == 'GOTO':
             if mr.est is None:
                 mr.update(ranges, angle_min, inc, range_min, pose)       # 첫 스캔: 지도부터 만든다

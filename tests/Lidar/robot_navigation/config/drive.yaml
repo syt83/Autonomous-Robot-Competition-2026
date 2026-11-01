@@ -20,6 +20,11 @@ drive_node:
     goal_y: 1.6
     goal_auto: 1.0           # 1: 부호를 출발 스캔으로 정한다 (앞·뒤, 왼쪽·오른쪽 중 벽이 먼 쪽). 0: 적힌 부호대로
     search_speed: 0.8        # 둘러볼 때 회전 속도 (rad/s)
+    # 빈손으로 닫혔을 때: 그리퍼가 열리기를 기다렸다가 물러나서 멈춘 채 큐브를 다시 본다. 안 보이면 탐색을 이어 간다
+    retry_open_wait: 1.5     # 그리퍼가 열릴 때까지 기다린 뒤 물러난다 (초). 닫힌 채 물러나면 큐브를 끌고 간다
+    retry_backup_m: 0.35     # 물러날 거리 (m, 오도메트리). 지금 타이어는 실제로 이것의 약 88%를 가서 약 0.31 m. 큐브가 creep_start_m(0.25) 밖으로 나와 다시 보인다
+    retry_backup_speed: 0.12 # 후진 속도 (m/s)
+    retry_look: 2.5          # 물러난 뒤 큐브가 보이기를 기다리는 시간 (초)
     cube_hold: 1.0           # 큐브를 마지막으로 본 뒤 이 시간(초) 동안 보이는 것으로 본다 (상태 기록용)
     release_at_home: true    # 출발 위치에 도착하면 그리퍼를 열어 큐브를 내려놓는다
     gripper_open_service: /gripper_node/open

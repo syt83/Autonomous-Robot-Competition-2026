@@ -117,6 +117,7 @@ class DriveNode(Node):
         self.approach_was = False
         if self.planner == 'grid_nav':
             self.nav = GridNav(self.cfg, self.load_grid_nav())
+        if self.planner in ('path', 'grid_nav'):
             self.approach_hold = self.get_parameter('approach_hold').value
             self.create_subscription(msg_type, self.get_parameter('approach_topic').value, self.on_approach, 10)
         self.pose = None          # (x, y, yaw) 오도메트리
@@ -209,6 +210,7 @@ class DriveNode(Node):
         if self.enabled and self.planner == 'path':
             self.mission.start(self.pose, self.now())
             self.last_replans = 0
+            self.approach_t, self.approach_was = None, False
             explore = self.mission.mcfg.explore_time
             until = f'{explore:.0f}초 뒤' if explore > 0.0 else '큐브 확보(~/return_home) 시'
             self.get_logger().info(
@@ -240,7 +242,7 @@ class DriveNode(Node):
                 response.message = f'탐색 중이 아님 (planner=grid_nav, phase={self.nav.phase})'
             self.get_logger().info(response.message)
             return response
-        if self.planner != 'path' or self.mission.phase not in ('GOTO', 'SEARCH', 'WAIT') or self.pose is None:
+        if self.planner != 'path' or self.mission.phase not in ('GOTO', 'SEARCH', 'WAIT', 'LOOK') or self.pose is None:
             response.success = False
             response.message = f'탐색 중이 아님 (planner={self.planner}, phase={self.mission.phase})'
         else:
@@ -268,6 +270,15 @@ class DriveNode(Node):
                 0.5, (self.last_scan_time - prev_time).nanoseconds * 1e-9)
             mission = self.mission
             mission.cube_visible = self.cube_visible()
+            active = self.approach_active()
+            if self.approach_was and not active and mission.phase in ('GOTO', 'SEARCH', 'WAIT', 'LOOK'):
+                # 접근이 복귀 요청 없이 끝났다 (잡았으면 ~/return_home으로 MAP_RETURN이 됐다)
+                if self.approach_missed():
+                    self.get_logger().info('빈손으로 닫힘: 물러나서 큐브를 본다')
+                    mission.resume_search(self.pose, self.now())
+                else:
+                    self.get_logger().info(f'접근이 짧게 끝남 ({self.approach_t - self.approach_since:.1f}초): 주행을 이어 간다')
+            self.approach_was = active
             cmd = mission.step(ranges, scan.angle_min, scan.angle_increment, scan.range_min,
                                self.pose, self.now(), dt)
             if mission.phase != self.last_phase:
@@ -286,7 +297,10 @@ class DriveNode(Node):
             if mission.replans > self.last_replans:
                 self.get_logger().warn(f'경로 다시 계획 ({mission.fallback_reason}, {mission.replans}번째)')
                 self.last_replans = mission.replans
-            self.publish(cmd.linear, cmd.angular)
+            if not active:
+                # 접근 중에는 지도만 갱신한다. 접근이 끝나고 빈손을 알아채기(approach_hold)까지 내보내면 twist_mux 시간 초과(0.3초) 뒤
+                # 탐색 명령이 통과해 로봇이 잠깐 앞으로 가서 큐브를 민다
+                self.publish(cmd.linear, cmd.angular)
             goal = None if mission.goal is None else [round(g, 3) for g in mission.goal]
             target = None if mission.target is None else [round(g, 3) for g in mission.target]
             self.publish_status(cmd, phase=mission.phase, cube=mission.cube_visible, goal=goal, explore=target,
