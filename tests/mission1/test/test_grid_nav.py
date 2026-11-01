@@ -194,7 +194,7 @@ def _scan_with_wall_at(gap, wall_y):
     return ranges, inc
 
 
-@pytest.mark.parametrize('wall_y,backs', [(0.186, True), (0.30, False)])
+@pytest.mark.parametrize('wall_y,backs', [(0.165, True), (0.30, False)])
 def test_return_backs_up_only_when_no_room_to_turn(wall_y, backs):
     """큐브를 잡고 복귀할 때 몸체 모서리가 지나가는 원 안에 벽이 있으면 후진하고, 여유가 있으면 후진하지 않는다."""
     gap = GapConfig(scan_yaw_deg=180.0, scan_direction=-1.0)
@@ -207,12 +207,12 @@ def test_return_backs_up_only_when_no_room_to_turn(wall_y, backs):
     assert (nav.clear_from is not None) == backs
 
 
-@pytest.mark.parametrize('wall_y,pivots', [(0.186, False), (1.0, True)])
+@pytest.mark.parametrize('wall_y,pivots', [(0.165, False), (1.0, True)])
 def test_corner_goes_to_cell_center_first_when_walls_are_close(wall_y, pivots):
     """모퉁이 칸 중심 앞에서 목표가 크게 틀어져도, 벽이 가까우면 제자리로 돌지 않고 칸 중심까지 간다."""
     gap = GapConfig(scan_yaw_deg=180.0, scan_direction=-1.0)
     nav = GridNav(gap, GridNavConfig(grid_size=5.0, goal_cell=2.0, symmetric=0.0))
-    nav.pose, nav.phase, nav.goal, nav.stop_cell = (1.36, 0.26, 0.0), 'GO', (2, 2), (3, 2)
+    nav.pose, nav.phase, nav.goal, nav.stop_cell = (1.327, 0.26, 0.0), 'GO', (2, 2), (3, 2)    # 바퀴 축은 칸 중심 4 cm 앞
     nav.path, nav.next_plan, nav.plan_version = [(1.0, 0.2), (1.4, 0.2), (1.4, 0.6)], 99.0, nav.cells.version
     ranges, inc = _scan_with_wall_at(gap, wall_y)
     cmd = nav.step(ranges, -math.pi, inc, 0.1, 10.0)
@@ -362,3 +362,101 @@ def test_search_ignores_single_noisy_lidar_point():
     i = min(range(len(ranges)), key=lambda k: ranges[k])
     ranges[i] = 0.16
     assert not nav._turn_blocked(ranges, -math.pi, inc, 0.1, nav.ncfg.search_clear)
+
+
+def test_plan_keeps_current_path_when_new_one_is_similar():
+    """비슷한 길이면 지금 경로를 유지한다. 칸 경계에서 두 길을 번갈아 고르지 않게 한다."""
+    nav = GridNav(GapConfig(), _mini_cfg())
+    nav.goal, nav.phase, nav.pose = (4, 4), 'RETURN', (0.2, 0.2, 0.0)
+    longer = [(0, 0), (0, 1), (1, 2), (2, 3), (3, 4), (4, 4)]      # 대각선 직행보다 약간 길다
+    nav.full_cells = longer
+    nav._plan()
+    assert nav.full_cells == longer
+    nav.cells.state[1, 2] = BLOCKED
+    nav._plan()
+    assert nav.full_cells != longer and nav.cells.path_ok(nav.full_cells)
+
+
+def test_keep_path_switches_when_new_path_is_much_shorter():
+    nav = GridNav(GapConfig(), _mini_cfg(plan_keep=0.5))
+    nav.goal, nav.phase, nav.pose = (0, 4), 'RETURN', (0.2, 0.2, 0.0)
+    detour = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4), (2, 4), (1, 4), (0, 4)]
+    nav.full_cells = detour
+    nav._plan()
+    assert nav.full_cells != detour and len(nav.full_cells) == 5
+
+
+def test_going_back_over_visited_cells_costs_more():
+    """지나온 칸을 되짚는 길보다 같은 길이의 새 길을 고른다."""
+    cells = CellMap(_mini_cfg())
+    cells.state[:] = -1                        # 전부 아는 빈칸
+    cells.state[2, 2] = BLOCKED
+    free = cells.plan((2, 1), (2, 3))
+    visited = set(free[1:-1])
+    other = cells.plan((2, 1), (2, 3), visited=visited)
+    assert not set(other[1:-1]) & visited
+
+
+def test_spinning_in_place_counts_as_stuck():
+    """방향이 계속 바뀌어도 위치가 그대로면 막힌 것으로 보고 물러나며 그 이동을 포기한다."""
+    from robot_navigation.gap_follower import DriveCommand
+    nav = GridNav(GapConfig(), _mini_cfg(spin_time=5.0))
+    nav.goal, nav.phase = (2, 2), 'GO'
+    nav.path_cells, nav.stop_cell = [(1, 0), (1, 1), (2, 1)], (2, 1)
+    cmd = DriveCommand(0.0, 1.5, 1.0, 1.0, False)
+    for i in range(70):
+        nav.pose = (0.6, 0.2, 0.5 * i)         # 제자리에서 돈다
+        nav._check_stuck(cmd, 10.0 + 0.1 * i)
+        if nav.backup_until > 0.0:
+            break
+    assert nav.backup_until > 0.0 and 15.0 <= 10.0 + 0.1 * i < 15.5
+    assert ((1, 0), (1, 1)) in nav.cells.banned
+
+
+def test_normal_pivot_is_not_stuck():
+    """제자리 회전을 마치고 움직이면 막힌 것으로 보지 않는다."""
+    from robot_navigation.gap_follower import DriveCommand
+    nav = GridNav(GapConfig(), _mini_cfg(spin_time=5.0))
+    nav.goal, nav.phase = (2, 2), 'GO'
+    nav.path_cells, nav.stop_cell = [(1, 0), (1, 1)], (1, 1)
+    cmd = DriveCommand(0.0, 1.5, 1.0, 1.0, False)
+    for i in range(30):
+        nav.pose = (0.6, 0.2, 0.15 * i)
+        nav._check_stuck(cmd, 10.0 + 0.1 * i)
+    for i in range(30):
+        nav.pose = (0.6 + 0.02 * i, 0.2, 0.0)
+        nav._check_stuck(cmd, 13.0 + 0.1 * i)
+    assert nav.backup_until == 0.0
+
+
+def test_pivot_backs_to_cell_center_when_near_wall():
+    """벽이 가까운 칸 경계에서 등 뒤로 돌아야 하면 칸 중심으로 후진한 뒤 돈다."""
+    gap = GapConfig()
+    nav = GridNav(gap, _mini_cfg())
+    nav.goal, nav.phase, nav.pose = (0, 0), 'RETURN', (0.6, 0.76, math.pi / 2)  # 칸 (1, 1) 중심 16 cm 앞
+    nav.next_plan = 99.0
+    nav.path = [(0.6, 0.76), (0.6, 0.6), (0.2, 0.6)]
+    nav.path_cells, nav.full_cells, nav.stop_cell = [(1, 1), (0, 1)], [(1, 1), (0, 1)], (0, 1)
+    nav.plan_version = nav.cells.version
+    ranges, inc = _scan_with_wall_at(gap, 0.165)
+    cmd = nav.step(ranges, -math.pi, inc, 0.1, 1.0)
+    assert cmd.linear < 0.0 and nav.pivot == 0.0
+
+
+@pytest.mark.parametrize('yaw_deg,side', [(-6.0, 0.03), (6.0, -0.03), (0.0, 0.05), (84.0, 0.02), (-174.0, -0.03)])
+def test_return_backup_comes_back_to_lane_center(yaw_deg, side):
+    """큐브를 잡고 후진할 때 방향 오차가 있어도 옆으로 밀리지 않고 통로 중앙으로 돌아온다."""
+    nav = GridNav(GapConfig(), _mini_cfg())
+    th = math.radians(yaw_deg)
+    axis = round(th / (math.pi / 2)) * math.pi / 2
+    cu, cv = 1.0, 1.0                                      # 칸 (2, 2) 중심
+    u, v = cu - side * math.sin(axis), cv + side * math.cos(axis)
+    u, v = u + 0.15 * math.cos(axis), v + 0.15 * math.sin(axis)
+    for _ in range(30):                                    # 0.1초씩 3초, 0.36 m 후진
+        nav.pose = (u, v, th)
+        nav.cell_of = lambda *_: (2, 2)
+        w = nav._backup_steer()
+        th += w * 0.1
+        u -= 0.12 * 0.1 * math.cos(th)
+        v -= 0.12 * 0.1 * math.sin(th)
+    assert abs(-(u - cu) * math.sin(axis) + (v - cv) * math.cos(axis)) < 0.015

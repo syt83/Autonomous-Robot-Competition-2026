@@ -34,7 +34,7 @@ import arena  # noqa: E402
 
 # ---- 로봇. x는 라이다 중심 기준 앞(m) (mission1_sim.py와 같은 기준) ----
 FRONT, REAR, HALF = 0.164, 0.091, 0.095
-AXLE_X = 0.032                       # 바퀴 축(회전 중심, 오도메트리 원점)의 라이다 중심 기준 위치
+AXLE_X = 0.033                       # 바퀴 축(회전 중심, 오도메트리 원점)의 라이다 중심 기준 위치. 2026-10-31 실측
 WHEEL_R, WHEEL_SEP, WHEEL_W = 0.033, 0.160, 0.030   # 폭은 옆면 190 mm - 바퀴 간격 160 mm (간격은 그대로라고 가정)
 CASTER_X = AXLE_X - 0.081            # Burger 볼 캐스터 위치 (바퀴 축 뒤 81 mm)
 BODY_TOP = 0.130
