@@ -1,0 +1,124 @@
+# Experimental Mission2BTExperimentNode settings.
+# Motion is deliberately locked unless the operator explicitly sets allow_motion:=true
+# and calls ~/enable. Validate in simulation and with the robot wheels lifted first.
+mission2_bt_experiment_node:
+  ros__parameters:
+    allow_motion: false
+    start_enabled: false
+    frame_id: base_link
+    rate_hz: 20.0
+    scan_topic: /scan
+    odom_topic: /odom
+    cube_topic: /perception/cube
+    boundary_topic: /perception/boundary
+    self_filter_range_m: 0.12
+    scan_yaw_deg: 180.0
+    scan_direction: -1.0
+    odom_timeout_s: 0.5
+    boundary_stop_timeout_s: 0.25
+    gripper_open_service: /gripper_node/open
+    gripper_close_service: /gripper_node/close
+    gripper_timeout_s: 5.0
+    capture_retry_limit: 2
+
+    # Lightweight opponent clustering from the existing 2D LiDAR (experimental heuristic).
+    lidar_opp_scan_yaw_deg: 180.0
+    lidar_opp_scan_direction: -1.0
+    lidar_opp_self_filter_range_m: 0.12
+    lidar_opp_min_range_m: 0.22
+    lidar_opp_max_range_m: 2.5
+    lidar_opp_adjacent_gap_m: 0.11
+    lidar_opp_max_beam_gap: 2
+    lidar_opp_min_cluster_points: 3
+    lidar_opp_max_cluster_points: 80
+    lidar_opp_min_extent_m: 0.08
+    lidar_opp_max_extent_m: 0.62
+    lidar_opp_max_diameter_m: 0.68
+    lidar_opp_wall_line_ratio: 0.035
+    lidar_opp_own_body_front_m: 0.18
+    lidar_opp_own_body_rear_m: 0.12
+    lidar_opp_own_body_half_width_m: 0.13
+    lidar_opp_association_gate_m: 0.45
+    lidar_opp_track_timeout_s: 0.55
+    lidar_opp_detector_confidence: 0.80
+    lidar_opp_cube_association_m: 0.34
+    lidar_opp_cube_confirmations: 3
+    lidar_opp_cube_min_motion_m: 0.035
+    lidar_opp_cube_co_motion_error_m: 0.12
+
+    # Mission2Config safety and speed ceilings.
+    match_duration_s: 300.0
+    scan_max_age_s: 0.5
+    boundary_max_age_s: 0.25
+    cube_max_age_s: 0.5
+    cube_min_confidence: 0.6
+    opponent_max_age_s: 0.5
+    opponent_min_confidence: 0.75
+    expected_opponents: 3
+    opponent_standoff_m: 0.45
+    opponent_challenge_speed_mps: 0.045
+    rotation_clearance_m: 0.35
+    edge_danger_m: 0.35
+    edge_recover_m: 0.55
+    obstacle_stop_m: 0.28
+    clearance_margin_m: 0.08
+    speed_clearance_m: 0.6
+    engage_distance_m: 1.2
+    capture_distance_m: 0.24
+    capture_wait_s: 1.2
+    capture_backoff_s: 0.5
+    capture_failure_pause_s: 2.0
+    max_speed_mps: 0.08
+    approach_speed_mps: 0.07
+    escape_speed_mps: 0.05
+    search_turn_rps: 0.25
+    defend_turn_rps: 0.15
+    heading_kp: 1.2
+    max_turn_rps: 0.5
+    pivot_angle_rad: 0.6108652382
+    stuck_timeout_s: 2.0
+    stuck_distance_m: 0.025
+    stuck_yaw_rad: 0.2
+    recovery_duration_s: 0.5
+    recovery_speed_mps: 0.04
+
+    # Behavior Tree values (all action branches stop on unsafe data).
+    bt_match_duration_s: 300.0
+    bt_scan_max_age_s: 0.35
+    bt_boundary_max_age_s: 0.25
+    bt_cube_max_age_s: 0.35
+    bt_cube_min_confidence: 0.7
+    bt_opponent_standoff_m: 0.5
+    bt_capture_standoff_m: 0.24
+    bt_edge_danger_m: 0.35
+    bt_edge_recover_m: 0.55
+    bt_search_turn_rps: 0.2
+    bt_min_rotation_clearance_m: 0.4
+    bt_max_cube_speed_mps: 0.08
+    bt_max_carrier_speed_mps: 0.04
+    bt_expected_opponents: 3
+
+    # Kalman tracker settings. IDs are assigned by the lightweight scan cluster associator.
+    kalman_measurement_sigma_m: 0.10
+    kalman_acceleration_sigma_mps2: 1.0
+    kalman_initial_velocity_sigma_mps: 1.5
+    kalman_track_timeout_s: 0.5
+    kalman_has_cube_confidence: 0.75
+    kalman_has_cube_confirmations: 3
+    kalman_has_cube_memory_s: 0.4
+
+    # Small short-horizon planner; conservative velocity and collision inflation.
+    mppi_samples: 64
+    mppi_horizon_steps: 8
+    mppi_dt_s: 0.10
+    mppi_temperature: 1.2
+    mppi_max_speed_mps: 0.08
+    mppi_max_turn_rps: 0.5
+    mppi_robot_radius_m: 0.20
+    mppi_opponent_radius_m: 0.20
+    mppi_contact_margin_m: 0.12
+    mppi_boundary_margin_m: 0.08
+    mppi_linear_noise_mps: 0.025
+    mppi_angular_noise_rps: 0.20
+    mppi_control_cost: 0.08
+    mppi_seed: 11

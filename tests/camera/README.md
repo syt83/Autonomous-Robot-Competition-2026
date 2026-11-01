@@ -12,13 +12,15 @@ D435i ─▶ realsense2_camera ─▶ /camera/camera/color/image_raw ─▶ cube
 
 | 경로 | 내용 | Pi로 보내나 |
 |---|---|---|
-| `cube_detector/` | ROS에 의존하지 않는 검출 코어 (HSV 검출, 거리 계산, 검증 게이트, 시간 필터) | 보냄 |
-| `cube_perception/cube_node.py` | ROS 2 노드: `/perception/cube` 발행 | 보냄 |
+| `cube_detector/` | ROS에 의존하지 않는 검출 코어 (HSV 검출, 거리 계산, 검증 게이트, 시간 필터, 노란 경계 점 투영) | 보냄 |
+| `cube_perception/cube_node.py` | ROS 2 노드: `/perception/cube`, 보이는 동안 `/perception/boundary` 발행 | 보냄 |
 | `cube_perception/approach.py`, `approach_node.py` | 큐브 접근 경로 생성 (ROS 없는 규칙 + ROS 노드) | 보냄 |
+| `cube_perception/mission2_node.py` | Mission 2 코어를 기존 큐브 토픽·그리퍼 서비스·LiDAR와 연결. 경계 추정 stale 시 정지 | 보냄 |
 | `cube_perception/gripper_node.py`, `sts_servo.py` | 그리퍼 서보(Feetech STS3215, SO-ARM 팔로워 집게와 같은 구성) 열기·닫기 서비스와 드라이버 | 보냄 |
 | `config/` | `hsv.yaml`(검출), `camera.yaml`(카메라·장착), `gate.yaml`(게이트·필터). 현장 조정값은 여기에만 둔다 | 보냄 |
 | `launch/cube.launch.py` | 카메라 드라이버 + `cube_node` | 보냄 |
 | `launch/mission_test.launch.py` | **전체 파이프라인**: 모터·라이다·주행 노드(B) + 카메라 + 큐브 접근 + 그리퍼 + twist_mux | 보냄 |
+| `launch/mission2_test.launch.py` | Mission 2 파이프라인: 모터·라이다 + 같은 카메라·큐브 인식 + Mission 2 상태 제어 + 그리퍼 + twist_mux (`drive_node` 미실행) | 보냄 |
 | `scripts/` | `deploy_to_pi.sh`(노트북 → Pi 복사·빌드, 주행 패키지 포함), `pi_setup.sh`(Pi 최초 설정), `pi_mission_test.sh`(전체 실행), `mission_start.sh`·`mission_stop.sh`, `pi_cube.sh`(카메라만) | 보냄 |
 | `test/` | 단위 테스트 (`python3 -m pytest tests/camera -q`) | 보냄 |
 | `tools/` | 노트북 전용 도구 (촬영, 평가, 캘리브레이션, 실시간 확인) | 보내지 않음 |
@@ -130,3 +132,14 @@ python3 ~/nav_ws/src/cube_perception/scripts/gripper_sts.py close     # 위치�
 설정은 `config/approach.yaml`, `config/gripper.yaml`, `config/twist_mux.yaml`이다. LiDAR 각도 값(`scan_yaw_deg` 등)은 주행 노드의 `drive.yaml`과 같아야 한다.
 
 처음 시험할 때는 로봇을 손으로 잡을 수 있게 두고, 그리퍼는 `gripper_hardware:=false`로 흐름만 먼저 본다.
+
+## 임무 2 통합 시험 (초기 구현, 실기 미검증)
+
+임무 2는 임무 1의 `drive_node`를 실행하지 않는다. 같은 `/perception/cube` 검출 결과와 `/gripper_node/open`, `/gripper_node/close` 서비스를 쓰고, 정확한 접근·정렬·CREEP·CAPTURE에는 임무 1의 `Approach` 상태 머신을 낮은 별도 속도 설정으로 재사용한다. 네 로봇의 몸체는 LiDAR 장애물로 처리하며, 주변이 가까우면 제자리 탐색 회전을 하지 않는다. 빈손이면 그리퍼를 열고 제한 횟수만큼 재접근한다. 파지 확인 뒤에는 복귀 서비스 대신 `DEFEND` 상태로 전환한다.
+
+```bash
+ros2 launch cube_perception mission2_test.launch.py gripper_hardware:=false
+ros2 service call /mission2_node/enable std_srvs/srv/SetBool "{data: true}"
+```
+
+`/perception/boundary`는 노란 선에서 계산한 가장 가까운 바닥 점(`PointStamped`, `base_link`, x=전방/y=좌측)을 뜻한다. 카메라가 노란 선을 감지하지 못하거나 메시지가 stale이면 전략 노드는 정지한다. 현재 검출은 색상·연결 성분 기반의 초기판으로 조명, 선의 가림·화면 이탈, 점 좌표 오차를 실기 검증하지 않았다. 상대 로봇의 위치·큐브 보유 상태를 분류하는 추적기는 아직 연결하지 않았으며, 소유권 관련 코어 입력은 향후 검증된 추적기를 연결하기 위한 인터페이스다. 따라서 실제 노드는 현재 상대를 식별하지 않고 LiDAR 장애물로만 회피한다. **바퀴를 띄운 정지 검증 및 경기장 모형 시험 전에는 실제 모터를 켜지 않는다.** 그리퍼가 성공한 후의 물리적 큐브 유실 여부도 현재 확인하지 못한다.
