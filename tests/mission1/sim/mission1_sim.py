@@ -1,13 +1,13 @@
 """임무 1 가상 경기장: 격자 주행(grid_nav) + 큐브 접근(approach)을 실제 코드 그대로 돌려 본다.
 
-  python3 tests/sim/mission1_sim.py                 # 무작위 배치, 창을 띄워 실시간으로 본다
-  python3 tests/sim/mission1_sim.py --layout example  # 규정 그림 1 배치
-  python3 tests/sim/mission1_sim.py --seed 7 --speed 3  # 배치 고정, 3배속
-  python3 tests/sim/mission1_sim.py --runs 50 --speed 20  # 창으로 50판 차례로
-  python3 tests/sim/mission1_sim.py --runs 50 --headless  # 창 없이 50판 돌려 성공률만 본다
+  python3 tests/mission1/sim/mission1_sim.py                 # 무작위 배치, 창을 띄워 실시간으로 본다
+  python3 tests/mission1/sim/mission1_sim.py --layout example  # 규정 그림 1 배치
+  python3 tests/mission1/sim/mission1_sim.py --seed 7 --speed 3  # 배치 고정, 3배속
+  python3 tests/mission1/sim/mission1_sim.py --runs 50 --speed 20  # 창으로 50판 차례로
+  python3 tests/mission1/sim/mission1_sim.py --runs 50 --headless  # 창 없이 50판 돌려 성공률만 본다
 
 로봇에서 도는 것과 같은 코드:
-  robot_navigation/grid_nav.py (주행), cube_perception/approach.py (큐브 접근), 설정은 drive.yaml, grid_nav.yaml,
+  mission1/grid_nav.py (주행), cube_perception/approach.py (큐브 접근), 설정은 drive.yaml, grid_nav.yaml,
   approach.yaml을 그대로 읽는다. 라이다 스캔도 실제처럼 뒤로 돌아가고(scan_yaw 180) 좌우가 뒤집힌 순서로 만든다.
 
 가상으로 만든 것 (실제와 다를 수 있음):
@@ -31,14 +31,16 @@ import numpy as np
 import yaml
 
 HERE = Path(__file__).resolve().parent
-NAV = HERE.parent / 'Lidar' / 'robot_navigation'
-sys.path[:0] = [str(HERE), str(NAV), str(NAV / 'test'), str(HERE.parent / 'camera')]
+MISSION1 = HERE.parent
+TESTS = MISSION1.parent
+NAV = TESTS / 'Lidar' / 'robot_navigation'
+sys.path[:0] = [str(HERE), str(MISSION1), str(NAV), str(NAV / 'test'), str(TESTS / 'camera')]
 
 import arena  # noqa: E402
 import sim as navsim  # noqa: E402  (tests/Lidar/robot_navigation/test/sim.py)
 from cube_perception.approach import CUBE_TRACKING, Approach, ApproachConfig, scan_points  # noqa: E402
 from robot_navigation.gap_follower import GapConfig, _wrap  # noqa: E402
-from robot_navigation.grid_nav import BLOCKED, FREE, GridNav, GridNavConfig  # noqa: E402
+from mission1.grid_nav import BLOCKED, FREE, GridNav, GridNavConfig  # noqa: E402
 
 # ---- 로봇·센서 (robot-status.md, camera.yaml) ----
 FRONT, REAR, HALF = 0.164, 0.091, 0.095       # 라이다 중심 기준 앞(그리퍼 끝)·뒤·반폭 (m)
@@ -456,8 +458,8 @@ def _korean_font(matplotlib):
 
 def build(args, seed):
     gap = load(GapConfig, NAV / 'config' / 'drive.yaml', 'drive_node')
-    ncfg = load(GridNavConfig, NAV / 'config' / 'grid_nav.yaml', 'grid_nav')
-    acfg = load(ApproachConfig, HERE.parent / 'camera' / 'config' / 'approach.yaml', 'approach_node')
+    ncfg = load(GridNavConfig, MISSION1 / 'config' / 'grid_nav.yaml', 'grid_nav')
+    acfg = load(ApproachConfig, TESTS / 'camera' / 'config' / 'approach.yaml', 'approach_node')
     blocks = arena.EXAMPLE if args.layout == 'example' else arena.random_layout(seed)
     start = random.Random(seed + 1).choice([arena.START_A, arena.START_B]) if args.start == 'random' else \
         (arena.START_A if args.start == '1,9' else arena.START_B)

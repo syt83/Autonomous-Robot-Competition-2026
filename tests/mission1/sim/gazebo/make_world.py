@@ -1,9 +1,9 @@
 """임무 1 경기장을 Gazebo(gz sim Harmonic) world 파일로 만든다.
 
-  python3 tests/sim/gazebo/make_world.py --seed 7 -o /tmp/arena.sdf
-  python3 tests/sim/gazebo/make_world.py --layout example --light yellow -o /tmp/arena.sdf
+  python3 tests/mission1/sim/gazebo/make_world.py --seed 7 -o /tmp/arena.sdf
+  python3 tests/mission1/sim/gazebo/make_world.py --layout example --light yellow -o /tmp/arena.sdf
 
-경기장·장애물 배치·출발 자세는 2D 시뮬레이터(tests/sim/arena.py, mission1_sim.World)와 같은 규칙으로 만든다.
+경기장·장애물 배치·출발 자세는 2D 시뮬레이터(tests/mission1/sim/arena.py, mission1_sim.World)와 같은 규칙으로 만든다.
 같은 seed면 2D와 같은 배치가 나온다. 출발 자세의 오차(±3 cm, ±10도)는 이 파일의 난수로 따로 뽑는다.
 
 경기장 (규정 정리 3장)

@@ -46,7 +46,7 @@ def _drive(context):
         extra['planner'] = planner
     override = LaunchConfiguration('grid_nav_override').perform(context)
     if override:
-        extra['grid_nav_override'] = (_share('robot_navigation', 'config', f'grid_nav_{override}.yaml')
+        extra['grid_nav_override'] = (_share('mission1', 'config', f'grid_nav_{override}.yaml')
                                       if '/' not in override and not override.endswith('.yaml') else override)
     return [Node(
         package='robot_navigation',

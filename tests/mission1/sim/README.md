@@ -1,24 +1,24 @@
 # 임무 1 가상 경기장
 
-임무 1 격자 주행([설계](../../docs/architecture/mission1_drive/grid-navigation.md))을 실제 로봇에 올리기 전에 노트북에서 확인하는 2D 시뮬레이터입니다.
+임무 1 격자 주행([설계](../../../docs/architecture/mission1_drive/grid-navigation.md))을 실제 로봇에 올리기 전에 노트북에서 확인하는 2D 시뮬레이터입니다.
 주행·접근 판단은 **로봇에서 돌 코드를 그대로** 부르고, 센서와 몸체만 가상으로 만듭니다.
 
 | 로봇 코드 (그대로 사용) | 내용 |
 |---|---|
-| `tests/Lidar/robot_navigation/robot_navigation/grid_nav.py` | 격자 맞추기, 칸 판정, A*, 경로 따라가기, 복귀 (새로 작성) |
+| `tests/mission1/mission1/grid_nav.py` | 격자 맞추기, 칸 판정, A*, 경로 따라가기, 복귀 (새로 작성) |
 | `tests/Lidar/robot_navigation/robot_navigation/map_return.py` | 스캔-지도 맞추기(`GridMap.match`)를 자세 보정에 사용 (B 코드 재사용) |
 | `tests/Lidar/robot_navigation/robot_navigation/gap_follower.py` | 스캔 전처리, 정면 거리 (B 코드 재사용) |
 | `tests/camera/cube_perception/approach.py` | 큐브 접근·서행·집기 판단 (A 코드 재사용) |
-| `config/drive.yaml`, `config/grid_nav.yaml`, `camera/config/approach.yaml` | 설정 값을 그대로 읽음 |
+| `tests/Lidar/robot_navigation/config/drive.yaml`, `tests/mission1/config/grid_nav.yaml`, `tests/camera/config/approach.yaml` | 설정 값을 그대로 읽음 |
 
 ## 실행
 
 ```bash
-python3 tests/sim/mission1_sim.py                      # 무작위 배치, 창에서 실시간으로 보기
-python3 tests/sim/mission1_sim.py --layout example     # 규정 그림 1 배치
-python3 tests/sim/mission1_sim.py --seed 28 --speed 3  # 배치 고정, 3배속
-python3 tests/sim/mission1_sim.py --runs 80 --speed 20   # 창으로 80판 차례로, 끝에 요약
-python3 tests/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, 성공률
+python3 tests/mission1/sim/mission1_sim.py                      # 무작위 배치, 창에서 실시간으로 보기
+python3 tests/mission1/sim/mission1_sim.py --layout example     # 규정 그림 1 배치
+python3 tests/mission1/sim/mission1_sim.py --seed 28 --speed 3  # 배치 고정, 3배속
+python3 tests/mission1/sim/mission1_sim.py --runs 80 --speed 20   # 창으로 80판 차례로, 끝에 요약
+python3 tests/mission1/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, 성공률
 ```
 
 | 옵션 | 내용 |
@@ -43,7 +43,7 @@ python3 tests/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, �
 | 배치 조건 | 두 출발 칸과 (5,5)는 비우고, 출발 칸에서 중앙까지 길이 있어야 한다 | 규정 4장 |
 | 큐브 | 50 mm, (5,5) 중앙 | 규정 3장 |
 | 출발 | (1,9)는 남쪽, (9,1)은 북쪽을 보고, 몸체를 칸 가운데에 ±3 cm, ±10도로 놓음 | 규정 그림 1 화살표 |
-| 로봇 | 가로 190 mm(넓은 바퀴), 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm | [robot-status.md](../../docs/robot/robot-status.md) 실측 |
+| 로봇 | 가로 190 mm(넓은 바퀴), 세로 255 mm, 라이다 중심이 그리퍼 끝에서 뒤로 164 mm | [robot-status.md](../../../docs/robot/robot-status.md) 실측 |
 | 라이다 | 430점, 10 Hz, 거리 잡음 1 cm, 무효점 10%. 장착이 뒤로 돌아가 좌우가 뒤집힌 순서(실제와 같음) | drive.yaml `scan_yaw_deg`, `scan_direction` |
 | 카메라 | 시야 69도, 렌즈 앞 0.12~2.5 m, 벽·장애물에 가리면 못 봄, 거리 잡음 1.5% | camera.yaml, D435i 컬러 |
 | 오도메트리 | 이동·회전 비율 오차 + 잡음 | `test/sim.py` `DriftOdometry` |
@@ -78,14 +78,14 @@ python3 tests/sim/mission1_sim.py --runs 100 --headless  # 창 없이 100판, �
 
 ## 시험
 
-`tests/Lidar/robot_navigation/test/test_grid_nav.py`가 출발 격자 맞추기, 칸 지도, 무작위 배치 조건, 가상 경기장 임무 5판을 확인합니다.
+`tests/mission1/test/test_grid_nav.py`가 출발 격자 맞추기, 칸 지도, 무작위 배치 조건, 가상 경기장 임무 5판을 확인합니다.
 
 ```bash
-cd tests/Lidar/robot_navigation && python3 -m pytest -q test/test_grid_nav.py
+cd tests/mission1 && python3 -m pytest -q test/test_grid_nav.py
 ```
 
 ## 아직 안 한 것
 
 - ROS 노드 연결: `grid_nav.py`는 ROS에 의존하지 않는 모듈이다. `drive_node`의 `planner`로 붙일지는 B와 합의한 뒤 정한다.
-- 실제 로봇 시험: [grid-navigation.md](../../docs/architecture/mission1_drive/grid-navigation.md) 11장 순서대로, 출발 격자 맞추기부터 실물로 확인한다.
+- 실제 로봇 시험: [grid-navigation.md](../../../docs/architecture/mission1_drive/grid-navigation.md) 11장 순서대로, 출발 격자 맞추기부터 실물로 확인한다.
 - 상대 로봇, 큐브를 빼앗긴 경우.

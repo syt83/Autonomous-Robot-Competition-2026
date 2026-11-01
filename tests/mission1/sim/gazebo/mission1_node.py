@@ -37,9 +37,10 @@ from std_msgs.msg import Empty
 
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
-NAV = SIM.parent / 'Lidar' / 'robot_navigation'
-CAM = SIM.parent / 'camera'
-sys.path[:0] = [str(SIM), str(NAV), str(NAV / 'test'), str(CAM)]
+MISSION1 = SIM.parent
+NAV = MISSION1.parent / 'Lidar' / 'robot_navigation'
+CAM = MISSION1.parent / 'camera'
+sys.path[:0] = [str(SIM), str(MISSION1), str(NAV), str(NAV / 'test'), str(CAM)]
 
 import arena  # noqa: E402
 from cube_detector import detect, load_config  # noqa: E402
@@ -49,7 +50,7 @@ from cube_detector.tracker import CubeTracker  # noqa: E402
 from cube_perception.approach import CUBE_IN_GRIPPER, Approach, ApproachConfig, scan_points  # noqa: E402
 from mission1_sim import CubeMsg, load, to_robot  # noqa: E402
 from robot_navigation.gap_follower import GapConfig  # noqa: E402
-from robot_navigation.grid_nav import BLOCKED, GridNav, GridNavConfig  # noqa: E402
+from mission1.grid_nav import BLOCKED, GridNav, GridNavConfig  # noqa: E402
 import yaml  # noqa: E402
 from make_world import AXLE_X, CAM_FX, CUBE, CAM_H, CAM_W, angle_to_servo, servo_to_angle  # noqa: E402
 from sensor_msgs.msg import JointState  # noqa: E402
@@ -160,7 +161,7 @@ class Mission1Gz(Node):
         self.trace = open(trace, 'w') if trace else None
 
         self.gap = load(GapConfig, NAV / 'config' / 'drive.yaml', 'drive_node')
-        ncfg = load(GridNavConfig, NAV / 'config' / 'grid_nav.yaml', 'grid_nav')
+        ncfg = load(GridNavConfig, MISSION1 / 'config' / 'grid_nav.yaml', 'grid_nav')
         if arena.N != int(ncfg.grid_size):     # 미니맵: 크기·큐브 칸만 바꾸고, 배치가 점대칭이 아니라 대칭 채우기를 끈다
             ncfg.grid_size, ncfg.goal_cell, ncfg.symmetric = float(arena.N), float(arena.GOAL[0] - 1), 0.0
         acfg = load(ApproachConfig, CAM / 'config' / 'approach.yaml', 'approach_node')

@@ -1,8 +1,8 @@
 """Gazebo 경기장 + 임무 1 노드를 한 번에 띄운다.
 
-  ros2 launch tests/sim/gazebo/mission1.launch.py                     # 무작위 배치
-  ros2 launch tests/sim/gazebo/mission1.launch.py layout:=example     # 규정 그림 1 배치
-  ros2 launch tests/sim/gazebo/mission1.launch.py seed:=7 light:=yellow start:=9,1
+  ros2 launch tests/mission1/sim/gazebo/mission1.launch.py                     # 무작위 배치
+  ros2 launch tests/mission1/sim/gazebo/mission1.launch.py layout:=example     # 규정 그림 1 배치
+  ros2 launch tests/mission1/sim/gazebo/mission1.launch.py seed:=7 light:=yellow start:=9,1
 
 인자: layout(random|example|mini), seed(-1이면 무작위), start(random|1,9|9,1), light(normal|bright|yellow|bright_yellow|dim),
       show_camera(true|false), gui(true|false)

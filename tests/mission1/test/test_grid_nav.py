@@ -1,17 +1,18 @@
-"""grid_nav.py 시험. 출발 격자 맞추기, 칸 지도 경로, 가상 경기장(tests/sim) 전체 임무."""
+"""grid_nav.py 시험. 출발 격자 맞추기, 칸 지도 경로, 가상 경기장(tests/mission1/sim) 전체 임무."""
 import math
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
-import sim
-from robot_navigation.gap_follower import GapConfig
-from robot_navigation.grid_nav import BLOCKED, CellMap, GridNav, GridNavConfig, fit_start
 
-SIM_DIR = Path(__file__).resolve().parents[3] / 'sim'
-sys.path.insert(0, str(SIM_DIR))
+MISSION1 = Path(__file__).resolve().parents[1]
+NAV = MISSION1.parent / 'Lidar' / 'robot_navigation'
+sys.path[:0] = [str(MISSION1 / 'sim'), str(MISSION1), str(NAV), str(NAV / 'test')]
 import arena  # noqa: E402
+import sim  # noqa: E402
+from mission1.grid_nav import BLOCKED, CellMap, GridNav, GridNavConfig, fit_start  # noqa: E402
+from robot_navigation.gap_follower import GapConfig  # noqa: E402
 import mission1_sim  # noqa: E402
 
 
@@ -247,7 +248,7 @@ def test_fit_puts_all_fit_scans_into_map(monkeypatch):
     """격자를 맞춘 스캔을 모두 지도에 넣는다. 1장만 넣으면 바로 옆 벽을 모른 채 경로를 짠다."""
     gap = GapConfig(scan_yaw_deg=180.0, scan_direction=-1.0)
     nav = GridNav(gap, GridNavConfig(fit_scans=5.0))
-    monkeypatch.setattr('robot_navigation.grid_nav.fit_start', lambda pts, cfg: (0.2, 0.2, 0.0))
+    monkeypatch.setattr('mission1.grid_nav.fit_start', lambda pts, cfg: (0.2, 0.2, 0.0))
     calls = []
     monkeypatch.setattr(nav.cells, 'update', lambda pose, a, d: calls.append(pose))
     nav.start()

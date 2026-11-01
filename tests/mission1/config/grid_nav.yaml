@@ -1,6 +1,6 @@
 # 임무 1 격자 주행(grid_nav.py) 파라미터. 설계: docs/architecture/mission1_drive/grid-navigation.md
 # 규정 상수와 주행 값만 둔다. 출발 좌표·방향은 바깥 벽으로 자동 판단하므로 설정하지 않는다.
-# 경기장 공개 뒤에는 수정할 수 없으므로 공개 전에 확정한다. 지금 값은 시뮬레이션(tests/sim)에서만 확인했다.
+# 경기장 공개 뒤에는 수정할 수 없으므로 공개 전에 확정한다. 지금 값은 시뮬레이션(tests/mission1/sim)에서만 확인했다.
 # 단위: 거리 m, 각도 deg, 속도 m/s, 시간 s
 grid_nav:
   ros__parameters:
