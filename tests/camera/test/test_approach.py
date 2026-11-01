@@ -185,6 +185,47 @@ def test_first_try_creeps_off_axis_but_retry_aligns_first():
     assert ap.phase == 'CREEP'
 
 
+def _near_off_axis(y, cfg, t=0.0, ap=None):
+    """큐브가 서행 거리 안, 옆으로 y만큼 어긋난 상태에서 한 번 갱신한다."""
+    ap = ap or Approach(cfg)
+    if ap.phase == 'IDLE':
+        ap.start()
+    cube = SimpleNamespace(state=CUBE_TRACKING, x=0.20, y=y, confidence=1.0)
+    return ap, ap.step(cube, (0.0, 0.0, 0.0), [], t)
+
+
+def test_creep_waits_until_lateral_error_is_small():
+    """옆 오차가 집게 여유를 넘으면 서행하지 않고 제자리에서 맞춘다."""
+    cfg = ApproachConfig(creep_y_tol_m=0.012)
+    ap, cmd = _near_off_axis(0.03, cfg)
+    assert ap.phase != 'CREEP' and cmd.linear == 0.0 and cmd.angular > 0.0
+    ap, cmd = _near_off_axis(-0.03, cfg)
+    assert ap.phase != 'CREEP' and cmd.linear == 0.0 and cmd.angular < 0.0
+    ap, cmd = _near_off_axis(0.005, cfg)
+    assert ap.phase == 'CREEP' and cmd.linear > 0.0
+
+
+def test_lateral_align_turns_at_least_min_rate():
+    cfg = ApproachConfig(creep_y_tol_m=0.012, creep_align_min_w=0.15)
+    _, cmd = _near_off_axis(0.013, cfg)
+    assert cmd.angular == 0.15
+
+
+def test_lateral_align_gives_up_after_timeout():
+    """실물에서 미세 회전이 안 먹어도 멈춰 있지 않고 그대로 서행한다."""
+    cfg = ApproachConfig(creep_y_tol_m=0.012, creep_align_timeout_s=1.5)
+    ap, _ = _near_off_axis(0.03, cfg, t=0.0)
+    ap, _ = _near_off_axis(0.03, cfg, t=1.4, ap=ap)
+    assert ap.phase != 'CREEP'
+    ap, cmd = _near_off_axis(0.03, cfg, t=1.5, ap=ap)
+    assert ap.phase == 'CREEP' and cmd.linear > 0.0
+
+
+def test_lateral_check_is_off_by_default():
+    ap, _ = _near_off_axis(0.03, ApproachConfig())
+    assert ap.phase == 'CREEP'
+
+
 def test_empty_grip_waits_miss_retry_s_before_engaging_again():
     # 주행 노드가 물러나는 동안 큐브가 보여도 들어가지 않는다. 막혔을 때의 retry_s와는 따로다
     cfg = ApproachConfig(retry_s=3.0, miss_retry_s=5.0)

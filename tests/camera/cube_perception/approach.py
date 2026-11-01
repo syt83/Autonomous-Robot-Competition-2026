@@ -45,6 +45,11 @@ class ApproachConfig:
     # 잡는 자리(creep_distance_m 실측값)와, 아직 움직이는 중에 그리퍼가 닫혀 앞이 들리는 문제(10/27 rec14·15)가 그대로다.
     creep_fast_speed: float = 0.0  # 0이면 처음부터 creep_speed
     creep_final_m: float = 0.08
+    # 서행은 곧게 가므로 들어갈 때의 옆 오차가 그리퍼까지 그대로 간다. 집게 안쪽 7 cm에 큐브 5 cm면 여유는 ±1 cm다.
+    # 이보다 어긋났으면 먼저 제자리에서 맞춘다. 0이면 검사하지 않는다 (2026-11-01 Gazebo: 회전 관성으로 2~5 cm 어긋난 채 서행해 큐브를 밀었다)
+    creep_y_tol_m: float = 0.0
+    creep_align_min_w: float = 0.15   # 그때 회전 속도 하한 (rad/s). 작은 오차에서도 돌게 한다
+    creep_align_timeout_s: float = 1.5  # 이 시간 안에 못 맞추면 그대로 서행한다. 멈춰 있지 않게 한다
     # 카메라 지연(촬영 → /perception/cube 수신). 그동안 로봇이 간 만큼 큐브 위치가 앞으로 밀려 저장된다.
     # 빠를수록 커서(0.22 m/s × 0.08 s = 1.8 cm) 저장할 때 촬영 순간 자세로 되돌려 계산한다.
     cam_latency_s: float = 0.0
@@ -85,6 +90,7 @@ class Approach:
         self.retry_until = 0.0
         self.creep_from = None
         self.creep_len = 0.0        # 이번 서행에서 갈 거리
+        self.fine_align_t = None    # 서행 전에 옆 오차를 맞추기 시작한 시각
         self.last_linear = 0.0      # 직전에 낸 전진 속도 (카메라 지연 보정)
         self.phase_t = 0.0
         self.reason = ''
@@ -122,6 +128,7 @@ class Approach:
 
     def _set(self, phase, t, reason=''):
         self.phase, self.phase_t, self.reason = phase, t, reason
+        self.fine_align_t = None
 
     def _remember(self, cube, pose, t):
         """확정된 큐브(로봇 기준 x, y)를 오도메트리 좌표로 저장한다."""
@@ -203,6 +210,12 @@ class Approach:
 
         creep_tol = c.align_tol_deg if self.must_align else c.realign_deg
         if dist <= c.creep_start_m and abs(bearing) <= math.radians(creep_tol):
+            if c.creep_y_tol_m > 0.0 and abs(y) > c.creep_y_tol_m:
+                if self.fine_align_t is None:
+                    self.fine_align_t = t
+                if t - self.fine_align_t < c.creep_align_timeout_s:
+                    w = _clamp(c.turn_kp * bearing, -c.max_angular, c.max_angular)
+                    return Command(0.0, math.copysign(max(abs(w), c.creep_align_min_w), bearing))
             self._set('CREEP', t, '사각지대 진입')
             self.creep_from = (pose[0], pose[1])
             # 서행 시작 거리는 빠를수록 creep_start_m보다 더 가까워진다(한 주기에 1 cm 넘게 감). 그만큼 덜 간다.
