@@ -220,3 +220,64 @@ def test_search_spins_once_then_waits():
         t += DT
     assert mission.phase == 'WAIT'
     assert 2 * math.pi - 0.2 < turned < 2 * math.pi + 0.3
+
+
+def _start_look(pose, world):
+    mission = Mission(GapConfig(scan_yaw_deg=0.0, scan_direction=1.0), MissionConfig(), MapConfig())
+    mission.start(pose, 0.0)
+    scan = sim.FastScan(world)
+    mission.step(scan(pose), sim.ANGLE_MIN, sim.INC, sim.RANGE_MIN, pose, 0.0, DT)
+    mission.resume_search(pose, 0.0)
+    return mission, scan
+
+
+def _run_look(mission, scan, pose, max_t=12.0):
+    t, cmds = 0.0, []
+    while mission.phase == 'LOOK' and t < max_t:
+        cmd = mission.step(scan(pose), sim.ANGLE_MIN, sim.INC, sim.RANGE_MIN, pose, t, DT)
+        cmds.append((t, cmd.linear, cmd.angular))
+        pose = sim.move(pose, cmd.linear, cmd.angular, DT)
+        t += DT
+    return pose, cmds
+
+
+def test_empty_grip_waits_for_gripper_then_backs_up_and_resumes_search():
+    # 빈손: 그리퍼가 열리는 동안 멈춤 → 곧게 0.35 m 후진 → 멈춰서 봄 → 탐색을 이어 감
+    start = (1.5, 1.0, 0.0)
+    mission, scan = _start_look(start, sim.box(0, 0, 3.0, 2.0))
+    pose, cmds = _run_look(mission, scan, start)
+    m = mission.mcfg
+    assert mission.phase == 'GOTO'
+    assert all(v == 0.0 for t, v, _ in cmds if t < m.retry_open_wait)      # 닫힌 채 물러나면 큐브를 끌고 간다
+    assert all(w == 0.0 for _, _, w in cmds)
+    assert 0.34 < start[0] - pose[0] < 0.37 and abs(pose[1] - start[1]) < 1e-6
+    assert all(v == 0.0 for _, v, _ in cmds[-int(m.retry_look / DT) + 1:])  # 물러난 뒤에는 멈춰서 본다
+
+
+def test_empty_grip_stops_backing_up_when_the_rear_is_blocked():
+    # 뒤 벽까지 0.25 m: 라이다 기준 rear_clear(0.15) 앞에서 멈추고, 그 자리에서 보고 탐색으로 돌아간다
+    start = (0.25, 1.0, 0.0)
+    mission, scan = _start_look(start, sim.box(0, 0, 3.0, 2.0))
+    pose, _ = _run_look(mission, scan, start)
+    assert mission.phase == 'GOTO'
+    assert pose[0] > mission.mapcfg.rear_clear - 0.01
+
+
+def test_empty_grip_gives_up_backing_up_when_the_wheels_slip():
+    # 명령을 내도 자리가 안 변해도(헛돎) 물러나기를 끝낸다
+    start = (1.5, 1.0, 0.0)
+    mission, scan = _start_look(start, sim.box(0, 0, 3.0, 2.0))
+    t = 0.0
+    while mission.phase == 'LOOK' and t < 15.0:
+        mission.step(scan(start), sim.ANGLE_MIN, sim.INC, sim.RANGE_MIN, start, t, DT)
+        t += DT
+    assert mission.phase == 'GOTO'
+
+
+def test_return_home_is_accepted_while_looking_and_resume_is_ignored_while_returning():
+    start = (1.5, 1.0, 0.0)
+    mission, _ = _start_look(start, sim.box(0, 0, 3.0, 2.0))
+    assert mission.phase == 'LOOK'
+    mission.start_return(start)
+    mission.resume_search(start, 1.0)
+    assert mission.phase == 'MAP_RETURN'

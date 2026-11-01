@@ -52,6 +52,9 @@ class ApproachConfig:
     corridor_half_m: float = 0.11  # 길 막힘 검사 폭의 절반 (로봇 폭 180 mm의 절반 + 여유)
     obstacle_margin_m: float = 0.10  # 큐브보다 이만큼 앞에 LiDAR 점이 있으면 막힌 것
     retry_s: float = 3.0           # 막혀서 그만둔 뒤 이 시간 동안 다시 시도하지 않는다
+    miss_retry_s: float = 0.0      # 빈손으로 닫힌 뒤 이 시간 동안 다시 시도하지 않는다 (주행 노드가 물러나는 시간). 0이면 retry_s
+    max_retries: float = 0.0       # 빈손 뒤 다시 잡으러 가는 횟수. 넘으면 give_up_s 동안 큐브를 무시한다. 0이면 제한 없음
+    give_up_s: float = 30.0        # 그동안 주행 노드가 탐색을 이어 간다. 지나면 큐브가 보일 때 다시 처음부터 시도한다
     captured_hold_s: float = 0.5   # 잡은 뒤 최소 이 시간은 정지한다
     captured_timeout_s: float = 6.0  # finish()가 오지 않아도 이 시간이 지나면 제어를 돌려준다
 
@@ -76,6 +79,7 @@ class Approach:
         self.on_captured = on_captured or (lambda: None)
         self.phase = 'IDLE'
         self.must_align = False     # 빈손 뒤 다시 들어갈 때 True. 큐브가 가까워도 먼저 정렬한다
+        self.misses = 0             # 이번 큐브에서 빈손으로 닫힌 횟수
         self.cube_odom = None       # 마지막으로 확정한 큐브 위치 (오도메트리 x, y)
         self.cube_seen_t = None
         self.retry_until = 0.0
@@ -88,18 +92,26 @@ class Approach:
 
     def start(self):
         self.must_align = False
+        self.misses = 0
         self.phase = 'SEARCH'
         self.cube_odom = None
         self.finished = False
 
     def missed(self, t):
-        """그리퍼가 빈손으로 닫혔다. 큐브를 다시 찾는다(retry_s 뒤부터)."""
+        """그리퍼가 빈손으로 닫혔다. 큐브를 다시 찾는다(miss_retry_s 뒤부터). max_retries번 다시 잡으러 가도 못 잡으면
+        give_up_s 동안 큐브를 무시한다. 안 그러면 보이는 큐브에 바로 다시 붙어 탐색으로 돌아가지 못한다."""
         self.cube_odom = None
         self.finished = False
-        self.retry_until = t + self.cfg.retry_s
+        self.misses += 1
+        giving_up = self.cfg.max_retries > 0 and self.misses > self.cfg.max_retries
+        self.retry_until = t + (self.cfg.give_up_s if giving_up else self.cfg.miss_retry_s or self.cfg.retry_s)
         # 다시 들어갈 때는 큐브가 가까워도 먼저 정렬한다. 안 그러면 같은 선으로 들어가 큐브를 또 민다 (시뮬레이션 seed 11179)
         self.must_align = True
-        self._set('SEARCH', t, '빈손, 다시 찾기')
+        if giving_up:
+            self._set('SEARCH', t, f'빈손 {self.misses}번, {self.cfg.give_up_s:.0f}초 동안 큐브 무시')
+            self.misses = 0
+        else:
+            self._set('SEARCH', t, f'빈손 {self.misses}번째, 다시 찾기')
 
     def finish(self):
         """확보 뒤 처리(그리퍼 닫기, 복귀 요청)가 끝났다고 알린다. 그 뒤 제어를 돌려준다."""

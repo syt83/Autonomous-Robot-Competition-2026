@@ -183,3 +183,68 @@ def test_first_try_creeps_off_axis_but_retry_aligns_first():
     front = SimpleNamespace(state=CUBE_TRACKING, x=0.2, y=0.0, confidence=1.0)
     ap.step(front, (0, 0, 0), [], 1.1)
     assert ap.phase == 'CREEP'
+
+
+def test_empty_grip_waits_miss_retry_s_before_engaging_again():
+    # 주행 노드가 물러나는 동안 큐브가 보여도 들어가지 않는다. 막혔을 때의 retry_s와는 따로다
+    cfg = ApproachConfig(retry_s=3.0, miss_retry_s=5.0)
+    cube = SimpleNamespace(state=CUBE_TRACKING, x=0.4, y=0.0, confidence=1.0)
+    ap = Approach(cfg)
+    ap.start()
+    ap.missed(0.0)
+    assert ap.step(cube, (0, 0, 0), [], 4.9) is None and ap.phase == 'SEARCH'
+    ap.step(cube, (0, 0, 0), [], 5.1)
+    assert ap.phase != 'SEARCH'
+
+
+def test_miss_retry_defaults_to_retry_s():
+    ap = Approach(ApproachConfig(retry_s=3.0))
+    ap.start()
+    ap.missed(0.0)
+    assert ap.retry_until == 3.0
+
+
+def _engage_then_miss(ap, cube, t):
+    """큐브에 들어가면(SEARCH를 벗어나면) 바로 빈손 처리한다. 들어갔으면 True."""
+    ap.step(cube, (0, 0, 0), [], t)
+    if ap.phase == 'SEARCH':
+        return False
+    ap.missed(t)
+    return True
+
+
+def test_gives_up_after_max_retries_then_tries_again_later():
+    # 첫 시도 + 다시 3번 = 4번 닫은 뒤에는 큐브가 계속 보여도 30초 동안 들어가지 않는다. 그 뒤에는 다시 4번 시도한다
+    cfg = ApproachConfig(retry_s=3.0, miss_retry_s=5.0, max_retries=3.0, give_up_s=30.0)
+    cube = SimpleNamespace(state=CUBE_TRACKING, x=0.4, y=0.0, confidence=1.0)
+    ap = Approach(cfg)
+    ap.start()
+    t, tries = 0.0, []
+    while t < 100.0:
+        if _engage_then_miss(ap, cube, t):
+            tries.append(round(t))
+        t += 0.1
+    assert tries[:4] == [0, 5, 10, 15]
+    assert tries[4] == 45                                 # 15 + give_up_s
+    assert tries[5:8] == [50, 55, 60]
+
+
+def test_give_up_reason_is_logged_and_start_resets_the_count():
+    cfg = ApproachConfig(miss_retry_s=1.0, max_retries=1.0, give_up_s=30.0)
+    ap = Approach(cfg)
+    ap.start()
+    ap.missed(0.0)
+    assert '1번째' in ap.reason and ap.retry_until == 1.0
+    ap.missed(1.0)
+    assert '큐브 무시' in ap.reason and ap.retry_until == 31.0
+    ap.misses = 1
+    ap.start()
+    assert ap.misses == 0
+
+
+def test_no_retry_limit_by_default():
+    ap = Approach(ApproachConfig(retry_s=3.0))
+    ap.start()
+    for i in range(10):
+        ap.missed(float(i))
+    assert ap.retry_until == 12.0
