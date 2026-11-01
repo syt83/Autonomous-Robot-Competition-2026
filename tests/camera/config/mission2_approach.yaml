@@ -1,0 +1,12 @@
+# 임무 2는 임무 1과 같은 Approach 알고리즘을 쓰되, 경합·경계 접근을 고려해 저속으로 제한한다.
+mission2_node:
+  approach_overrides:
+    fast_speed: 0.12
+    slow_speed: 0.10
+    creep_fast_speed: 0.08
+    creep_speed: 0.05
+    creep_distance_m: 0.28
+    creep_final_m: 0.10
+    captured_timeout_s: 6.0
+    memory_s: 0.8       # 상대가 큐브를 옮기거나 가리면 오래된 위치를 쫓지 않는다
+    retry_s: 1.0        # 가까운 로봇/그리퍼 충돌 뒤 오래 멈추지 않고 재평가한다

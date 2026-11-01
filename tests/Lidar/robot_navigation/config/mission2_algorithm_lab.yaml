@@ -1,0 +1,34 @@
+# Offline experiments only. Never load learned policies into a match runtime here.
+simulation:
+  teams: 4
+  bounds: [0.4, 3.2, 0.4, 3.2]
+  radius_m: 0.20
+  margin_m: 0.08
+  dt_s: 0.5
+  speed_mps: 0.08
+  capture_distance_m: 0.24
+  max_steps: 120
+  holding_reward: 0.1
+  capture_reward: 1.0
+  win_reward: 5.0
+  loss_reward: -1.0
+  elimination_reward: -5.0
+search:
+  iterations: 48
+  depth: 8
+  exploration: 1.4
+  discount: 0.98
+  seed: 42
+training:
+  episodes: 8
+  epochs: 4
+  learning_rate: 0.02
+  value_learning_rate: 0.02
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip: 0.2
+  entropy: 0.01
+  gradient_norm: 1.0
+  snapshot_interval: 2
+  pool_size: 4
+  seed: 7

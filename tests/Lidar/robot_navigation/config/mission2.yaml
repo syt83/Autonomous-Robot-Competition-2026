@@ -1,0 +1,54 @@
+# Mission2Config defaults; tune and freeze only after arena-model validation.
+mission2_node:
+  ros__parameters:
+    start_enabled: false
+    use_stamped: true
+    frame_id: base_link
+    rate_hz: 20.0
+    cube_timeout: 0.5
+    odom_max_age_s: 0.5
+    gripper_timeout_s: 5.0
+    cube_topic: /perception/cube
+    boundary_topic: /perception/boundary
+    scan_topic: /scan
+    odom_topic: /odom
+    gripper_open_service: /gripper_node/open
+    gripper_close_service: /gripper_node/close
+    scan_yaw_deg: 180.0
+    scan_direction: -1.0
+    self_filter_range_m: 0.12
+    match_duration_s: 300.0
+    scan_max_age_s: 0.5
+    boundary_max_age_s: 0.25
+    cube_max_age_s: 0.5
+    cube_min_confidence: 0.6
+    opponent_max_age_s: 0.5
+    opponent_min_confidence: 0.75
+    expected_opponents: 3
+    opponent_standoff_m: 0.45
+    opponent_challenge_speed_mps: 0.05
+    rotation_clearance_m: 0.35
+    edge_danger_m: 0.35
+    edge_recover_m: 0.55
+    obstacle_stop_m: 0.28
+    clearance_margin_m: 0.08
+    speed_clearance_m: 0.6
+    engage_distance_m: 1.2
+    capture_distance_m: 0.0  # 실제 CREEP/CAPTURE 위치는 재사용하는 Approach 상태 머신이 판정
+    capture_wait_s: 1.2
+    capture_retry_limit: 2
+    capture_backoff_s: 0.5
+    capture_failure_pause_s: 2.0
+    max_speed_mps: 0.12
+    approach_speed_mps: 0.08
+    escape_speed_mps: 0.08
+    search_turn_rps: 0.35
+    defend_turn_rps: 0.25
+    heading_kp: 1.5
+    max_turn_rps: 0.8
+    pivot_angle_rad: 0.6108652382  # 35 deg
+    stuck_timeout_s: 2.0
+    stuck_distance_m: 0.025
+    stuck_yaw_rad: 0.2
+    recovery_duration_s: 0.8
+    recovery_speed_mps: 0.06

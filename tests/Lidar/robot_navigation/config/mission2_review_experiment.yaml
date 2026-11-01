@@ -1,0 +1,18 @@
+# ROS-free experiment only. Freeze before submission; bounds must be localized onboard.
+# Use duration_s: 180.0 for a separately prepared rematch configuration.
+duration_s: 300.0
+teams: 4
+evidence_max_age_s: 0.25
+pose_max_age_s: 0.20
+bounds_max_age_s: 0.20
+robot_radius_m: 0.20
+boundary_margin_m: 0.08
+localization_error_m: 0.05
+max_speed_mps: 0.08
+max_turn_rps: 0.5
+validation_horizon_s: 0.8
+validation_dt_s: 0.02
+opponent_radius_m: 0.20
+opponent_margin_m: 0.12
+opponent_acceleration_mps2: 1.0
+carrier_confidence: 0.75

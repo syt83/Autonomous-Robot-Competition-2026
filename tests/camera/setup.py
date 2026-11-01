@@ -26,6 +26,8 @@ setup(
         'console_scripts': [
             'cube_node = cube_perception.cube_node:main',
             'approach_node = cube_perception.approach_node:main',
+            'mission2_node = cube_perception.mission2_node:main',
+            'mission2_bt_experiment_node = cube_perception.mission2_bt_experiment_node:main',
             'gripper_node = cube_perception.gripper_node:main',
         ],
     },

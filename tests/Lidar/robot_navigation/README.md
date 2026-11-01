@@ -1,5 +1,7 @@
 # robot_navigation
 
+> **임무 2를 실행하려면 [임무 2 실행 안내](README_MISSION2.md)를 먼저 읽으세요.** 기본 시나리오 10개, BT 실험 8개, MCTS·self-play 실행 방법을 정리했습니다.
+
 LiDAR만으로 벽과 장애물을 피해 주행하는 반응형 주행 노드입니다. 맵·SLAM·Nav2 없이 동작합니다. ([README](../../../README.md) B 담당: "SLAM은 쓰지 않는 구조")
 
 기본 동작(`planner: path`)은 **출발 위치 기준 경기장 중앙(큐브 자리)까지 지도 경로(최단 거리 + 최소 곡률)로 가서 멈춰 둘러보고, 큐브를 잡았다는 신호(`~/return_home`)가 오면 지도 최단 경로로 출발 위치에 돌아와 멈추는 임무**입니다. 큐브 접근·그리퍼는 `tests/camera`의 `approach_node`가 맡고, 그리퍼가 닫혀 잡은 것을 확인하면 이 서비스를 부릅니다. 큐브 없이 시험할 때만 `explore_time`으로 시간 복귀를 켤 수 있습니다. 시뮬레이션에서만 확인했고 실기 시험 전입니다 (2026-10-28). 예전 오른쪽 벽 따라가기(`planner: wall`)는 실기에서 오른쪽 90도 커브를 지나가지 못해 지웠고, 로컬 브랜치 `backup/wall-follow-20261028`에 백업했습니다.
@@ -61,6 +63,8 @@ ros2 service call /drive_node/enable std_srvs/srv/SetBool "{data: false}"
 | `config/drive.yaml` | 현장 조정값 전부 (값마다 근거를 주석으로 적음) |
 | `launch/robot.launch.py` | 모터 + 라이다 + 주행 노드를 한 번에 실행 |
 | `launch/drive.launch.py` | 주행 노드만 실행 |
+| `robot_navigation/mission2.py` | Mission 2 ROS 비의존 전략 코어와 3대 상대 추적 입력 계약 |
+| `test/mission2_scenarios.py` | 여러 Mission 2 synthetic 주행 시나리오를 단독 실행하고 전이 trace 출력 |
 | `scripts/start.sh`, `scripts/stop.sh` | 출발·정지 신호 (`~/enable` 서비스 호출) |
 | `scripts/deploy_to_pi.sh` | 패키지를 Pi `~/nav_ws`로 복사하고 빌드 |
 | `scripts/pi_bringup.sh` | Pi에서 `robot.launch.py` 실행 |
@@ -276,6 +280,18 @@ python3 -m pytest test        # ROS 없이 노트북에서 실행 가능
   - 400 mm 고리 통로와 16칸 지그재그 미로에서 탐색 후 복귀 (라이다 무효값 30%, 거리 오차 1 cm 포함). 벽과 최소 거리 0.16 m 이상.
   - 모터·라이다 없이 가짜 스캔·오도메트리로 ROS 서비스 흐름 확인: 출발 전 `~/return_home` 거부, 출발 후 6초간 EXPLORE 유지, `~/return_home` 호출 시 TURN 시작
 - 출발 전 명령 없음, 스캔 끊김 0.5초 후 정지, Ctrl+C 정상 종료
+
+### Mission 2 시나리오 주행 시험 (합성 입력)
+
+아래 러너는 실제 바퀴나 Gazebo를 움직이지 않고, LiDAR clearances·큐브 관측·그리퍼 결과·상대 추적 결과를 시간 순서로 Mission 2 코어에 넣어 명령 상태와 속도를 검증합니다.
+
+```bash
+cd tests/Lidar/robot_navigation
+python3 test/mission2_scenarios.py
+python3 -m pytest -q test/test_mission2_scenarios.py
+```
+
+포함 시나리오: 자유 큐브 접근·확보, 상대 선점 후 드롭, 우리 파지 후 유실, 우리/상대 동시 확보 주장, 중복 상대 ID, 네 로봇 근접 정체, 경계 위험 우선 회피, LiDAR/경계 센서 끊김. 이 시험은 전략 결정·상태 전이만 검증하며 상대 추적기나 실기 주행 안전을 증명하지 않습니다.
 
 **실기 (2026-10-26, TurtleBot3 burger + YDLIDAR X4 Pro, 400 mm 폭 통로)**
 

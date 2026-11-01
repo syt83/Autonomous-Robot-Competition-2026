@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 import rclpy
 from ament_index_python.packages import get_package_share_directory
+from geometry_msgs.msg import PointStamped
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.parameter_client import AsyncParameterClient
@@ -30,6 +31,7 @@ from cube_detector import detect, load_config
 from cube_detector.gate import check_all, load_gate
 from cube_detector.geometry import load_camera
 from cube_detector.tracker import CubeTracker
+from cube_detector.yellow_boundary import detect_boundary, load_boundary_config
 
 
 class CubeNode(Node):
@@ -43,16 +45,19 @@ class CubeNode(Node):
         self.declare_parameter('set_camera_params', True)
         self.declare_parameter('auto_exposure', True)
         self.declare_parameter('auto_white_balance', True)
+        self.declare_parameter('boundary_config', str(Path(share) / 'config' / 'boundary.yaml'))
 
         cfg_dir = Path(self.get_parameter('config_dir').value)
         self.hsv = load_config(cfg_dir / 'hsv.yaml')
         self.cam = load_camera(cfg_dir / 'camera.yaml')
         self.gate = load_gate(cfg_dir / 'gate.yaml')
+        self.boundary_cfg = load_boundary_config(self.get_parameter('boundary_config').value)
         self.tracker = CubeTracker(self.gate)
         self.frame_id = self.get_parameter('frame_id').value
         self.get_logger().info(f'설정 폴더: {cfg_dir}')
 
         self.pub = self.create_publisher(Cube, '/perception/cube', 10)
+        self.boundary_pub = self.create_publisher(PointStamped, '/perception/boundary', 10)
         # 최신 프레임만 처리한다. 밀린 프레임을 처리하면 과거 위치로 판단하게 된다.
         self.create_subscription(Image, self.get_parameter('image_topic').value, self.on_image,
                                  qos_profile_sensor_data)
@@ -89,6 +94,15 @@ class CubeNode(Node):
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         checked = check_all(detect(bgr, self.hsv), self.cam, self.gate, (msg.width, msg.height))
         state = self.tracker.update(stamp, checked)
+
+        boundary = detect_boundary(bgr, self.cam, self.boundary_cfg)
+        if boundary is not None:
+            boundary_msg = PointStamped()
+            boundary_msg.header.stamp = msg.header.stamp
+            boundary_msg.header.frame_id = self.frame_id
+            boundary_msg.point.x, boundary_msg.point.y = boundary
+            boundary_msg.point.z = 0.0
+            self.boundary_pub.publish(boundary_msg)
 
         out = Cube()
         out.header.stamp = msg.header.stamp
