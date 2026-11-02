@@ -56,6 +56,25 @@ class CameraModel:
                          forward * math.sin(yaw) + left * math.cos(yaw))
         return forward + self.lens_x_mm, left + self.lens_y_mm
 
+    def ground_points_mm(self, us, vs):
+        """여러 픽셀을 한 번에 바닥 좌표로 바꾼다. (전방, 좌측) 배열을 mm로 돌려준다.
+
+        ground_point_mm과 같은 계산이다. 수평선 위의 점은 nan이다.
+        """
+        k = np.array([[self.fx, 0, self.cx], [0, self.fy, self.cy], [0, 0, 1]], float)
+        pts = np.stack([us, vs], axis=-1).astype(np.float32).reshape(-1, 1, 2)
+        out = cv2.undistortPoints(pts, k, np.array(self.dist, float), P=k).reshape(-1, 2)
+        xn = (out[:, 0] - self.cx) / self.fx
+        yn = (out[:, 1] - self.cy) / self.fy
+        t = math.radians(self.tilt_deg)
+        down = math.sin(t) + yn * math.cos(t)
+        s = np.where(down > 0, self.height_mm / np.where(down > 0, down, 1.0), np.nan)
+        forward = s * (math.cos(t) - yn * math.sin(t))
+        left = -s * xn
+        yaw = math.radians(self.yaw_deg)
+        return (forward * math.cos(yaw) - left * math.sin(yaw) + self.lens_x_mm,
+                forward * math.sin(yaw) + left * math.cos(yaw) + self.lens_y_mm)
+
 
 def load_camera(path=None) -> CameraModel:
     with open(path or DEFAULT_CAMERA, encoding="utf-8") as f:
