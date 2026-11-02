@@ -49,6 +49,7 @@ def generate_launch_description():
         emulate_tty=True,
         condition=IfCondition(LaunchConfiguration('use_gripper')),
         parameters=[_share('cube_perception', 'config', 'gripper.yaml'),
+                    _share('cube_perception', 'config', 'gripper_mission2.yaml'),
                     {'hardware': LaunchConfiguration('gripper_hardware')}],
     )
     mux = Node(
