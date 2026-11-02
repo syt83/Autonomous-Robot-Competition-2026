@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mission1</name>
+  <version>0.0.1</version>
+  <description>임무 1 격자 주행과 시뮬레이션</description>
+  <maintainer email="syt83@users.noreply.github.com">syt83</maintainer>
+  <license>TODO</license>
+
+  <!-- grid_nav.py는 robot_navigation의 스캔 처리·지도 맞추기를 쓰고, robot_navigation의 drive_node는 grid_nav.py를 쓴다.
+       서로 의존한다고 적으면 colcon이 순환 오류를 내므로 drive_node 쪽(robot_navigation → mission1)만 적는다. -->
+  <exec_depend>python3-numpy</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
