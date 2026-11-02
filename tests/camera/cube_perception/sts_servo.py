@@ -107,6 +107,10 @@ class StsServo:
         self.bus.write(self.id, GOAL_SPEED, int(speed), 2)
         self.bus.write(self.id, GOAL_POSITION, int(position), 2)
 
+    def set_goal(self, position):
+        """속도·가속은 그대로 두고 목표 위치만 바꾼다."""
+        self.bus.write(self.id, GOAL_POSITION, int(position), 2)
+
     def position(self):
         return self.bus.read(self.id, PRESENT_POSITION, 2)
 
