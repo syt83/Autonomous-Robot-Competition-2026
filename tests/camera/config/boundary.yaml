@@ -1,9 +1,21 @@
 # 임무 2 노란 탈락 경계선 검출. 경기장 공개 전에 조명·바닥 샘플로 검증하고 동결한다.
-hue_min: 18
-hue_max: 40
+# 노란 절연 테이프는 H 22~25, 팀 문서의 규정 노랑 RGB(255,255,0)은 H 30이다. 실제 선의 색을 모르므로 넓게 둔다.
+# 큐브 사진 449장에서 H를 15~45로 넓혀도 큐브 위 오검출은 4장 그대로였다.
+hue_min: 15
+hue_max: 45
+# S, V를 60으로 낮추면 큐브 위 오검출이 25~50장으로 늘었다. 어두운 조명 사진을 본 뒤 다시 판단한다.
 saturation_min: 90
 value_min: 90
 min_area_px: 8
 morph_kernel: 3
 min_range_mm: 100.0
 max_range_mm: 2500.0
+# 바퀴 축에서 컬러 렌즈까지 앞쪽 거리(mm). 문서 실측값과 위쪽 사진으로 추정했다(±10 mm). 큐브 접근 설정이 camera.yaml의 lens_x_mm: 0을
+# 기준으로 맞춰져 있어 경계선 계산에만 적용한다. 근거: docs/robot/robot-status.md
+lens_forward_mm: 95.0
+# 옆으로 나란한 선은 가장 가까운 부분이 화면 밖에 있어, 보이는 부분을 직선으로 이어 거리를 구한다.
+# 보이는 길이가 짧거나 휘어 있으면 선이 아니라 물체로 보고 잇지 않는다.
+line_fit_min_span_mm: 120.0
+line_fit_max_rms_mm: 15.0
+line_fit_max_range_mm: 1200.0
+line_fit_max_extrapolation: 3.5
