@@ -63,8 +63,8 @@ ros2 service call /drive_node/enable std_srvs/srv/SetBool "{data: false}"
 | `config/drive.yaml` | 현장 조정값 전부 (값마다 근거를 주석으로 적음) |
 | `launch/robot.launch.py` | 모터 + 라이다 + 주행 노드를 한 번에 실행 |
 | `launch/drive.launch.py` | 주행 노드만 실행 |
-| `robot_navigation/mission2.py` | Mission 2 ROS 비의존 전략 코어와 3대 상대 추적 입력 계약 |
-| `test/mission2_scenarios.py` | 여러 Mission 2 synthetic 주행 시나리오를 단독 실행하고 전이 trace 출력 |
+| [`tests/mission2/mission2/controller.py`](../../mission2/mission2/controller.py) | Mission 2 ROS 비의존 전략 코어와 3대 상대 추적 입력 계약 (경기 노드와 함께 `tests/mission2` 패키지로 옮김) |
+| [`tests/mission2/test/scenarios.py`](../../mission2/test/scenarios.py) | 여러 Mission 2 synthetic 주행 시나리오를 단독 실행하고 전이 trace 출력 |
 | `scripts/start.sh`, `scripts/stop.sh` | 출발·정지 신호 (`~/enable` 서비스 호출) |
 | `scripts/deploy_to_pi.sh` | 패키지를 Pi `~/nav_ws`로 복사하고 빌드 |
 | `scripts/pi_bringup.sh` | Pi에서 `robot.launch.py` 실행 |
@@ -286,9 +286,9 @@ python3 -m pytest test        # ROS 없이 노트북에서 실행 가능
 아래 러너는 실제 바퀴나 Gazebo를 움직이지 않고, LiDAR clearances·큐브 관측·그리퍼 결과·상대 추적 결과를 시간 순서로 Mission 2 코어에 넣어 명령 상태와 속도를 검증합니다.
 
 ```bash
-cd tests/Lidar/robot_navigation
-python3 test/mission2_scenarios.py
-python3 -m pytest -q test/test_mission2_scenarios.py
+cd tests/mission2
+python3 test/scenarios.py
+python3 -m pytest -q test/test_scenarios.py
 ```
 
 포함 시나리오: 자유 큐브 접근·확보, 상대 선점 후 드롭, 우리 파지 후 유실, 우리/상대 동시 확보 주장, 중복 상대 ID, 네 로봇 근접 정체, 경계 위험 우선 회피, LiDAR/경계 센서 끊김. 이 시험은 전략 결정·상태 전이만 검증하며 상대 추적기나 실기 주행 안전을 증명하지 않습니다.

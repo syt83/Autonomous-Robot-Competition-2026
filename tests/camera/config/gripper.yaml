@@ -45,7 +45,7 @@ gripper_node:
     hold_suspect_move: 40         # 잡은 자리에서 이만큼(단계) 넘게 벗어나면 의심 (끌려가거나 벌어짐)
     hold_suspect_samples: 3       # 의심이 연속 이만큼이면 확인 동작
     # 주기 확인 간격(초). 0이면 의심될 때만 확인한다. 확인할 때 잠깐 torque_limit까지 조여서
-    # 바퀴가 헛돌 수 있어 임무 1은 끈다. 임무 2는 gripper_mission2.yaml에서 켠다
+    # 바퀴가 헛돌 수 있어 임무 1은 끈다. 임무 2는 tests/mission2/config/gripper_mission2.yaml에서 켠다
     hold_probe_interval_s: 0.0
     hold_probe_steps: 60          # 확인할 때 닫는 쪽으로 옮기는 목표 거리(단계). 큐브가 있으면 막힌다
     hold_probe_time_s: 0.25       # 목표를 옮기고 위치를 읽기까지. speed 600이면 60단계는 약 0.1초

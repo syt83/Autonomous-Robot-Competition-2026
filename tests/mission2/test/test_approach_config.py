@@ -7,10 +7,11 @@ from cube_perception.approach import ApproachConfig
 
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
+CAMERA_CONFIG = Path(__file__).resolve().parents[2] / "camera" / "config"
 
 
 def test_mission2_approach_overrides_are_valid_and_slower_than_mission1():
-    with (CONFIG / "approach.yaml").open(encoding="utf-8") as source:
+    with (CAMERA_CONFIG / "approach.yaml").open(encoding="utf-8") as source:
         mission1 = yaml.safe_load(source)["approach_node"]["ros__parameters"]
     with (CONFIG / "mission2_approach.yaml").open(encoding="utf-8") as source:
         overrides = yaml.safe_load(source)["mission2_node"]["approach_overrides"]

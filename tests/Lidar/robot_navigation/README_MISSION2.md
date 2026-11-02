@@ -11,11 +11,11 @@ Python 3와 `numpy`, `PyYAML`, `pytest`가 필요합니다. 아래 파일이 없
 저장소 폴더에서 터미널을 열고:
 
 ```bash
-cd tests/Lidar/robot_navigation
-python3 test/mission2_scenarios.py
+cd tests/mission2
+python3 test/scenarios.py
 ```
 
-이미 `robot_navigation` 폴더 안이라면 `cd`는 생략합니다. 아래의 모든 실행 명령도 **이 폴더 안에서** 실행합니다.
+기본 전략(경기 노드가 쓰는 `Mission2Controller`)과 그 시험은 `tests/mission2` 패키지로 옮겼다. 아래의 BT·MCTS·Review 실험 명령은 **`tests/Lidar/robot_navigation` 폴더 안에서** 실행합니다.
 
 성공하면 다음과 같은 줄이 **10개** 출력됩니다.
 
@@ -68,7 +68,7 @@ PASS sensor-dropout: SAFE_STOP -> SAFE_STOP
 
 | 하고 싶은 일 | 명령 | 무엇을 확인하나 |
 |---|---|---|
-| 기본 전략 10개 시험 | `python3 test/mission2_scenarios.py` | 기본 Mission2Controller의 상태 전환 |
+| 기본 전략 10개 시험 | `cd ../../mission2 && python3 test/scenarios.py` | 기본 Mission2Controller의 상태 전환 |
 | BT 실험 8개 시험 | `python3 test/mission2_bt_scenarios.py` | BT 우선순위·Kalman·MPPI 조합의 합성 결과 |
 | 임무 2 전체 단위 테스트 | `python3 -m pytest -q test/test_mission2*.py` | 전략·추적·설정·Review·런타임 메서드·새 알고리즘 회귀 검사 |
 | MCTS 판단 한 번 | `python3 experiments/mission2_algorithm_lab.py mcts` | 합성 경기 상태에서 고른 전술과 탐색 횟수 |

@@ -109,7 +109,7 @@ Pi가 인터넷에 연결된 상태에서 한다. 경기장에서는 인터넷�
 
 ## 6. 팀 코드 올리기
 
-팀 코드는 노트북에서 `tests/camera/scripts/deploy_to_pi.sh`로 올린다. 이 스크립트는 아래 4개 패키지를 Pi의 `~/nav_ws/src`에 복사하고 빌드한다.
+팀 코드는 노트북에서 `tests/camera/scripts/deploy_to_pi.sh`로 올린다. 이 스크립트는 아래 5개 패키지를 Pi의 `~/nav_ws/src`에 복사하고 빌드한다.
 
 | 패키지 | 저장소 위치 | 내용 |
 |---|---|---|
@@ -117,6 +117,7 @@ Pi가 인터넷에 연결된 상태에서 한다. 경기장에서는 인터넷�
 | `robot_interfaces` | `tests/interfaces/robot_interfaces` | `/perception/cube` 메시지 |
 | `robot_navigation` | `tests/Lidar/robot_navigation` | 라이다 주행 (B 파트) |
 | `mission1` | `tests/mission1` | 임무 1 격자 주행. 시뮬레이션은 보내지 않는다 |
+| `mission2` | `tests/mission2` | 임무 2 경기 노드, 판단 로직, 설정. 시뮬레이션·테스트는 보내지 않는다 |
 
 ```
 tests/camera/scripts/deploy_to_pi.sh pi@<Pi IP>

@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 from typing import Optional
 
-from robot_navigation.mission2 import Mission2Config
+from mission2.controller import Mission2Config
 from robot_navigation.mission2_bt_experiment import (
     BehaviorTreeConfig, Decision, ExperimentObservation, Mission2BTExperiment,
     MPPIConfig, OpponentFilterConfig,

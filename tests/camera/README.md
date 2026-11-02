@@ -15,12 +15,10 @@ D435i ─▶ realsense2_camera ─▶ /camera/camera/color/image_raw ─▶ cube
 | `cube_detector/` | ROS에 의존하지 않는 검출 코어 (HSV 검출, 거리 계산, 검증 게이트, 시간 필터, 노란 경계 점 투영) | 보냄 |
 | `cube_perception/cube_node.py` | ROS 2 노드: `/perception/cube`, 보이는 동안 `/perception/boundary` 발행 | 보냄 |
 | `cube_perception/approach.py`, `approach_node.py` | 큐브 접근 경로 생성 (ROS 없는 규칙 + ROS 노드) | 보냄 |
-| `cube_perception/mission2_node.py` | Mission 2 코어를 기존 큐브 토픽·그리퍼 서비스·LiDAR와 연결. 경계 추정 stale 시 정지 | 보냄 |
 | `cube_perception/gripper_node.py`, `sts_servo.py` | 그리퍼 서보(Feetech STS3215, SO-ARM 팔로워 집게와 같은 구성) 열기·닫기 서비스와 드라이버 | 보냄 |
 | `config/` | `hsv.yaml`(검출), `camera.yaml`(카메라·장착), `gate.yaml`(게이트·필터). 현장 조정값은 여기에만 둔다 | 보냄 |
 | `launch/cube.launch.py` | 카메라 드라이버 + `cube_node` | 보냄 |
 | `launch/mission_test.launch.py` | **전체 파이프라인**: 모터·라이다·주행 노드(B) + 카메라 + 큐브 접근 + 그리퍼 + twist_mux | 보냄 |
-| `launch/mission2_test.launch.py` | Mission 2 파이프라인: 모터·라이다 + 같은 카메라·큐브 인식 + Mission 2 상태 제어 + 그리퍼 + twist_mux (`drive_node` 미실행) | 보냄 |
 | `scripts/` | `deploy_to_pi.sh`(노트북 → Pi 복사·빌드, 주행 패키지 포함), `pi_setup.sh`(Pi 최초 설정), `pi_mission_test.sh`(전체 실행), `mission_start.sh`·`mission_stop.sh`, `pi_cube.sh`(카메라만) | 보냄 |
 | `test/` | 단위 테스트 (`python3 -m pytest tests/camera -q`) | 보냄 |
 | `tools/` | 노트북 전용 도구 (촬영, 평가, 캘리브레이션, 실시간 확인) | 보내지 않음 |
@@ -135,10 +133,12 @@ python3 ~/nav_ws/src/cube_perception/scripts/gripper_sts.py close     # 위치�
 
 ## 임무 2 통합 시험 (초기 구현, 실기 미검증)
 
+임무 2 경기 노드·판단 로직·설정·launch는 [tests/mission2](../mission2/README.md) 패키지에 있다. 이 패키지는 카메라·큐브 접근·그리퍼만 제공한다.
+
 임무 2는 임무 1의 `drive_node`를 실행하지 않는다. 같은 `/perception/cube` 검출 결과와 `/gripper_node/open`, `/gripper_node/close` 서비스를 쓰고, 정확한 접근·정렬·CREEP·CAPTURE에는 임무 1의 `Approach` 상태 머신을 낮은 별도 속도 설정으로 재사용한다. 네 로봇의 몸체는 LiDAR 장애물로 처리하며, 주변이 가까우면 제자리 탐색 회전을 하지 않는다. 빈손이면 그리퍼를 열고 제한 횟수만큼 재접근한다. 파지 확인 뒤에는 복귀 서비스 대신 `DEFEND` 상태로 전환한다.
 
 ```bash
-ros2 launch cube_perception mission2_test.launch.py gripper_hardware:=false
+ros2 launch mission2 mission2.launch.py gripper_hardware:=false
 ros2 service call /mission2_node/enable std_srvs/srv/SetBool "{data: true}"
 ```
 

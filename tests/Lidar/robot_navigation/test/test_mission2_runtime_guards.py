@@ -7,14 +7,16 @@ import sys
 from types import SimpleNamespace
 import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from robot_navigation.mission2 import Mission2Config
+from mission2.controller import Mission2Config
 from robot_navigation.mission2_bt_experiment import BehaviorTreeConfig, MPPIConfig, OpponentFilterConfig
 from robot_navigation.mission2_lidar_opponents import LidarOpponentConfig
 CAMERA=Path(__file__).resolve().parents[4]/'tests/camera/cube_perception'
+MISSION2=Path(__file__).resolve().parents[4]/'tests/mission2/mission2'
+SOURCES={'mission2_node.py':MISSION2/'node.py'}
 
 
 def class_ast(filename):
-    return next(n for n in ast.parse((CAMERA/filename).read_text()).body if isinstance(n,ast.ClassDef))
+    return next(n for n in ast.parse(SOURCES.get(filename,CAMERA/filename).read_text()).body if isinstance(n,ast.ClassDef))
 
 
 def method(filename,name):

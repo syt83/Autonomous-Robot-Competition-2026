@@ -4,7 +4,7 @@ import os
 
 import pytest
 import yaml
-from robot_navigation.mission2 import (
+from mission2.controller import (
     Mission2Config,
     Mission2Controller,
     Mission2Input,
@@ -290,7 +290,7 @@ def test_mission2_yaml_matches_config_fields():
 
 
 def test_scan_clearances_apply_mount_transform_and_conservative_unknowns():
-    from robot_navigation.mission2 import sector_clearances
+    from mission2.controller import sector_clearances
 
     # 8 beams at 45-degree spacing. A 180-degree mounting yaw swaps front/rear.
     result = sector_clearances([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
@@ -303,7 +303,7 @@ def test_scan_clearances_apply_mount_transform_and_conservative_unknowns():
 
 
 def test_scan_sector_with_only_invalid_ranges_is_blocked():
-    from robot_navigation.mission2 import sector_clearances
+    from mission2.controller import sector_clearances
 
     result = sector_clearances([math.inf] * 8, -math.pi, math.pi / 4.0, 0.1, 10.0)
     assert result == (0.0,) * 8

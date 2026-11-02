@@ -14,7 +14,8 @@
 ```bash
 cd tests/Lidar/robot_navigation
 python3 -m pytest -q test/test_mission2_bt_experiment.py
-python3 -m pytest -q test/test_mission2_bt_experiment.py test/test_mission2.py test/test_mission2_scenarios.py
+python3 -m pytest -q test/test_mission2_bt_experiment.py
+(cd ../../mission2 && python3 -m pytest -q test/test_controller.py test/test_scenarios.py)
 ```
 
 테스트는 합성 LiDAR 점군/센서 스냅샷을 사용한다. 결과는 cluster 추출·ID 유지·co-motion gate·상태 전이·필터 예측·속도 범위·안전 정지를 검증하며 Gazebo 물리, 실제 4로봇 검출률, ROS 통합 또는 실기 안전성을 증명하지 않는다.

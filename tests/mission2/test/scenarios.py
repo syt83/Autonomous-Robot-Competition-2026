@@ -1,8 +1,8 @@
 """Deterministic Mission 2 controller-driving scenarios.
 
 These are software-in-the-loop input sequences, not Gazebo or hardware tests.
-Run from tests/Lidar/robot_navigation with:
-    python3 test/mission2_scenarios.py
+Run from tests/mission2 with:
+    python3 test/scenarios.py
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,7 +11,7 @@ from typing import Dict, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from robot_navigation.mission2 import Mission2Controller, Mission2Input, OpponentTrack
+from mission2.controller import Mission2Controller, Mission2Input, OpponentTrack
 
 
 @dataclass(frozen=True)

@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'mission2'))  # mission2.controller
 
 from robot_navigation.mission2_bt_experiment import (  # noqa: E402
     ExperimentObservation,

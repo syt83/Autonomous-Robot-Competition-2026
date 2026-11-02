@@ -1,6 +1,6 @@
 import pytest
-from mission2_scenarios import SCENARIOS, run_scenario
-from robot_navigation.mission2 import Mission2Config
+from scenarios import SCENARIOS, run_scenario
+from mission2.controller import Mission2Config
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda scenario: scenario.name)

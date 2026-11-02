@@ -16,7 +16,7 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
-from robot_navigation.mission2 import Mission2Config, OpponentTrack, SECTOR_ANGLES
+from mission2.controller import Mission2Config, OpponentTrack, SECTOR_ANGLES
 
 
 @dataclass(frozen=True)

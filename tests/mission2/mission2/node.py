@@ -20,7 +20,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
-from robot_navigation.mission2 import (
+from mission2.controller import (
     Mission2Config,
     Mission2Controller,
     Mission2Input,
@@ -48,8 +48,9 @@ class Mission2Node(Node):
         self.declare_parameter('gripper_open_service', '/gripper_node/open')
         self.declare_parameter('gripper_close_service', '/gripper_node/close')
         self.declare_parameter('gripper_timeout_s', 5.0)
-        share = Path(get_package_share_directory('cube_perception'))
-        self.declare_parameter('approach_config', str(share / 'config' / 'approach.yaml'))
+        camera_share = Path(get_package_share_directory('cube_perception'))
+        share = Path(get_package_share_directory('mission2'))
+        self.declare_parameter('approach_config', str(camera_share / 'config' / 'approach.yaml'))
         self.declare_parameter('approach_overrides', str(share / 'config' / 'mission2_approach.yaml'))
         self.declare_parameter('scan_yaw_deg', 180.0)
         self.declare_parameter('scan_direction', -1.0)

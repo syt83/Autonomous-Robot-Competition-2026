@@ -34,12 +34,12 @@ def generate_launch_description():
     camera = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(_share('cube_perception', 'launch', 'cube.launch.py')))
     mission2 = Node(
-        package='cube_perception',
+        package='mission2',
         executable='mission2_node',
         name='mission2_node',
         output='screen',
         emulate_tty=True,
-        parameters=[_share('robot_navigation', 'config', 'mission2.yaml')],
+        parameters=[_share('mission2', 'config', 'mission2.yaml')],
     )
     gripper = Node(
         package='cube_perception',
@@ -49,7 +49,7 @@ def generate_launch_description():
         emulate_tty=True,
         condition=IfCondition(LaunchConfiguration('use_gripper')),
         parameters=[_share('cube_perception', 'config', 'gripper.yaml'),
-                    _share('cube_perception', 'config', 'gripper_mission2.yaml'),
+                    _share('mission2', 'config', 'gripper_mission2.yaml'),
                     {'hardware': LaunchConfiguration('gripper_hardware')}],
     )
     mux = Node(

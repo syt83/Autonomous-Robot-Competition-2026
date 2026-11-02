@@ -20,7 +20,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
-from robot_navigation.mission2 import Mission2Config, sector_clearances
+from mission2.controller import Mission2Config, sector_clearances
 from robot_navigation.mission2_bt_experiment import (
     BehaviorTreeConfig,
     ExperimentObservation,

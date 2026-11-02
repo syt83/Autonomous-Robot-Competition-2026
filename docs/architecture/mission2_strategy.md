@@ -1,6 +1,6 @@
 # 임무 2 변칙 상황 대응 전략 코어
 
-`tests/Lidar/robot_navigation/robot_navigation/mission2.py`는 ROS와 분리된 임무 2 안전·전략 코어다. ROS 어댑터 [mission2_node.py](../../tests/camera/cube_perception/mission2_node.py)는 기존 `/perception/cube`를 구독하고 임무 1에서 쓰는 동일한 `Approach` 상태 머신을 낮은 별도 속도 설정으로 재사용한다. 파지에는 기존 `/gripper_node/open`, `/gripper_node/close` 서비스를 사용한다. 확보 뒤 임무 1의 `/drive_node/return_home` 대신 `DEFEND` 상태로 전환한다.
+[`tests/mission2/mission2/controller.py`](../../tests/mission2/mission2/controller.py)는 ROS와 분리된 임무 2 안전·전략 코어다. ROS 어댑터 [node.py](../../tests/mission2/mission2/node.py)(실행 파일 `mission2_node`)는 기존 `/perception/cube`를 구독하고 임무 1에서 쓰는 동일한 `Approach` 상태 머신을 낮은 별도 속도 설정으로 재사용한다. 파지에는 기존 `/gripper_node/open`, `/gripper_node/close` 서비스를 사용한다. 확보 뒤 임무 1의 `/drive_node/return_home` 대신 `DEFEND` 상태로 전환한다.
 
 > **현재 상태:** 큐브 인식 토픽, 그리퍼 서비스, LiDAR, 오도메트리를 임무 2 노드에 연결했다. 카메라 노드는 노란색 연결 성분의 가장 가까운 바닥점을 `/perception/boundary` (`geometry_msgs/PointStamped`, `base_link`, x=전방/y=좌측)로 발행한다. 이는 최초 구현이며 실제 경기장 조명·선 폭·가림 조건에서 검증되지 않았다. 경계 추정이 사라지거나 오래되면 노드는 정지한다. 실제 로봇에서 작동 검증 전에는 경기용으로 사용하지 않는다.
 
@@ -35,11 +35,11 @@
 - `opponents`: 안정적인 로봇별 `track_id`와 신뢰도·관측 나이·거리·방위가 포함된 상대 로봇 추적 목록. `has_cube`는 별도 검증기로 확인된 경우에만 `True`/`False`; 미확정은 `None`이어야 한다. 모든 3대 상대를 서로 다른 ID로 새로 관측해 모두 `has_cube=False`일 때만 소유권을 `FREE`로 본다.
 - `pose_xy_m`: 막힘 감지용 오도메트리 위치. 이 값이 없으면 막힘 복구는 비활성화된다.
 
-`Mission2Command`의 속도는 `max_speed_mps`, `max_turn_rps` 상한으로 제한되고, 장애물 여유 거리가 작을수록 선속도를 낮춘다. 헤딩 오차가 크면 먼저 제자리 회전을 내고, 경계·장애물 센서가 허용한 경우에만 전진한다. 후진 명령은 생성하지 않는다. 기본값은 `tests/Lidar/robot_navigation/config/mission2.yaml`에 두었다.
+`Mission2Command`의 속도는 `max_speed_mps`, `max_turn_rps` 상한으로 제한되고, 장애물 여유 거리가 작을수록 선속도를 낮춘다. 헤딩 오차가 크면 먼저 제자리 회전을 내고, 경계·장애물 센서가 허용한 경우에만 전진한다. 후진 명령은 생성하지 않는다. 기본값은 `tests/mission2/config/mission2.yaml`에 두었다.
 
 ## 실행·검증과 남은 작업
 
-1. `mission2_test.launch.py`는 모터·LiDAR, 기존 카메라/큐브 노드, 임무 2 노드, 그리퍼, `twist_mux`를 실행한다. 주행은 `/mission2_node/enable` 서비스로 별도 활성화한다. 기본은 정지다.
+1. `ros2 launch mission2 mission2.launch.py`는 모터·LiDAR, 기존 카메라/큐브 노드, 임무 2 노드, 그리퍼, `twist_mux`를 실행한다. 주행은 `/mission2_node/enable` 서비스로 별도 활성화한다. 기본은 정지다.
 2. 360° LiDAR는 세 상대 로봇을 식별하지 않고 모두 장애물로 취급한다. 8방향 clearances는 상대와의 충돌 경로를 피하고, 회전 반경 안에 가까운 장애물이 있으면 탐색 회전을 멈추는 데 쓴다. 상대 수·색상·큐브 보유 상태는 현재 ROS 노드에서 검출하지 않는다.
 3. 코어는 `OpponentTrack` 입력으로 상대의 큐브 보유, 부분 가림, stale 관측, 상충된 소유권 보고를 처리한다. 그러나 실제 상대 추적기/큐브-상대 결합 분류기는 아직 없고 ROS 어댑터는 `opponents=()`를 전달한다. 따라서 실제 노드에서 `OPPONENT_SECURED`나 `CONTESTED`로 전환되지는 않는다. 상대 감지·소유 추정 없이는 그 상태를 추측하지 않도록 했다.
 4. 파지 확인은 기존 `gripper_node/close` 응답을 사용한다. 확보 후에는 노드가 possession을 래치해 `DEFEND`로 들어가지만, 서보가 제공하는 지속적인 파지/유실 피드백은 없다. 운반·충돌 중 큐브 유실 탐지는 별도 검증 대상이다.

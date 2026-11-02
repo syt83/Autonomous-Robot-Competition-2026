@@ -7,6 +7,7 @@ import sys
 import yaml
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'mission2'))  # mission2.controller
 from robot_navigation.mission2_tactical_sim import TacticalConfig,reset
 from robot_navigation.mission2_mcts_experiment import SearchConfig,TacticalMCTS
 from robot_navigation.mission2_selfplay_experiment import PPOConfig,train,save_training,load_policy,evaluate
