@@ -33,7 +33,7 @@ mission2_node:
     obstacle_stop_m: 0.28
     clearance_margin_m: 0.08
     speed_clearance_m: 0.6
-    engage_distance_m: 1.2
+    engage_distance_m: 2.0  # 경계 안 어디서든 중앙 큐브까지 최대 약 2 m (시작 칸에서 탈출한 자리는 1.48 m)
     capture_distance_m: 0.0  # 실제 CREEP/CAPTURE 위치는 재사용하는 Approach 상태 머신이 판정
     capture_wait_s: 1.2
     capture_retry_limit: 2
@@ -52,3 +52,16 @@ mission2_node:
     stuck_yaw_rad: 0.2
     recovery_duration_s: 0.8
     recovery_speed_mps: 0.06
+    # 벽이 아닌 물체(상대 로봇)가 LiDAR 중심에서 이 거리 안에 들어오면 피한다. 바닥 시험 전 출발값이다.
+    avoid_start_m: 0.6
+    avoid_clear_m: 0.7
+    avoid_speed_mps: 0.22
+    avoid_turn_rps: 1.5
+    # 큐브가 이 거리 안이면 피하지 않고 잡는다. 없으면 상대가 많은 중앙에서 큐브를 잡을 수 없다.
+    avoid_cube_commit_m: 0.5
+    # 경기장 규격(규정 정리 그림 B). 벽에서 한 칸 안쪽이 탈락 경계다.
+    field_arena_size_m: 3.6
+    field_boundary_inset_m: 0.4
+    # 바퀴 축이 LiDAR 중심보다 앞에 있는 거리 (docs/robot/robot-status.md)
+    field_axle_ahead_of_lidar_m: 0.033
+    field_min_wall_length_m: 0.8

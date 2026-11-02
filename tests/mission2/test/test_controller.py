@@ -284,7 +284,9 @@ def test_mission2_yaml_matches_config_fields():
                "odom_max_age_s", "gripper_timeout_s",
                "cube_topic", "boundary_topic", "scan_topic", "odom_topic",
                "gripper_open_service", "gripper_close_service", "scan_yaw_deg",
-               "scan_direction", "self_filter_range_m"}
+               "scan_direction", "self_filter_range_m", "avoid_cube_commit_m",
+               "field_arena_size_m", "field_boundary_inset_m",
+               "field_axle_ahead_of_lidar_m", "field_min_wall_length_m"}
     assert set(values) == expected | runtime
     Mission2Config(**{key: values[key] for key in expected})
 
@@ -307,3 +309,60 @@ def test_scan_sector_with_only_invalid_ranges_is_blocked():
 
     result = sector_clearances([math.inf] * 8, -math.pi, math.pi / 4.0, 0.1, 10.0)
     assert result == (0.0,) * 8
+
+
+def test_object_inside_avoid_range_moves_robot_away_even_with_cube_in_view():
+    controller = Mission2Controller()
+    command = controller.step(observation(
+        threats=((0.5, 0.0),), boundary_all_round=True,
+        cube_age_s=0.0, cube_range_m=1.0, cube_bearing_rad=0.0, cube_confidence=1.0))
+    assert command.phase == "AVOID_MOVE"
+    assert command.linear_mps < 0.0
+
+
+def test_object_outside_avoid_range_is_ignored():
+    command = Mission2Controller().step(observation(threats=((0.65, 0.0),), boundary_all_round=True))
+    assert not command.phase.startswith("AVOID")
+
+
+def test_avoidance_continues_until_clear_range():
+    controller = Mission2Controller()
+    controller.step(observation(threats=((0.55, 0.0),), boundary_all_round=True))
+    assert controller.step(observation(now=0.05, threats=((0.65, 0.0),),
+                                       boundary_all_round=True)).phase == "AVOID_MOVE"
+    assert not controller.step(observation(now=0.1, threats=((0.75, 0.0),),
+                                           boundary_all_round=True)).phase.startswith("AVOID")
+
+
+def test_avoidance_never_heads_toward_the_line():
+    # Object behind, line ahead: the only way away from the object is toward the line.
+    clear = (1.0,) * 8
+    command = Mission2Controller().step(observation(
+        threats=((0.45, math.pi),), boundary_all_round=True, clearances_m=clear,
+        boundary_distance_m=0.4, boundary_bearing_rad=0.0))
+    assert command.linear_mps <= 0.0 or abs(command.angular_rps) > 0.0
+    assert not (command.linear_mps > 0.0 and abs(command.angular_rps) < 0.1)
+
+
+def test_no_backing_up_when_only_the_camera_knows_the_line():
+    command = Mission2Controller().step(observation(threats=((0.5, 0.0),), boundary_all_round=False))
+    assert command.linear_mps >= 0.0
+
+
+def test_edge_escape_has_priority_over_object_avoidance():
+    command = Mission2Controller().step(observation(
+        threats=((0.5, math.pi),), boundary_all_round=True,
+        boundary_distance_m=0.2, boundary_bearing_rad=0.0))
+    assert command.phase.startswith("EDGE_")
+
+
+def test_cube_commit_suppresses_avoidance():
+    command = Mission2Controller().step(observation(threats=((0.5, 0.0),), avoid_suppressed=True))
+    assert not command.phase.startswith("AVOID")
+
+
+def test_blocked_on_every_side_stops():
+    command = Mission2Controller().step(observation(
+        threats=((0.3, 0.0),), boundary_all_round=True, clearances_m=(0.3,) * 8))
+    assert command.phase == "AVOID_BLOCKED"
+    assert command.linear_mps == 0.0

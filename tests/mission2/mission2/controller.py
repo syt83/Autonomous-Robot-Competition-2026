@@ -72,6 +72,11 @@ class Mission2Config:
     stuck_yaw_rad: float = 0.2
     recovery_duration_s: float = 0.8
     recovery_speed_mps: float = 0.06
+    # LiDAR centre range at which a non-wall object triggers avoidance, and where it ends.
+    avoid_start_m: float = 0.6
+    avoid_clear_m: float = 0.7
+    avoid_speed_mps: float = 0.22
+    avoid_turn_rps: float = 1.5
 
     def __post_init__(self):
         positive = (
@@ -80,7 +85,8 @@ class Mission2Config:
             self.opponent_max_age_s, self.opponent_standoff_m, self.rotation_clearance_m,
             self.capture_wait_s, self.capture_backoff_s, self.capture_failure_pause_s,
             self.speed_clearance_m, self.stuck_timeout_s,
-            self.recovery_duration_s,
+            self.recovery_duration_s, self.avoid_start_m, self.avoid_speed_mps,
+            self.avoid_turn_rps,
         )
         if not all(math.isfinite(x) and x > 0.0 for x in positive):
             raise ValueError("duration, age, and stopping parameters must be finite and positive")
@@ -92,6 +98,8 @@ class Mission2Config:
                       self.stuck_distance_m, self.stuck_yaw_rad, self.recovery_speed_mps)
         if not all(math.isfinite(x) and x >= 0.0 for x in nonnegative):
             raise ValueError("speed, distance, and gain parameters must be finite and nonnegative")
+        if self.avoid_clear_m < self.avoid_start_m:
+            raise ValueError("avoid_clear_m must be >= avoid_start_m")
         if self.edge_recover_m < self.edge_danger_m:
             raise ValueError("edge_recover_m must be >= edge_danger_m")
         if self.capture_distance_m >= self.engage_distance_m:
@@ -129,6 +137,14 @@ class Mission2Input:
     pose_xy_m: Optional[Tuple[float, float]] = None
     pose_yaw_rad: Optional[float] = None
     opponents: Tuple["OpponentTrack", ...] = ()
+    # Non-wall objects as (range_m, bearing_rad) from the LiDAR centre.
+    threats: Tuple[Tuple[float, float], ...] = ()
+    # True when the boundary is known in every direction, not only in camera view.
+    boundary_all_round: bool = False
+    # (distance_m, bearing_rad) of every known line. Empty means only the nearest one is known.
+    boundary_lines: Tuple[Tuple[float, float], ...] = ()
+    # True while committed to a cube close enough that backing off would lose it.
+    avoid_suppressed: bool = False
 
 
 @dataclass(frozen=True)
@@ -168,6 +184,7 @@ class Mission2Controller:
         self._backoff_until = 0.0
         self._recovery_attempts = 0
         self._search_sign = 1.0
+        self._avoiding = False
         self.ownership_state = "UNKNOWN"
 
     def reset(self) -> None:
@@ -183,6 +200,7 @@ class Mission2Controller:
         self._backoff_until = 0.0
         self._recovery_attempts = 0
         self._search_sign = 1.0
+        self._avoiding = False
         self.ownership_state = "UNKNOWN"
 
     def step(self, obs: Mission2Input) -> Mission2Command:
@@ -206,6 +224,8 @@ class Mission2Controller:
         edge_distance = float(obs.boundary_distance_m)
         if edge_distance <= c.edge_danger_m:
             return self._escape_edge(obs)
+        if self._should_avoid(obs):
+            return self._avoid(obs)
 
         if obs.possession is not None and not isinstance(obs.possession, bool):
             return self._stop("VERIFY", "malformed possession state; hold position")
@@ -339,15 +359,25 @@ class Mission2Controller:
                 tracks.append(track)
         return tracks
 
+    def _near_lines(self, obs: Mission2Input):
+        near = [line for line in obs.boundary_lines if line[0] <= self.cfg.edge_recover_m]
+        return near or [(float(obs.boundary_distance_m), float(obs.boundary_bearing_rad))]
+
+    def _inward(self, lines) -> float:
+        """Direction away from the given lines, weighted toward the closest."""
+        x = sum(-math.cos(b) / max(d, 0.05) for d, b in lines)
+        y = sum(-math.sin(b) / max(d, 0.05) for d, b in lines)
+        return math.atan2(y, x)
+
     def _escape_edge(self, obs: Mission2Input) -> Mission2Command:
         c = self.cfg
-        inward = self._wrap(float(obs.boundary_bearing_rad) + math.pi)
+        lines = self._near_lines(obs)
+        inward = self._inward(lines)
         candidates = []
         for i, angle in enumerate(SECTOR_ANGLES):
             relative = self._wrap(angle)
-            edge_alignment = math.cos(self._wrap(relative - float(obs.boundary_bearing_rad)))
-            # Never choose a direction that points materially toward the boundary.
-            if edge_alignment > 0.15:
+            # Never choose a direction that points materially toward a line.
+            if any(math.cos(self._wrap(relative - b)) > 0.15 for _, b in lines):
                 continue
             clearance = obs.clearances_m[i]
             if clearance < c.obstacle_stop_m + c.clearance_margin_m:
@@ -357,8 +387,68 @@ class Mission2Controller:
         if not candidates:
             return self._stop("EDGE_STOP", "near elimination line; no verified escape corridor")
         _, heading, clearance = min(candidates)
+        if self._nearest_threat(obs) < c.avoid_start_m:
+            return self._evasive_command("EDGE_ESCAPE", heading, clearance, False,
+                                         "object close to the line; leave at evasion speed")
         return self._heading_command("EDGE_ESCAPE", heading, c.escape_speed_mps,
                                      clearance, "retreat toward arena interior")
+
+    def _nearest_threat(self, obs: Mission2Input) -> float:
+        return min((rng for rng, _ in obs.threats), default=math.inf)
+
+    def _should_avoid(self, obs: Mission2Input) -> bool:
+        c = self.cfg
+        nearest = self._nearest_threat(obs)
+        limit = c.avoid_clear_m if self._avoiding else c.avoid_start_m
+        self._avoiding = nearest < limit and not obs.avoid_suppressed
+        return self._avoiding
+
+    def _avoid(self, obs: Mission2Input) -> Mission2Command:
+        c = self.cfg
+        self._update_progress(obs, moving=False)
+        away_x = away_y = 0.0
+        for rng, bearing in obs.threats:
+            if rng < c.avoid_clear_m:
+                weight = 1.0 / max(rng, 0.05)
+                away_x -= weight * math.cos(bearing)
+                away_y -= weight * math.sin(bearing)
+        away = math.atan2(away_y, away_x)
+        nearest_bearing = min(obs.threats)[1]
+        lines = self._near_lines(obs)
+        near_line = [line for line in lines if line[0] <= c.edge_recover_m]
+        inward = self._inward(near_line) if near_line else None
+        options = []
+        for i, angle in enumerate(SECTOR_ANGLES):
+            relative = self._wrap(angle)
+            clearance = obs.clearances_m[i]
+            if clearance < c.obstacle_stop_m + c.clearance_margin_m:
+                continue
+            if math.cos(self._wrap(relative - nearest_bearing)) > 0.5:
+                continue
+            if any(math.cos(self._wrap(relative - b)) > 0.15 for _, b in near_line):
+                continue
+            # Backing up is instant, but the camera cannot check for the line behind.
+            backward = abs(relative) > math.pi / 2.0 and obs.boundary_all_round
+            facing = self._wrap(relative + math.pi) if backward else relative
+            score = (math.cos(self._wrap(relative - away)) + 0.2 * min(clearance, 1.0)
+                     - 0.15 * abs(facing) / math.pi)
+            if inward is not None:
+                score += 0.5 * math.cos(self._wrap(relative - inward))
+            options.append((score, relative, clearance, backward))
+        if not options:
+            return self._stop("AVOID_BLOCKED", "object close and no direction clear of it and the line")
+        _, heading, clearance, backward = max(options)
+        return self._evasive_command("AVOID_MOVE", heading, clearance, backward, "move away from object")
+
+    def _evasive_command(self, phase: str, heading: float, clearance: float, backward: bool,
+                         reason: str) -> Mission2Command:
+        c = self.cfg
+        facing = self._wrap(heading + math.pi) if backward else self._wrap(heading)
+        turn = self._clamp(c.heading_kp * 2.0 * facing, c.avoid_turn_rps)
+        if abs(facing) > c.pivot_angle_rad:
+            return Mission2Command(phase, 0.0, turn, reason + "; rotate first")
+        speed = c.avoid_speed_mps * min(1.0, max(0.0, (clearance - c.obstacle_stop_m) / 0.2))
+        return Mission2Command(phase, -speed if backward else speed, turn, reason)
 
     def _approach_cube(self, obs: Mission2Input) -> Mission2Command:
         c = self.cfg

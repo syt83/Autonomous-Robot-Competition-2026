@@ -1,6 +1,7 @@
 # 임무 2는 임무 1과 같은 Approach 알고리즘을 쓰되, 경합·경계 접근을 고려해 저속으로 제한한다.
 mission2_node:
   approach_overrides:
+    engage_m: 2.0       # 임무 1의 1.2로는 시작 칸에서 경계를 벗어난 자리(약 1.48 m)에서 큐브에 다가가지 않는다
     fast_speed: 0.12
     slow_speed: 0.10
     creep_fast_speed: 0.08

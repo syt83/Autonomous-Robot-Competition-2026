@@ -1,8 +1,9 @@
 """ROS adapter for the reusable camera/gripper pipeline and Mission 2 strategy.
 
-The node intentionally requires a fresh /perception/boundary PointStamped.
-Until a validated yellow-line/field-boundary detector publishes that topic,
-Mission2Controller returns SAFE_STOP and this node publishes zero velocity.
+The elimination line comes from two sources, the camera's /perception/boundary
+point and the LiDAR wall fit, and the nearer one is used so that one wrong source
+cannot move the line farther away. Only when neither is fresh does
+Mission2Controller return SAFE_STOP and this node publish zero velocity.
 """
 import math
 from dataclasses import fields
@@ -20,6 +21,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
+from mission2.field import FieldConfig, estimate_field
 from mission2.controller import (
     Mission2Config,
     Mission2Controller,
@@ -55,6 +57,13 @@ class Mission2Node(Node):
         self.declare_parameter('scan_yaw_deg', 180.0)
         self.declare_parameter('scan_direction', -1.0)
         self.declare_parameter('self_filter_range_m', 0.12)
+        self.declare_parameter('avoid_cube_commit_m', 0.5)
+        field_defaults = FieldConfig()
+        for field in fields(FieldConfig):
+            self.declare_parameter(f'field_{field.name}', getattr(field_defaults, field.name))
+        self.field_cfg = FieldConfig(**{
+            field.name: self.get_parameter(f'field_{field.name}').value for field in fields(FieldConfig)
+        })
 
         cfg = Mission2Config(**{
             field.name: self.get_parameter(field.name).value for field in fields(Mission2Config)
@@ -79,6 +88,7 @@ class Mission2Node(Node):
         self.pose = None
         self.pose_received_at = None
         self.lidar_points = []
+        self.field = None
         self.use_stamped = bool(self.get_parameter('use_stamped').value)
         self.frame_id = self.get_parameter('frame_id').value
         self.self_filter_range = float(self.get_parameter('self_filter_range_m').value)
@@ -99,7 +109,7 @@ class Mission2Node(Node):
 
         if self.start_requested:
             self._open_for_start()
-        self.get_logger().info('Mission 2 노드 준비 (boundary 입력이 없거나 오래되면 안전 정지)')
+        self.get_logger().info('Mission 2 노드 준비 (카메라와 LiDAR 경계가 모두 없으면 안전 정지)')
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
@@ -133,6 +143,7 @@ class Mission2Node(Node):
             float(self.get_parameter('scan_yaw_deg').value),
             float(self.get_parameter('scan_direction').value), self.self_filter_range,
         )
+        self.field = estimate_field(self.lidar_points, self.field_cfg)
         self.scan_received_at = self.now()
 
     def on_odom(self, msg):
@@ -158,9 +169,9 @@ class Mission2Node(Node):
         if self.enabled or self.start_requested:
             response.success, response.message = True, 'already enabled or gripper opening'
             return response
-        if self.scan is None or self.boundary is None:
+        if self.scan is None or (self.boundary is None and not (self.field and self.field.valid)):
             response.success = False
-            response.message = '필수 안전 센서 데이터(/scan, /perception/boundary) 대기 중'
+            response.message = '필수 안전 센서 데이터(/scan, 경계 추정) 대기 중'
             return response
         self.start_requested = True
         self._open_for_start()
@@ -314,22 +325,27 @@ class Mission2Node(Node):
 
         now = self.now()
         scan_age = math.inf if self.scan_received_at is None else now - self.scan_received_at
-        boundary_age = math.inf if self.boundary_received_at is None else now - self.boundary_received_at
         cube_age = math.inf if self.cube_received_at is None else now - self.cube_received_at
-        boundary_x, boundary_y = self.boundary or (None, None)
+        boundary_distance, boundary_bearing, boundary_age, all_round = self._nearest_boundary(now, scan_age)
+        boundary_lines = self.field.boundary_lines if all_round else ()
+        if all_round and boundary_distance < self.field.boundary_distance_m:
+            boundary_lines += ((boundary_distance, boundary_bearing),)
         cube = self.cube
         tracked = cube is not None and cube.state == Cube.TRACKING
+        field = self.field
         obs = Mission2Input(
             now_s=now,
             enabled=True,
             scan_age_s=scan_age,
             clearances_m=self.scan or (),
-            boundary_valid=self.boundary is not None,
+            boundary_valid=boundary_distance is not None,
             boundary_age_s=boundary_age,
-            boundary_distance_m=(math.hypot(boundary_x, boundary_y)
-                                 if boundary_x is not None else None),
-            boundary_bearing_rad=(math.atan2(boundary_y, boundary_x)
-                                  if boundary_x is not None else None),
+            boundary_distance_m=boundary_distance,
+            boundary_bearing_rad=boundary_bearing,
+            boundary_all_round=all_round,
+            boundary_lines=boundary_lines,
+            threats=field.threats if field is not None else (),
+            avoid_suppressed=self._cube_committed(tracked, cube, cube_age),
             cube_age_s=cube_age,
             cube_range_m=float(cube.distance) if tracked else None,
             cube_bearing_rad=float(cube.bearing) if tracked else None,
@@ -344,7 +360,7 @@ class Mission2Node(Node):
         command = self.controller.step(obs)
         boundary_override = command.phase.startswith((
             'EDGE_', 'SAFE_', 'STUCK_', 'RECOVERY_', 'OBSTACLE_STOP', 'CAPTURE_STOP',
-            'OWNERSHIP_', 'OPPONENT_', 'CROWD_'
+            'OWNERSHIP_', 'OPPONENT_', 'CROWD_', 'AVOID_'
         ))
         if boundary_override or command.phase in ('DEFEND', 'FINISHED', 'VERIFY', 'IDLE'):
             self._publish(command.linear_mps, command.angular_rps)
@@ -359,6 +375,31 @@ class Mission2Node(Node):
             else:
                 self._publish(command.linear_mps, command.angular_rps)
         self._publish_status(command.phase, command.reason)
+
+    def _nearest_boundary(self, now, scan_age):
+        """Return (distance, bearing, age, all_round) of the nearer fresh boundary source."""
+        max_age = self.controller.cfg.boundary_max_age_s
+        sources = []
+        if self.boundary is not None and self.boundary_received_at is not None:
+            age = now - self.boundary_received_at
+            if age <= max_age:
+                x, y = self.boundary
+                sources.append((math.hypot(x, y), math.atan2(y, x), age))
+        all_round = self.field is not None and self.field.valid and scan_age <= max_age
+        if all_round:
+            sources.append((self.field.boundary_distance_m, self.field.boundary_bearing_rad, scan_age))
+        if not sources:
+            return None, None, math.inf, False
+        distance, bearing, age = min(sources)
+        return distance, bearing, age, all_round
+
+    def _cube_committed(self, tracked, cube, cube_age):
+        if self.possession:
+            return False
+        if self.approach.phase in ('CREEP', 'CAPTURED'):
+            return True
+        return (tracked and cube_age <= float(self.get_parameter('cube_timeout').value)
+                and float(cube.distance) <= float(self.get_parameter('avoid_cube_commit_m').value))
 
     def _load_approach_config(self):
         base_path = self.get_parameter('approach_config').value
