@@ -281,3 +281,39 @@ def test_shield_from_behind_does_not_use_the_turning_back_off():
     b = free_behaviors()
     cmd = b.escape(observation(now_s=0.0), (1.0, 0.0, 0.0), [opp(0.6, 0.05, vx=0.3)])   # 뒤에서 다가옴
     assert cmd.phase.startswith('ESCAPE_SHIELD') and cmd.phase != 'ESCAPE_SHIELD_BACK_TURN'
+
+
+# --- 큐브 감추기 (등 돌리기) ---
+
+def test_park_turns_its_back_to_a_nearby_opponent():
+    b = free_behaviors()
+    b.reset_park()
+    b.return_to_park(observation(now_s=0.0), (1.6, 0.1, 0.0), ())
+    goal = b.free.goal
+    at = (goal[0], goal[1], b.free.face(goal))
+    b.return_to_park(observation(now_s=0.1), at, ())
+    # 상대가 바로 앞 1 m에 섰다: 등을 돌려야 하므로 크게 돈다
+    o = opp(goal[0] + 1.0 * math.cos(at[2]), goal[1] + 1.0 * math.sin(at[2]))
+    cmd = b.park(observation(now_s=0.2), at, [o])
+    assert cmd.phase == 'PARK_TURN'
+    # 등을 돌린 뒤에는 기다린다
+    away = math.atan2(goal[1] - o.y, goal[0] - o.x)
+    assert b.park(observation(now_s=0.3), (goal[0], goal[1], away), [o]).phase == 'PARK_WAIT'
+
+
+def test_free_escape_turns_to_drive_forward_instead_of_showing_the_cube():
+    b = free_behaviors()
+    pose = (1.0, 0.0, 0.0)
+    b.free.goal = (0.4, 0.0)                     # 빈 곳이 뒤쪽
+    b.free._planned_at = 1e9                     # 다시 고르지 않게
+    cmd = b.escape(observation(now_s=0.0), pose, [opp(1.9, 0.0)])   # 상대는 앞 0.9 m, 멈춰 있음
+    assert cmd.phase == 'ESCAPE_FREE_TURN' and cmd.linear_mps == 0.0
+
+
+def test_free_escape_backs_off_when_opponent_is_too_close_to_turn():
+    b = free_behaviors()
+    pose = (1.0, 0.0, 0.0)
+    b.free.goal = (0.4, 0.0)
+    b.free._planned_at = 1e9
+    cmd = b.escape(observation(now_s=0.0), pose, [opp(1.5, 0.0)])   # 0.5 m: 돌 시간이 없다
+    assert cmd.phase != 'ESCAPE_FREE_TURN'

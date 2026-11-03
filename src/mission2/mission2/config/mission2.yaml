@@ -177,6 +177,10 @@ mission2_node:
     # 비키는 방향이 뒤인데 상대가 앞(큐브 쪽) 이 각도 안이면 후진하며 앞을 상대 반대쪽으로 돌린다 (큐브를 내밀지 않게)
     behavior_free_shield_front_deg: 70.0
     behavior_free_shield_turn_rps: 1.5
+    # 큐브 감추기: 1.5 m 안의 가장 가까운 상대에게 등을 돌려 큐브가 몸에 가리게 한다 (대기, 빈 곳에 멈춤, 빈 곳으로 갈 때)
+    behavior_hide_enabled: true
+    behavior_hide_range_m: 1.5
+    behavior_hide_pivot_min_m: 0.6     # 상대가 이보다 가까우면 돌 시간이 없어 지금 동작(후진하며 돌기)을 쓴다
 
     # 상대 추적 (mission2/tracker.py, 등속 Kalman). 노트북 합성 시험으로 정한 출발값이다
     tracker_measurement_sigma_m: 0.08
