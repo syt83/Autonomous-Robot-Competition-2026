@@ -203,8 +203,13 @@ class Mission2Controller:
         self._avoiding = False
         self.ownership_state = "UNKNOWN"
 
-    def step(self, obs: Mission2Input) -> Mission2Command:
-        """Return one bounded command; all sensor loss paths fail stopped."""
+    def override(self, obs: Mission2Input) -> Optional[Mission2Command]:
+        """Safety rules checked before any FSM state, in priority order.
+
+        SAFE_STOP (invalid time, stale LiDAR or boundary) > EDGE_ESCAPE > AVOID.
+        Also IDLE when disabled and FINISHED after the match timer. Returns None
+        when no rule applies, so the caller runs the current state's behavior.
+        """
         c = self.cfg
         if not self._finite(obs.now_s):
             return self._stop("SAFE_STOP", "invalid controller timestamp")
@@ -226,6 +231,33 @@ class Mission2Controller:
             return self._escape_edge(obs)
         if self._should_avoid(obs):
             return self._avoid(obs)
+        return None
+
+    def drive_toward(self, obs: Mission2Input, desired: float, speed: float,
+                     phase: str, reason: str) -> Mission2Command:
+        """Head for a robot-frame bearing through a clear sector, at up to `speed`.
+
+        Unlike the seek/approach paths this is not capped by max_speed_mps, so
+        RUSH can use the full drive speed. Slows near obstacles and stops when
+        every sector toward the goal is blocked.
+        """
+        c = self.cfg
+        heading, clearance = self._safe_heading(obs, desired)
+        if heading is None:
+            return self._stop(phase + "_BLOCKED", "no clear sector toward goal")
+        error = self._wrap(heading)
+        turn = self._clamp(c.heading_kp * error, c.max_turn_rps)
+        if abs(error) > c.pivot_angle_rad:
+            return Mission2Command(phase, 0.0, turn, reason + "; rotate first")
+        scale = min(1.0, max(0.0, (clearance - c.obstacle_stop_m) / c.speed_clearance_m))
+        return Mission2Command(phase, speed * scale, turn, reason)
+
+    def step(self, obs: Mission2Input) -> Mission2Command:
+        """Return one bounded command; all sensor loss paths fail stopped."""
+        c = self.cfg
+        command = self.override(obs)
+        if command is not None:
+            return command
 
         if obs.possession is not None and not isinstance(obs.possession, bool):
             return self._stop("VERIFY", "malformed possession state; hold position")
@@ -387,9 +419,15 @@ class Mission2Controller:
         if not candidates:
             return self._stop("EDGE_STOP", "near elimination line; no verified escape corridor")
         _, heading, clearance = min(candidates)
+        # Back away when the inward direction is behind us. Pivoting first leaves us
+        # standing still while a pusher drives us over the line (test/hold_sim.py).
+        backward = abs(heading) > math.pi / 2.0
         if self._nearest_threat(obs) < c.avoid_start_m:
-            return self._evasive_command("EDGE_ESCAPE", heading, clearance, False,
+            return self._evasive_command("EDGE_ESCAPE", heading, clearance, backward,
                                          "object close to the line; leave at evasion speed")
+        if backward:
+            return self._evasive_command("EDGE_ESCAPE", heading, clearance, True,
+                                         "reverse toward arena interior")
         return self._heading_command("EDGE_ESCAPE", heading, c.escape_speed_mps,
                                      clearance, "retreat toward arena interior")
 

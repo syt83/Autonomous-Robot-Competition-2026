@@ -9,7 +9,11 @@ def test_mission2_driving_scenario(scenario):
     trace = run_scenario(scenario)
 
     for _, command, _ in trace:
-        assert 0.0 <= command.linear_mps <= controller_config.max_speed_mps
+        if command.phase == "EDGE_ESCAPE":
+            # backs straight away from a line ahead instead of pivoting (controller._escape_edge)
+            assert abs(command.linear_mps) <= controller_config.avoid_speed_mps
+        else:
+            assert 0.0 <= command.linear_mps <= controller_config.max_speed_mps
         assert abs(command.angular_rps) <= controller_config.max_turn_rps
         if command.phase in {
             "SAFE_STOP", "EDGE_STOP", "CROWD_HOLD", "OWNERSHIP_CONFLICT",

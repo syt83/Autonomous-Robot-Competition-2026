@@ -1,10 +1,16 @@
-"""ROS adapter for the reusable camera/gripper pipeline and Mission 2 strategy.
+"""임무 2 경기 노드 mission2_node. 설계: docs/architecture/mission2/fsm.md
 
-The elimination line comes from two sources, the camera's /perception/boundary
-point and the LiDAR wall fit, and the nearer one is used so that one wrong source
-cannot move the line farther away. Only when neither is fresh does
-Mission2Controller return SAFE_STOP and this node publish zero velocity.
+매 주기:
+  1. 센서를 모아 Mission2Input을 만든다.
+  2. Mission2Fsm.step()으로 상태(RUSH, HOLD, ROAM, SCAN, APPROACH)를 정한다.
+  3. Mission2Controller.override()가 안전 규칙(SAFE_STOP > EDGE_ESCAPE > AVOID)으로 명령을 내면 그것을 보낸다.
+  4. 아니면 상태의 동작을 보낸다. RUSH·APPROACH의 정렬·서행·집기는 cube_perception의 Approach 상태 머신이 한다.
+
+탈락선은 카메라 /perception/boundary와 LiDAR 벽 추정 중 더 가까운 값을 쓴다. 한쪽이 틀려도 선이 멀어지지 않게 하기 위해서다.
+둘 다 없으면 SAFE_STOP으로 멈춘다.
+큐브 확보 여부는 /gripper_node/state(HOLDING, LOST 등)를 계속 받아 판단한다.
 """
+import json
 import math
 from dataclasses import fields
 from pathlib import Path
@@ -21,7 +27,10 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
+from mission2.behaviors import BehaviorConfig, Behaviors
 from mission2.field import FieldConfig, estimate_field
+from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State, to_odom
+from mission2.tracker import OpponentTracker, TrackerConfig
 from mission2.controller import (
     Mission2Config,
     Mission2Controller,
@@ -50,6 +59,8 @@ class Mission2Node(Node):
         self.declare_parameter('gripper_open_service', '/gripper_node/open')
         self.declare_parameter('gripper_close_service', '/gripper_node/close')
         self.declare_parameter('gripper_timeout_s', 5.0)
+        self.declare_parameter('gripper_state_topic', '/gripper_node/state')
+        self.declare_parameter('gripper_state_max_age_s', 1.0)
         camera_share = Path(get_package_share_directory('cube_perception'))
         share = Path(get_package_share_directory('mission2'))
         self.declare_parameter('approach_config', str(camera_share / 'config' / 'approach.yaml'))
@@ -65,10 +76,20 @@ class Mission2Node(Node):
             field.name: self.get_parameter(f'field_{field.name}').value for field in fields(FieldConfig)
         })
 
+        fsm_cfg = self._prefixed_config('fsm_', FsmConfig)
+        behavior_cfg = self._prefixed_config('behavior_', BehaviorConfig)
+        tracker_cfg = self._prefixed_config('tracker_', TrackerConfig)
+
         cfg = Mission2Config(**{
             field.name: self.get_parameter(field.name).value for field in fields(Mission2Config)
         })
         self.controller = Mission2Controller(cfg)
+        self.fsm = Mission2Fsm(fsm_cfg)
+        self.behaviors = Behaviors(self.controller, behavior_cfg)
+        self.tracker = OpponentTracker(tracker_cfg)
+        self.gripper_state = None
+        self.gripper_state_at = None
+        self.capture_failed_event = False
         self.approach = Approach(self._load_approach_config())
         self.enabled = False
         self.start_requested = bool(self.get_parameter('start_enabled').value)
@@ -95,6 +116,8 @@ class Mission2Node(Node):
 
         self.cmd_pub = self.create_publisher(TwistStamped, 'cmd_vel_approach', 10)
         self.status_pub = self.create_publisher(String, '~/status', 10)
+        # 확정된 상대 추적 (JSON: id, x, y, vx, vy, unseen_s). 실기 확인·녹화용
+        self.opponents_pub = self.create_publisher(String, '~/opponents', 10)
         self.create_subscription(Cube, self.get_parameter('cube_topic').value, self.on_cube, 10)
         self.create_subscription(PointStamped, self.get_parameter('boundary_topic').value,
                                  self.on_boundary, 10)
@@ -102,6 +125,8 @@ class Mission2Node(Node):
                                  self.on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, self.get_parameter('odom_topic').value,
                                  self.on_odom, qos_profile_sensor_data)
+        self.create_subscription(String, self.get_parameter('gripper_state_topic').value,
+                                 self.on_gripper_state, 10)
         self.create_service(SetBool, '~/enable', self.on_enable)
         self.open_client = self.create_client(Trigger, self.get_parameter('gripper_open_service').value)
         self.close_client = self.create_client(Trigger, self.get_parameter('gripper_close_service').value)
@@ -145,6 +170,16 @@ class Mission2Node(Node):
         )
         self.field = estimate_field(self.lidar_points, self.field_cfg)
         self.scan_received_at = self.now()
+        if self.pose is not None:
+            ahead = self.field_cfg.axle_ahead_of_lidar_m
+            centres = [to_odom(self.pose, x - ahead, y) for x, y in self.field.threat_centers]
+            self.tracker.update(self.scan_received_at, centres)
+        # 출발 전에도 낸다. 실기에서 상대가 어떻게 잡히는지 미리 볼 수 있게
+        self._publish_opponents(self.tracker.confirmed(self.scan_received_at))
+
+    def on_gripper_state(self, msg):
+        self.gripper_state = msg.data
+        self.gripper_state_at = self.now()
 
     def on_odom(self, msg):
         q = msg.pose.pose.orientation
@@ -163,6 +198,7 @@ class Mission2Node(Node):
             self.fault = ''
             self.controller.reset()
             self.approach.stop()
+            self.fsm.stop(self.now())
             self._publish(0.0, 0.0)
             response.success, response.message = True, 'disabled'
             return response
@@ -209,15 +245,11 @@ class Mission2Node(Node):
         self.enabled = self.start_requested
         self.controller.reset()
         self.approach.start()
-        self.get_logger().info('Mission 2 시작 준비 완료')
+        self.fsm.start(self.now())
+        self.get_logger().info('Mission 2 출발: RUSH')
 
     def _request_close(self):
         if self.capture_pending:
-            return
-        if self.capture_attempts >= int(self.controller.cfg.capture_retry_limit) + 1:
-            self.enabled = False
-            self.fault = 'capture retry limit reached; stopped for safety'
-            self.get_logger().error(self.fault)
             return
         if not self.close_client.service_is_ready():
             self.fault = 'gripper close service unavailable'
@@ -263,13 +295,7 @@ class Mission2Node(Node):
             self._publish(0.0, 0.0)
             return
         self.possession = False
-        self.get_logger().warn(f'큐브 미확보: {result.message}; 그리퍼를 열고 재접근')
-        if self.capture_attempts >= int(self.controller.cfg.capture_retry_limit) + 1:
-            self.enabled = False
-            self.fault = 'capture retry limit reached; stopped after empty grasp'
-            self.get_logger().error(self.fault)
-            self._publish(0.0, 0.0)
-            return
+        self.get_logger().warn(f'큐브 미확보: {result.message}; 그리퍼를 열고 FSM이 다음 상태를 정함')
         if self.open_client.service_is_ready():
             self.capture_started_at = self.now()
             future = self.open_client.call_async(Trigger.Request())
@@ -297,16 +323,17 @@ class Mission2Node(Node):
             self._publish(0.0, 0.0)
         else:
             self.approach.missed(self.now())
+            self.capture_failed_event = True
 
     def on_timer(self):
         if not self.enabled or self.fault:
             self._publish(0.0, 0.0)
-            self._publish_status('SAFE_STOP' if self.fault else 'IDLE', self.fault)
+            self._publish_status(self.fsm.state, 'SAFE_STOP' if self.fault else 'IDLE', self.fault)
             return
         if (self.pose is None or self.pose_received_at is None
             or self.now() - self.pose_received_at > float(self.get_parameter('odom_max_age_s').value)):
             self._publish(0.0, 0.0)
-            self._publish_status('SAFE_STOP', 'odometry missing or stale')
+            self._publish_status(self.fsm.state, 'SAFE_STOP', 'odometry missing or stale')
             return
         if (self.capture_pending and self.capture_started_at is not None
             and self.now() - self.capture_started_at > float(self.get_parameter('gripper_timeout_s').value)):
@@ -316,11 +343,11 @@ class Mission2Node(Node):
             self.fault = 'gripper close timeout; stopped for manual inspection'
             self.get_logger().error(self.fault)
             self._publish(0.0, 0.0)
-            self._publish_status('SAFE_STOP', self.fault)
+            self._publish_status(self.fsm.state, 'SAFE_STOP', self.fault)
             return
         if self.capture_pending:
             self._publish(0.0, 0.0)
-            self._publish_status('CAPTURE_PENDING', 'waiting for gripper confirmation')
+            self._publish_status(self.fsm.state, 'CAPTURE_PENDING', 'waiting for gripper confirmation')
             return
 
         now = self.now()
@@ -332,6 +359,7 @@ class Mission2Node(Node):
             boundary_lines += ((boundary_distance, boundary_bearing),)
         cube = self.cube
         tracked = cube is not None and cube.state == Cube.TRACKING
+        fresh_cube = cube if (tracked and cube_age <= float(self.get_parameter('cube_timeout').value)) else None
         field = self.field
         obs = Mission2Input(
             now_s=now,
@@ -345,7 +373,9 @@ class Mission2Node(Node):
             boundary_all_round=all_round,
             boundary_lines=boundary_lines,
             threats=field.threats if field is not None else (),
-            avoid_suppressed=self._cube_committed(tracked, cube, cube_age),
+            # HOLD 탈출은 상대를 직접 피하므로 AVOID를 끈다 (behaviors.escape). EDGE_ESCAPE는 그대로다
+            avoid_suppressed=(self._cube_committed(tracked, cube, cube_age)
+                              or (self.fsm.state is State.HOLD and self.fsm.hold_phase is HoldPhase.ESCAPE)),
             cube_age_s=cube_age,
             cube_range_m=float(cube.distance) if tracked else None,
             cube_bearing_rad=float(cube.bearing) if tracked else None,
@@ -353,28 +383,126 @@ class Mission2Node(Node):
             possession=self.possession,
             pose_xy_m=self.pose_xy,
             pose_yaw_rad=self.pose[2] if self.pose is not None else None,
-            # No validated opponent classifier is wired yet. Their bodies still
-            # appear as LiDAR obstacles in clearances_m, so movement is conservative.
-            opponents=(),
         )
-        command = self.controller.step(obs)
-        boundary_override = command.phase.startswith((
-            'EDGE_', 'SAFE_', 'STUCK_', 'RECOVERY_', 'OBSTACLE_STOP', 'CAPTURE_STOP',
-            'OWNERSHIP_', 'OPPONENT_', 'CROWD_', 'AVOID_'
+
+        # 1) 상태 전환
+        cube_xy = to_odom(self.pose, float(fresh_cube.x), float(fresh_cube.y)) if fresh_cube else None
+        opponents = self.tracker.confirmed(now)
+        threats_xy = tuple(o.xy for o in opponents)
+        before, before_phase = self.fsm.state, self.fsm.hold_phase
+        park_available = True
+        if self.fsm.state is State.HOLD and self.fsm.hold_phase is HoldPhase.ESCAPE:
+            park_available = self.behaviors.choose_park(self.pose, opponents, self.fsm.cfg.after_escape)
+        state = self.fsm.step(FsmInput(
+            now_s=now,
+            pose_xy=self.pose_xy,
+            gripper=self._gripper_now(now),
+            cube_xy=cube_xy,
+            threats_xy=threats_xy,
+            capture_failed=self.capture_failed_event,
+            approach_committed=self.approach.phase in ('CREEP', 'CAPTURED'),
+            scan_done=self.behaviors.scan_done,
+            opponents=opponents,
+            at_park=self.behaviors.at_park,
+            park_available=park_available,
         ))
-        if boundary_override or command.phase in ('DEFEND', 'FINISHED', 'VERIFY', 'IDLE'):
+        self.capture_failed_event = False
+        if state is not before:
+            self._on_state_change(before, state)
+        elif self.fsm.hold_phase is not before_phase:
+            self.get_logger().info(f'HOLD {before_phase.value} → {self.fsm.hold_phase.value}: {self.fsm.reason}'
+                                   f' (대기 자리 {self.behaviors.park_index}번)')
+
+        # 2) 안전 규칙이 먼저
+        command = self.controller.override(obs)
+        if command is not None:
             self._publish(command.linear_mps, command.angular_rps)
+            self._publish_status(state, command.phase, command.reason)
+            return
+
+        # 3) 상태의 동작
+        if state in (State.RUSH, State.APPROACH):
+            command = self._approach_or(state, obs, fresh_cube, cube_xy, now)
+        elif state is State.HOLD:
+            phase = self.fsm.hold_phase
+            if phase is HoldPhase.ESCAPE:
+                command = self.behaviors.escape(obs, self.pose, opponents)
+            elif phase is HoldPhase.PARK:
+                command = self.behaviors.park(obs, self.pose)
+            else:
+                command = self.behaviors.return_to_park(obs, self.pose)
+        elif state is State.SCAN:
+            command = self.behaviors.scan(obs, self.pose)
         else:
-            fresh_cube = cube if (tracked and cube_age <= float(self.get_parameter('cube_timeout').value)) else None
+            command = self.behaviors.roam(obs, self.pose, self.fsm.center)
+        if command is not None:
+            self._publish(command.linear_mps, command.angular_rps)
+            self._publish_status(state, command.phase, command.reason)
+
+    def _approach_or(self, state, obs, fresh_cube, cube_xy, now):
+        """Approach 상태 머신이 제어를 잡으면 그 명령을, 아니면 RUSH 돌진이나 큐브 찾기 명령을 돌려준다.
+
+        RUSH에서는 큐브가 behavior_rush_handoff_m 안에 보이거나 Approach가 이미 정렬·접근 중일 때만 넘긴다.
+        그 밖에서는 rush_speed로 곧게 간다. Approach는 저속(mission2_approach.yaml)이라 멀리서 쓰면 늦다.
+        """
+        handoff = (state is State.APPROACH
+                   or self.approach.phase in ('ALIGN', 'APPROACH', 'CREEP', 'CAPTURED')
+                   or (fresh_cube is not None
+                       and float(fresh_cube.distance) <= self.behaviors.cfg.rush_handoff_m))
+        if handoff:
             approach_command = self.approach.step(fresh_cube, self.pose, self.lidar_points, now)
             if self.approach.phase == 'CAPTURED' and not self.capture_pending:
                 self._request_close()
                 self._publish(0.0, 0.0)
-            elif approach_command is not None:
+                self._publish_status(state, 'CAPTURE', 'closing gripper')
+                return None
+            if approach_command is not None:
                 self._publish(approach_command.linear, approach_command.angular)
+                self._publish_status(state, 'APPROACH_' + self.approach.phase, self.approach.reason)
+                return None
+        if state is State.RUSH:
+            return self.behaviors.rush(obs, self.pose, cube_xy or self.fsm.center)
+        return self.behaviors.search_cube(self.pose, self.approach.cube_odom)
+
+    def _on_state_change(self, before, state):
+        self.get_logger().info(f'상태 {before.value} → {state.value}: {self.fsm.reason}')
+        if state in (State.RUSH, State.APPROACH):
+            if self.approach.phase in ('IDLE', 'DONE'):
+                self.approach.start()
+        elif not self.capture_pending:
+            self.approach.stop()
+        if state is State.SCAN:
+            self.behaviors.start_scan()
+        if state is State.HOLD:
+            self.behaviors.reset_park()
+        if before is State.HOLD and state is not State.HOLD:
+            # 빼앗긴 뒤 다시 잡을 수 있게 집게를 연다
+            self.possession = False
+            if self.open_client.service_is_ready():
+                self.open_client.call_async(Trigger.Request())
             else:
-                self._publish(command.linear_mps, command.angular_rps)
-        self._publish_status(command.phase, command.reason)
+                self.get_logger().warn('그리퍼 열기 서비스가 없어 놓친 뒤 집게를 열지 못함')
+
+    def _gripper_now(self, now):
+        """/gripper_node/state가 최근 값이면 그것을, 아니면 닫기 서비스 결과로 판단한 값을 쓴다."""
+        max_age = float(self.get_parameter('gripper_state_max_age_s').value)
+        if self.gripper_state is not None and now - self.gripper_state_at <= max_age:
+            return self.gripper_state
+        if self.possession is True:
+            return 'HOLDING'
+        return None
+
+    def _publish_opponents(self, opponents):
+        data = [dict(id=o.track_id, x=round(o.x, 3), y=round(o.y, 3), vx=round(o.vx, 3),
+                     vy=round(o.vy, 3), unseen_s=round(o.unseen_s, 2)) for o in opponents]
+        self.opponents_pub.publish(String(data=json.dumps(data)))
+
+    def _prefixed_config(self, prefix, config_type):
+        defaults = config_type()
+        for field in fields(config_type):
+            self.declare_parameter(prefix + field.name, getattr(defaults, field.name))
+        return config_type(**{field.name: self.get_parameter(prefix + field.name).value
+                              for field in fields(config_type)})
 
     def _nearest_boundary(self, now, scan_age):
         """Return (distance, bearing, age, all_round) of the nearer fresh boundary source."""
@@ -421,9 +549,12 @@ class Mission2Node(Node):
         msg.twist.angular.z = float(angular)
         self.cmd_pub.publish(msg)
 
-    def _publish_status(self, phase, reason):
-        ownership = self.controller.ownership_state
-        self.status_pub.publish(String(data=f'{phase} ownership={ownership}: {reason}'))
+    def _publish_status(self, state, phase, reason=''):
+        """예: "RUSH APPROACH_ALIGN: 큐브 확정", "HOLD/PARK PARK_WAIT: ...". state는 FSM 상태, phase는 그 순간 명령의 이름."""
+        name = state.value if isinstance(state, State) else str(state)
+        if state is State.HOLD and self.fsm.hold_phase is not None:
+            name += '/' + self.fsm.hold_phase.value
+        self.status_pub.publish(String(data=f'{name} {phase}: {reason}'))
 
 
 def main(args=None):

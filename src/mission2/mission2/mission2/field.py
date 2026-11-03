@@ -41,6 +41,9 @@ class FieldEstimate:
     walls: Tuple[Tuple[float, float], ...] = ()
     # (distance_m, bearing_rad) from the axle to all four lines; corners need more than the nearest.
     boundary_lines: Tuple[Tuple[float, float], ...] = ()
+    # Centre of the visible points of each object as (forward_m, left_m) from the LiDAR centre,
+    # in the same order as threats. Steadier than the nearest point for tracking (tracker.py).
+    threat_centers: Tuple[Tuple[float, float], ...] = ()
 
 
 def _wall_angle(points: np.ndarray, bin_m: float) -> float:
@@ -102,9 +105,10 @@ def _axis_span(offsets: Sequence[float], coord: np.ndarray, cfg: FieldConfig):
     return None if best is None else (best[2], best[3])
 
 
-def _clusters(points: np.ndarray, cfg: FieldConfig) -> Tuple[Tuple[float, float], ...]:
+def _clusters(points: np.ndarray, cfg: FieldConfig):
+    """Return (nearest points as (range, bearing), centres as (x, y)) of each object, nearest first."""
     if len(points) == 0:
-        return ()
+        return (), ()
     angles = np.arctan2(points[:, 1], points[:, 0])
     ordered = points[np.argsort(angles)]
     gaps = np.hypot(*(ordered - np.roll(ordered, 1, axis=0)).T) > cfg.cluster_gap_m
@@ -121,8 +125,11 @@ def _clusters(points: np.ndarray, cfg: FieldConfig) -> Tuple[Tuple[float, float]
             continue
         ranges = np.hypot(group[:, 0], group[:, 1])
         nearest = group[int(np.argmin(ranges))]
-        out.append((float(ranges.min()), math.atan2(float(nearest[1]), float(nearest[0]))))
-    return tuple(sorted(out))
+        centre = group.mean(axis=0)
+        out.append(((float(ranges.min()), math.atan2(float(nearest[1]), float(nearest[0]))),
+                    (float(centre[0]), float(centre[1]))))
+    out.sort()
+    return tuple(o[0] for o in out), tuple(o[1] for o in out)
 
 
 def estimate_field(points_xy, cfg: Optional[FieldConfig] = None) -> FieldEstimate:
@@ -130,7 +137,8 @@ def estimate_field(points_xy, cfg: Optional[FieldConfig] = None) -> FieldEstimat
     cfg = cfg or FieldConfig()
     points = np.asarray(points_xy, dtype=float).reshape(-1, 2)
     if len(points) < 30:
-        return FieldEstimate(False, threats=_clusters(points, cfg))
+        threats, centers = _clusters(points, cfg)
+        return FieldEstimate(False, threats=threats, threat_centers=centers)
     angle = _wall_angle(points, cfg.wall_bin_m)
     c, s = math.cos(angle), math.sin(angle)
     u = points[:, 0] * c + points[:, 1] * s
@@ -138,7 +146,8 @@ def estimate_field(points_xy, cfg: Optional[FieldConfig] = None) -> FieldEstimat
     span_u = _axis_span(_wall_offsets(u, v, cfg), u, cfg)
     span_v = _axis_span(_wall_offsets(v, u, cfg), v, cfg)
     if span_u is None or span_v is None:
-        return FieldEstimate(False, threats=_clusters(points, cfg))
+        threats, centers = _clusters(points, cfg)
+        return FieldEstimate(False, threats=threats, threat_centers=centers)
 
     walls = ((angle, span_u[1]), (angle + math.pi, -span_u[0]),
              (angle + math.pi / 2.0, span_v[1]), (angle - math.pi / 2.0, -span_v[0]))
@@ -151,4 +160,5 @@ def estimate_field(points_xy, cfg: Optional[FieldConfig] = None) -> FieldEstimat
     distance, bearing = min(lines)
     inside = ((u > span_u[0] + cfg.wall_clear_m) & (u < span_u[1] - cfg.wall_clear_m)
               & (v > span_v[0] + cfg.wall_clear_m) & (v < span_v[1] - cfg.wall_clear_m))
-    return FieldEstimate(True, distance, bearing, _clusters(points[inside], cfg), walls, tuple(lines))
+    threats, centers = _clusters(points[inside], cfg)
+    return FieldEstimate(True, distance, bearing, threats, walls, tuple(lines), centers)

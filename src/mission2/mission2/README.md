@@ -7,8 +7,11 @@
 | 위치 | 내용 | Pi로 보냄 |
 |---|---|---|
 | `mission2/node.py` | 경기 노드 `mission2_node`. 카메라 큐브·경계, LiDAR, 오도메트리, 그리퍼 서비스를 판단 로직에 연결한다 | 보냄 |
-| `mission2/controller.py` | ROS 없는 판단 로직 `Mission2Controller` (가장자리 탈출, 상대 회피, 큐브 접근, 확보 후 수비) | 보냄 |
-| `mission2/field.py` | LiDAR 점으로 경기장 벽을 맞춰 탈락선 4개와 벽이 아닌 물체(상대)를 추정 | 보냄 |
+| `mission2/fsm.py` | 상태 전환 `Mission2Fsm` (RUSH, HOLD, ROAM, SCAN, APPROACH). 명령은 내지 않는다 | 보냄 |
+| `mission2/behaviors.py` | 상태별 주행. RUSH·SCAN·HOLD 대기(RETURN·PARK)는 구현, HOLD 탈출(ESCAPE)·ROAM은 자율주행 담당 코드가 들어갈 자리(임시 동작) | 보냄 |
+| `mission2/tracker.py` | 상대 추적 `OpponentTracker` (등속 Kalman, 오도메트리 위치·속도). `~/opponents` 토픽으로 결과를 낸다 | 보냄 |
+| `mission2/controller.py` | 안전 규칙 `override()` (SAFE_STOP > EDGE_ESCAPE > AVOID)와 주행 도우미. 예전 단일 판단 로직 `step()`도 남아 있다 | 보냄 |
+| `mission2/field.py` | LiDAR 점으로 경기장 벽을 맞춰 탈락선 4개와 벽이 아닌 물체(상대)의 가장 가까운 점·중심을 추정 | 보냄 |
 | `config/mission2.yaml` | 노드·판단 로직 파라미터. 현장 조정값은 여기에 둔다 | 보냄 |
 | `config/mission2_approach.yaml` | 임무 1 큐브 접근(`cube_perception/config/approach.yaml`) 위에 덮어쓰는 임무 2 값 | 보냄 |
 | `config/gripper_mission2.yaml` | 그리퍼(`cube_perception/config/gripper.yaml`) 위에 덮어쓰는 임무 2 값 | 보냄 |
