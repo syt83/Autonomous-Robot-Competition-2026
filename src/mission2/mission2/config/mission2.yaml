@@ -73,6 +73,9 @@ mission2_node:
     # 출발 칸 중심에서 중앙을 바라보고 놓았을 때 본 큐브 위치 (전방, 좌측). 다른 방향으로 놓으면 바꾼다
     fsm_center_x_m: 1.70
     fsm_center_y_m: 0.0
+    # true면 큐브를 포기하지 않는다 (RUSH 포기·APPROACH 양보를 끄고, 큐브가 보이면 상대 옆이어도 다시 간다).
+    # 전략 시뮬레이션(fsm.md 4절 '빈 곳 대기'): 포기 있음 승률 6%, 포기 없음 48~54%. 아래 rush_abort 세 값은 false일 때만 쓴다
+    fsm_contest_cube: true
     fsm_rush_abort_radius_m: 0.5     # 큐브 이 안에 우리보다 가까운 상대가 있으면 돌진 포기
     fsm_rush_abort_cube_moved_m: 0.3 # 큐브가 이만큼 움직이면 돌진 포기 (상대가 잡아 감)
     fsm_rush_timeout_s: 15.0         # 출발 뒤 이 시간 안에 못 잡으면 돌진 포기
@@ -119,6 +122,33 @@ mission2_node:
     behavior_escape_line_weight: 2.0
     behavior_escape_keep_bonus_m: 0.05 # 지난번 방향을 조금 더 쳐줘 두 방향 사이를 오가지 않게
     behavior_roam_turn_rps: 0.5
+    # HOLD에서 설 자리: corner(구석 대기 자리, 위 park_*와 임시 탈출) | free(경기장 안쪽 빈 곳에 서고 탈출도 빈 곳으로)
+    # free는 free_spot.py. 비교 결과는 fsm.md 4절 '빈 곳 대기'
+    # free 자리는 오도메트리로만 맞춘다 (가까운 두 탈락선이 없어 LiDAR로 다시 잡지 않는다)
+    behavior_hold_spot: free
+    behavior_free_center_min_m: 0.7    # 중앙에서 이 안은 고르지 않는다
+    behavior_free_grid_m: 0.2          # 후보 점 간격 (두 탈락선에서 park_line_m 안쪽)
+    behavior_free_replan_s: 1.0        # RETURN·PARK 중 다시 고르는 간격
+    behavior_free_escape_replan_s: 0.2 # ESCAPE 중 다시 고르는 간격
+    behavior_free_hysteresis: 0.3      # 지금 목표보다 이만큼 좋아야 바꾼다
+    # 빈 곳 비용 가중치 (free_spot.py 설명). 전략 시뮬레이션에서 쓴 값과 같다
+    behavior_free_w_move: 0.3
+    behavior_free_w_line: 40.0
+    behavior_free_line_soft_m: 0.6
+    behavior_free_w_threat: 4.0
+    behavior_free_threat_scale_m: 0.35
+    behavior_free_predict_s: 0.6
+    behavior_free_opp_speed_mps: 0.3
+    behavior_free_w_race: 1.5
+    behavior_free_race_safety_s: 1.5
+    behavior_free_w_center_side: 3.0   # 가까운 상대보다 바깥쪽(탈락선 쪽)에 서면 감점
+    behavior_free_side_scale_m: 0.8
+    behavior_free_w_path: 6.0
+    behavior_free_path_clear_m: 0.4
+    # 곧 부딪힐 상대(0.5 m 안, 0.12 m/s 넘게 다가옴)는 목표점 대신 바로 비킨다: 상대 반대쪽 + gain × 중앙 쪽
+    behavior_free_shield_dist_m: 0.5
+    behavior_free_shield_closing_mps: 0.12
+    behavior_free_shield_center_gain: 1.0
 
     # 상대 추적 (mission2/tracker.py, 등속 Kalman). 노트북 합성 시험으로 정한 출발값이다
     tracker_measurement_sigma_m: 0.08
