@@ -110,6 +110,10 @@ class BehaviorConfig:
     free_shield_dist_m: float = 0.5
     free_shield_closing_mps: float = 0.12
     free_shield_center_gain: float = 1.0
+    # 비키는 방향이 뒤쪽인데 상대가 앞(큐브 쪽) 이 각도 안에 있으면, 똑바로 후진하지 않고 후진하면서 앞을 상대 반대쪽으로
+    # free_shield_turn_rps로 돌린다. 똑바로 후진하면 큐브를 상대 쪽으로 내민 채 붙어 다녀 빼앗겼다 (hold_sim chase1, 5판 중 4판)
+    free_shield_front_deg: float = 70.0
+    free_shield_turn_rps: float = 1.5
 
     def __post_init__(self):
         values = (self.rush_speed_mps, self.rush_handoff_m, self.scan_turn_rps, self.search_turn_rps,
@@ -135,7 +139,8 @@ class BehaviorConfig:
         if self.hold_spot not in HOLD_SPOTS:
             raise ValueError(f'hold_spot must be one of {HOLD_SPOTS}')
         free = (self.free_center_min_m, self.free_grid_m, self.free_replan_s, self.free_escape_replan_s,
-                self.free_threat_scale_m, self.free_opp_speed_mps, self.free_side_scale_m, self.free_shield_dist_m)
+                self.free_threat_scale_m, self.free_opp_speed_mps, self.free_side_scale_m, self.free_shield_dist_m,
+                self.free_shield_front_deg, self.free_shield_turn_rps)
         if not all(math.isfinite(v) and v > 0.0 for v in free):
             raise ValueError('free spot distances and times must be finite and positive')
         weights = (self.free_hysteresis, self.free_w_move, self.free_w_line, self.free_line_soft_m,
@@ -443,7 +448,10 @@ class Behaviors:
             return Mission2Command('ESCAPE_WAIT', 0.0, 0.0, 'odometry missing')
         self._replan_free(obs, pose, opponents, c.free_escape_replan_s, c.escape_speed_mps)
         shield = self._shield_heading(pose, opponents)
+        shield_from = None
         if shield is not None:
+            o = self._shield_opponent(pose, opponents)
+            shield_from = _wrap(math.atan2(o.y - pose[1], o.x - pose[0]) - pose[2])   # 상대의 로봇 기준 방위
             # 곧 부딪힐 상대: 상대 반대쪽과 중앙 쪽을 더한 방향으로 바로 비킨다 (목표점을 고를 겨를이 없다)
             distance, rel = math.inf, _wrap(shield - pose[2])
             phase, reason = 'ESCAPE_SHIELD', 'opponent about to hit; away and toward the centre'
@@ -459,6 +467,11 @@ class Behaviors:
             return Mission2Command('ESCAPE_BLOCKED', 0.0, 0.0, 'something between us and the free spot')
         turn = max(-cc.max_turn_rps, min(cc.max_turn_rps, cc.heading_kp * travel))
         scale = min(1.0, max(0.0, (clearance - cc.obstacle_stop_m) / cc.speed_clearance_m))
+        if backward and shield_from is not None and abs(shield_from) < math.radians(c.free_shield_front_deg):
+            # 상대가 큐브 쪽에 있다: 후진하면서 앞을 상대 반대쪽으로 돌려 큐브가 상대에게서 돌아서게 한다
+            turn = -math.copysign(c.free_shield_turn_rps, shield_from)
+            return Mission2Command('ESCAPE_SHIELD_BACK_TURN', -c.escape_speed_mps * scale, turn,
+                                   f'{reason}; turn the cube away from it ({math.degrees(shield_from):.0f} deg)')
         speed = min(c.escape_speed_mps, c.return_kp * distance) * scale * max(0.0, math.cos(travel))
         return Mission2Command(phase + ('_BACK' if backward else ''), -speed if backward else speed, turn,
                                f'{reason}, {math.degrees(rel):.0f} deg')
@@ -468,18 +481,27 @@ class Behaviors:
         (상대 반대쪽 단위 벡터 + free_shield_center_gain × 중앙 쪽 단위 벡터)의 방향 (오도메트리 rad). 없으면 None."""
         c = self.cfg
         here = (pose[0], pose[1])
-        threat = None
-        for o in opponents:
-            d = math.hypot(here[0] - o.x, here[1] - o.y)
-            if d < c.free_shield_dist_m and o.closing_speed(here) > c.free_shield_closing_mps:
-                if threat is None or d < threat[0]:
-                    threat = (d, (here[0] - o.x) / max(d, 1e-6), (here[1] - o.y) / max(d, 1e-6))
-        if threat is None:
+        o = self._shield_opponent(pose, opponents)
+        if o is None:
             return None
+        d = math.hypot(here[0] - o.x, here[1] - o.y)
+        threat = (d, (here[0] - o.x) / max(d, 1e-6), (here[1] - o.y) / max(d, 1e-6))
         cx, cy = self.free.center[0] - here[0], self.free.center[1] - here[1]
         cn = math.hypot(cx, cy) or 1.0
         return math.atan2(threat[2] + c.free_shield_center_gain * cy / cn,
                           threat[1] + c.free_shield_center_gain * cx / cn)
+
+    def _shield_opponent(self, pose, opponents: Sequence[Opponent]) -> Optional[Opponent]:
+        """free_shield_dist_m 안에서 free_shield_closing_mps보다 빠르게 다가오는 가장 가까운 상대. 없으면 None."""
+        c = self.cfg
+        here = (pose[0], pose[1])
+        best = None
+        for o in opponents:
+            d = math.hypot(here[0] - o.x, here[1] - o.y)
+            if d < c.free_shield_dist_m and o.closing_speed(here) > c.free_shield_closing_mps:
+                if best is None or d < best[0]:
+                    best = (d, o)
+        return None if best is None else best[1]
 
     def roam(self, obs: Mission2Input, pose, center: XY, opponents: Sequence[Opponent] = (),
              watch: Optional[XY] = None) -> Mission2Command:
