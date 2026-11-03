@@ -35,7 +35,7 @@ from mission2.behaviors import BehaviorConfig, Behaviors  # noqa: E402
 from mission2.controller import Mission2Config, Mission2Controller, Mission2Input, sector_clearances  # noqa: E402
 from mission2.field import FieldConfig, estimate_field  # noqa: E402
 from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State  # noqa: E402
-from mission2.tracker import OpponentTracker, TrackerConfig  # noqa: E402
+from mission2.tracker import OpponentTracker, TrackerConfig, avoid_flags  # noqa: E402
 
 OPPONENT_RADIUS = 0.18
 OPPONENT_SPEED = 0.35
@@ -191,6 +191,14 @@ class Episode:
             threats=est.threats, avoid_suppressed=self.fsm.hold_phase is HoldPhase.ESCAPE,
         )
         opponents = self.tracker.confirmed(self.t)
+        cc = self.controller.cfg
+        if cc.avoid_approaching_only:   # node._approaching_threats와 같다
+            ahead = self.field_cfg.axle_ahead_of_lidar_m
+            centres = [(pose[0] + (x - ahead) * math.cos(pose[2]) - y * math.sin(pose[2]),
+                        pose[1] + (x - ahead) * math.sin(pose[2]) + y * math.cos(pose[2]))
+                       for x, y in est.threat_centers]
+            flags = avoid_flags(centres, opponents, pose[:2], cc.avoid_closing_mps, cc.avoid_match_m)
+            obs.avoid_threats = tuple(t for t, keep in zip(est.threats, flags) if keep)
         park_available = True
         if self.fsm.hold_phase is HoldPhase.ESCAPE:
             park_available = self.behaviors.choose_park(pose, opponents, self.fsm.cfg.after_escape)

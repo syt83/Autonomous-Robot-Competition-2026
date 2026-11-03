@@ -77,6 +77,11 @@ class Mission2Config:
     avoid_clear_m: float = 0.7
     avoid_speed_mps: float = 0.22
     avoid_turn_rps: float = 1.5
+    # True면 AVOID는 다가오는 물체만 피한다 (node가 tracker.avoid_flags로 고른 avoid_threats).
+    # 멈춰 있거나 멀어지는 로봇은 피하지 않고 장애물로만 다룬다. EDGE_ESCAPE는 계속 모든 물체를 본다
+    avoid_approaching_only: bool = False
+    avoid_closing_mps: float = 0.1       # 이보다 빠르게 다가와야 "다가옴"
+    avoid_match_m: float = 0.35          # LiDAR 물체와 추적 상대를 같은 것으로 보는 거리
 
     def __post_init__(self):
         positive = (
@@ -86,7 +91,7 @@ class Mission2Config:
             self.capture_wait_s, self.capture_backoff_s, self.capture_failure_pause_s,
             self.speed_clearance_m, self.stuck_timeout_s,
             self.recovery_duration_s, self.avoid_start_m, self.avoid_speed_mps,
-            self.avoid_turn_rps,
+            self.avoid_turn_rps, self.avoid_match_m,
         )
         if not all(math.isfinite(x) and x > 0.0 for x in positive):
             raise ValueError("duration, age, and stopping parameters must be finite and positive")
@@ -145,6 +150,8 @@ class Mission2Input:
     boundary_lines: Tuple[Tuple[float, float], ...] = ()
     # True while committed to a cube close enough that backing off would lose it.
     avoid_suppressed: bool = False
+    # Objects AVOID reacts to, same form as threats. None means all threats (avoid_approaching_only off).
+    avoid_threats: Optional[Tuple[Tuple[float, float], ...]] = None
 
 
 @dataclass(frozen=True)
@@ -434,9 +441,13 @@ class Mission2Controller:
     def _nearest_threat(self, obs: Mission2Input) -> float:
         return min((rng for rng, _ in obs.threats), default=math.inf)
 
+    @staticmethod
+    def _avoid_targets(obs: Mission2Input):
+        return obs.threats if obs.avoid_threats is None else obs.avoid_threats
+
     def _should_avoid(self, obs: Mission2Input) -> bool:
         c = self.cfg
-        nearest = self._nearest_threat(obs)
+        nearest = min((rng for rng, _ in self._avoid_targets(obs)), default=math.inf)
         limit = c.avoid_clear_m if self._avoiding else c.avoid_start_m
         self._avoiding = nearest < limit and not obs.avoid_suppressed
         return self._avoiding
@@ -445,13 +456,14 @@ class Mission2Controller:
         c = self.cfg
         self._update_progress(obs, moving=False)
         away_x = away_y = 0.0
-        for rng, bearing in obs.threats:
+        targets = self._avoid_targets(obs)
+        for rng, bearing in targets:
             if rng < c.avoid_clear_m:
                 weight = 1.0 / max(rng, 0.05)
                 away_x -= weight * math.cos(bearing)
                 away_y -= weight * math.sin(bearing)
         away = math.atan2(away_y, away_x)
-        nearest_bearing = min(obs.threats)[1]
+        nearest_bearing = min(targets)[1]
         lines = self._near_lines(obs)
         near_line = [line for line in lines if line[0] <= c.edge_recover_m]
         inward = self._inward(near_line) if near_line else None

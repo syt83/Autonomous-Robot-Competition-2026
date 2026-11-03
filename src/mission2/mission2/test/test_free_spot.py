@@ -146,13 +146,24 @@ def step(fsm, t, **kw):
     return fsm.step(FsmInput(now_s=t, **kw))
 
 
-def test_contest_rush_ignores_rival_moved_cube_and_timeout():
+def test_contest_rush_ignores_rival_near_cube():
     fsm = contest()
     assert step(fsm, 1.0, threats_xy=[(1.9, 0.2)]) is State.RUSH
+    assert step(fsm, 2.0, gripper='HOLDING') is State.HOLD
+
+
+def test_contest_rush_still_hands_over_to_roam_when_cube_is_carried_off():
+    # 큐브가 안 보이는 채 중앙으로만 돌진하지 않게 (경기 시뮬레이션에서 5분 내내 RUSH에 갇혔다)
+    fsm = contest()
     step(fsm, 1.5, cube_xy=(1.7, 0.0))
-    assert step(fsm, 2.0, cube_xy=(1.7, 0.4)) is State.RUSH
-    assert step(fsm, 30.0) is State.RUSH
-    assert step(fsm, 31.0, gripper='HOLDING') is State.HOLD
+    assert step(fsm, 2.0, cube_xy=(1.7, 0.4)) is State.ROAM
+    # 큐브가 보이면 상대가 들고 있어도 바로 다시 간다
+    assert step(fsm, 2.1, cube_xy=(1.7, 0.4), threats_xy=[(1.7, 0.6)]) is State.APPROACH
+
+
+def test_contest_rush_times_out_to_roam():
+    fsm = contest(rush_timeout_s=15.0)
+    assert step(fsm, 15.0) is State.ROAM
 
 
 def test_contest_still_leaves_rush_on_empty_grasp():
@@ -172,3 +183,78 @@ def test_default_fsm_still_gives_up():
     fsm = Mission2Fsm()
     fsm.start(0.0)
     assert fsm.step(FsmInput(now_s=1.0, pose_xy=(0.0, 0.0), threats_xy=[(1.9, 0.2)])) is State.ROAM
+
+
+# --- ROAM 감시 자리 ---
+
+def test_roam_moves_to_a_watch_spot_near_the_cube():
+    b = Behaviors(Mission2Controller())
+    pose = (0.0, 0.0, 0.0)                       # 출발 자리, 큐브(중앙)는 1.7 m 앞
+    cmd = b.roam(observation(now_s=0.0), pose, CENTER)
+    assert cmd.phase in ('ROAM_MOVE', 'ROAM_TURN')
+    gx, gy = b.roam_spot.goal
+    assert math.hypot(gx - CENTER[0], gy - CENTER[1]) == pytest.approx(0.9, abs=0.2)
+
+
+def test_roam_watches_the_cube_once_there():
+    b = Behaviors(Mission2Controller())
+    b.roam(observation(now_s=0.0), (0.0, 0.0, 0.0), CENTER)
+    gx, gy = b.roam_spot.goal
+    look = math.atan2(CENTER[1] - gy, CENTER[0] - gx)
+    cmd = b.roam(observation(now_s=0.1), (gx, gy, look), CENTER)
+    assert cmd.phase == 'ROAM_WATCH' and cmd.linear_mps == 0.0 and cmd.angular_rps == 0.0
+
+
+def test_roam_watches_last_seen_cube_instead_of_centre():
+    b = Behaviors(Mission2Controller())
+    cube = (1.2, 0.9)
+    b.roam(observation(now_s=0.0), (0.0, 0.0, 0.0), CENTER, (), cube)
+    gx, gy = b.roam_spot.goal
+    assert math.hypot(gx - cube[0], gy - cube[1]) == pytest.approx(0.9, abs=0.25)
+
+
+def test_roam_moves_away_from_robot_at_watch_spot():
+    b = Behaviors(Mission2Controller())
+    first = b.roam_spot.plan((0.0, 0.0, 0.0), [], 0.2, 0.8, watch=CENTER)
+    b.roam_spot.reset()
+    # 그 감시 자리에 상대가 서 있다
+    other = b.roam_spot.plan((0.0, 0.0, 0.0), [opp(*first)], 0.2, 0.8, watch=CENTER)
+    assert math.hypot(other[0] - first[0], other[1] - first[1]) > 0.25
+
+
+# --- AVOID: 다가오는 로봇만 ---
+
+from mission2.controller import Mission2Config  # noqa: E402
+from mission2.tracker import avoid_flags  # noqa: E402
+
+
+def test_avoid_flags_skip_still_and_receding_robots():
+    here = (0.0, 0.0)
+    points = [(0.5, 0.0), (0.0, 0.5), (-0.5, 0.0), (0.0, -0.5)]
+    opponents = [opp(0.5, 0.0, vx=-0.3),        # 다가옴
+                 opp(0.0, 0.5),                 # 멈춤
+                 opp(-0.5, 0.0, vx=-0.3)]       # 멀어짐
+    # 넷째 점은 짝지을 확정 상대가 없다 (막 나타남) → 피한다
+    assert avoid_flags(points, opponents, here, 0.1, 0.35) == (True, False, False, True)
+
+
+def test_avoid_ignores_still_robot_when_approaching_only():
+    ctrl = Mission2Controller(Mission2Config(avoid_approaching_only=True))
+    still = observation(threats=((0.4, 0.0),), avoid_threats=())
+    assert ctrl.override(still) is None
+    coming = observation(threats=((0.4, 0.0),), avoid_threats=((0.4, 0.0),))
+    assert ctrl.override(coming).phase.startswith('AVOID')
+
+
+def test_avoid_uses_all_threats_without_filter():
+    ctrl = Mission2Controller()
+    assert ctrl.override(observation(threats=((0.4, 0.0),))).phase.startswith('AVOID')
+
+
+def test_rush_timeout_does_not_cut_creep():
+    for cfg in (dict(), dict(contest_cube=True)):
+        fsm = Mission2Fsm(FsmConfig(rush_timeout_s=15.0, **cfg))
+        fsm.start(0.0)
+        assert step(fsm, 15.5, approach_committed=True) is State.RUSH
+        assert step(fsm, 16.0, approach_committed=True, cube_xy=(1.7, 0.5)) is State.RUSH
+        assert step(fsm, 16.5) is State.ROAM
