@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mission2</name>
+  <version>0.0.1</version>
+  <description>임무 2 경기 노드, 판단 로직, 설정, 시뮬레이션</description>
+  <maintainer email="syt83@users.noreply.github.com">syt83</maintainer>
+  <license>TODO</license>
+
+  <!-- node.py는 cube_perception의 큐브 접근(approach.py)과 그리퍼 서비스를 쓰고, launch는 robot_navigation의 robot.launch.py를 띄운다.
+       robot_navigation·cube_perception의 임무 2 실험 코드도 mission2.controller를 쓰지만, 서로 의존한다고 적으면
+       colcon이 순환 오류를 내므로 이쪽(mission2 → 둘)만 적는다. -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>robot_interfaces</exec_depend>
+  <exec_depend>cube_perception</exec_depend>
+  <exec_depend>robot_navigation</exec_depend>
+  <exec_depend>twist_mux</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
