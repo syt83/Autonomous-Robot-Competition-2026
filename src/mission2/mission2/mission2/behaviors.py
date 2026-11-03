@@ -114,6 +114,13 @@ class BehaviorConfig:
     # free_shield_turn_rps로 돌린다. 똑바로 후진하면 큐브를 상대 쪽으로 내민 채 붙어 다녀 빼앗겼다 (hold_sim chase1, 5판 중 4판)
     free_shield_front_deg: float = 70.0
     free_shield_turn_rps: float = 1.5
+    # 큐브 감추기: hide_range_m 안의 가장 가까운 상대에게 등을 돌려 큐브가 우리 몸에 가리게 한다. 상대가 우리를 쫓는 것은
+    # 큐브가 상대 카메라에 보일 때뿐이라고 본다 (hold_sim camera 시나리오: 한 번 보이면 거의 끝까지 따라붙었다).
+    # 대기(PARK)와 빈 곳에 멈춰 있을 때 그 상대 반대쪽을 보고, 빈 곳으로 갈 때 후진이면(큐브를 내밂) 상대가
+    # hide_pivot_min_m 밖일 때 제자리에서 돌아 앞으로 간다
+    hide_enabled: bool = True
+    hide_range_m: float = 1.5
+    hide_pivot_min_m: float = 0.6
 
     def __post_init__(self):
         values = (self.rush_speed_mps, self.rush_handoff_m, self.scan_turn_rps, self.search_turn_rps,
@@ -140,7 +147,7 @@ class BehaviorConfig:
             raise ValueError(f'hold_spot must be one of {HOLD_SPOTS}')
         free = (self.free_center_min_m, self.free_grid_m, self.free_replan_s, self.free_escape_replan_s,
                 self.free_threat_scale_m, self.free_opp_speed_mps, self.free_side_scale_m, self.free_shield_dist_m,
-                self.free_shield_front_deg, self.free_shield_turn_rps)
+                self.free_shield_front_deg, self.free_shield_turn_rps, self.hide_range_m, self.hide_pivot_min_m)
         if not all(math.isfinite(v) and v > 0.0 for v in free):
             raise ValueError('free spot distances and times must be finite and positive')
         weights = (self.free_hysteresis, self.free_w_move, self.free_w_line, self.free_line_soft_m,
@@ -373,6 +380,9 @@ class Behaviors:
         self._update_at_park(math.hypot(tx, ty))
         if not self.at_park:
             return Mission2Command('PARK_LEFT', 0.0, 0.0, 'pushed off the park spot')
+        hide = self._hide_heading(pose, opponents)
+        if hide is not None:
+            face = _wrap(hide[0] - pose[2])     # 가까운 상대에게 등을 돌려 큐브를 감춘다
         if abs(face) <= math.radians(self.cfg.park_yaw_tol_deg):
             return Mission2Command('PARK_WAIT', 0.0, 0.0, f'facing the corner ({self.park_source})')
         cc = self.controller.cfg
@@ -457,9 +467,19 @@ class Behaviors:
             phase, reason = 'ESCAPE_SHIELD', 'opponent about to hit; away and toward the centre'
         else:
             distance, rel = bearing_to(pose, self.free.goal)
+            hide = self._hide_heading(pose, opponents)
             if distance <= c.park_tol_m:
+                if hide is not None:
+                    error = _wrap(hide[0] - pose[2])
+                    if abs(error) > math.radians(c.park_yaw_tol_deg):
+                        turn = max(-c.free_shield_turn_rps, min(c.free_shield_turn_rps, cc.heading_kp * error))
+                        return Mission2Command('ESCAPE_HIDE', 0.0, turn, 'turn our back to the nearest opponent')
                 return Mission2Command('ESCAPE_HOLD', 0.0, 0.0, 'at the freest spot')
             phase, reason = 'ESCAPE_FREE', f'to free spot {distance:.2f} m'
+            if hide is not None and abs(rel) > math.pi / 2.0 and hide[1] > c.hide_pivot_min_m:
+                # 후진하면 큐브를 상대 쪽으로 내민다. 아직 멀면 돌아서 앞으로 간다
+                turn = max(-c.free_shield_turn_rps, min(c.free_shield_turn_rps, cc.heading_kp * rel))
+                return Mission2Command('ESCAPE_FREE_TURN', 0.0, turn, 'turn to drive forward with the cube hidden')
         backward = abs(rel) > math.pi / 2.0
         travel = _wrap(rel + math.pi) if backward else rel
         clearance = obs.clearances_m[int(round(rel / (math.pi / 4.0))) % 8]
@@ -490,6 +510,18 @@ class Behaviors:
         cn = math.hypot(cx, cy) or 1.0
         return math.atan2(threat[2] + c.free_shield_center_gain * cy / cn,
                           threat[1] + c.free_shield_center_gain * cx / cn)
+
+    def _hide_heading(self, pose, opponents: Sequence[Opponent]):
+        """hide_range_m 안의 가장 가까운 상대에게 등을 돌리는 방향 (오도메트리 rad, 그 상대까지 거리). 없으면 None."""
+        c = self.cfg
+        if not c.hide_enabled or pose is None:
+            return None
+        best = None
+        for o in opponents:
+            d = math.hypot(pose[0] - o.x, pose[1] - o.y)
+            if d < c.hide_range_m and (best is None or d < best[1]):
+                best = (math.atan2(pose[1] - o.y, pose[0] - o.x), d)
+        return best
 
     def _shield_opponent(self, pose, opponents: Sequence[Opponent]) -> Optional[Opponent]:
         """free_shield_dist_m 안에서 free_shield_closing_mps보다 빠르게 다가오는 가장 가까운 상대. 없으면 None."""
