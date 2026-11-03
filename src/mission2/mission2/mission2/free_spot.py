@@ -38,13 +38,13 @@ class FreeSpotPlanner:
         corner, n1, n2 = cfg.arena_frame()
         self._corner = np.array(corner)
         self._normals = np.array([n1, n2])     # 출발 구석 두 탈락선 쪽 단위 벡터
-        self._side = cfg.park_inner_side_m
+        self._side = np.array(cfg.inner_sides())   # 직사각형이면 두 축이 다르다
         half = self._side / 2.0
-        ticks = np.arange(cfg.park_line_m, self._side - cfg.park_line_m + 1e-9, cfg.free_grid_m)
-        grid = np.array([(a, b) for a in ticks for b in ticks])
-        grid = grid[np.hypot(grid[:, 0] - half, grid[:, 1] - half) >= cfg.free_center_min_m]
+        ticks = [np.arange(cfg.park_line_m, side - cfg.park_line_m + 1e-9, cfg.free_grid_m) for side in self._side]
+        grid = np.array([(a, b) for a in ticks[0] for b in ticks[1]])
+        grid = grid[np.hypot(grid[:, 0] - half[0], grid[:, 1] - half[1]) >= cfg.free_center_min_m]
         self._grid = self.from_arena(grid)
-        self.center = tuple(self.from_arena(np.array([[half, half]]))[0])
+        self.center = tuple(self.from_arena(np.array([half]))[0])
         self.goal: Optional[XY] = None
         self._planned_at = -math.inf
 
@@ -58,7 +58,7 @@ class FreeSpotPlanner:
     def line_distance(self, points) -> np.ndarray:
         """가장 가까운 탈락선까지 (안쪽이면 양수)."""
         ab = self.to_arena(points)
-        return np.min(np.stack([ab[:, 0], ab[:, 1], self._side - ab[:, 0], self._side - ab[:, 1]]), axis=0)
+        return np.min(np.stack([ab[:, 0], ab[:, 1], self._side[0] - ab[:, 0], self._side[1] - ab[:, 1]]), axis=0)
 
     def face(self, spot: XY) -> float:
         """빈 곳에서 바라볼 방향 (오도메트리 rad). 중앙 반대쪽을 봐서 큐브가 몸 뒤(바깥쪽)에 오게 한다."""

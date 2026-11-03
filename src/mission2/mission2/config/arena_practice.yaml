@@ -1,0 +1,56 @@
+# 연습장 (2026-11-04): 노란 테이프 안쪽 1.00 × 1.48 m (줄자). 벽은 줄자로 1.20 × 1.60 m라고 했지만
+# LiDAR 기록(rec_20261104_002058)에서 벽~벽이 1.38~1.40 × 1.58~1.59 m로 나와 짧은 쪽을 1.40으로 둔다.
+# 벽~테이프는 테이프가 가운데 있다고 보고 짧은 쪽 (1.40-1.00)/2 = 0.20 m, 긴 쪽 (1.60-1.48)/2 = 0.06 m.
+# **짧은 쪽 벽~벽과 벽~테이프를 줄자로 다시 재서 맞춘다.** mission2.yaml 위에 덮어쓴다.
+#   ./mission2.sh ready pi@<IP> arena:=practice
+#
+# 로봇 놓는 법: 테이프 구석에서 두 테이프 선 모두로부터 0.20 m (축 기준) 떨어진 대각선 위에,
+# 구석 반대쪽(대각선 45도)을 보게 놓는다. 이때
+#   오른쪽 뒤 테이프 ↔ 맞은편 테이프 = 1.00 m (behavior_park_inner_side_m)
+#   왼쪽 뒤 테이프 ↔ 맞은편 테이프  = 1.48 m (behavior_park_inner_side_y_m)
+# 이 되는 구석을 고른다. 반대로 놓으면 두 값을 바꾸고 fsm_center_y_m의 부호를 바꾼다.
+# 중앙(큐브) 좌표는 출발 자세 기준 앞 0.594 m, 오른쪽 0.170 m다 (테이프 사각형 중심에 큐브를 놓는다).
+#
+# 거리 값은 경기장 크기에 맞춰 줄인 연습용이다. 큐브 접근·그리퍼·LiDAR 벽 인식·출발 신호 확인용이고,
+# 여기서 맞춘 회피 거리 등은 3.6 m 경기장에 그대로 옮기지 않는다 (README 표 참고).
+mission2_node:
+  ros__parameters:
+    # LiDAR 경기장 인식: 직사각형
+    field_arena_size_m: 1.40
+    field_boundary_inset_m: 0.20
+    field_arena_size_y_m: 1.60
+    field_boundary_inset_y_m: 0.06
+    # 연습장 벽은 휘거나 이음새가 있어 벽에서 0.09~0.19 m 안쪽에 0.2~0.3 m 길이 덩어리가 상대로 잡혔다 (대회 0.08)
+    field_wall_clear_m: 0.20
+    # 벽까지 가까우므로 정지·감속 거리를 줄인다 (대회 0.28 / 0.08 / 0.6 / 0.35)
+    obstacle_stop_m: 0.15
+    clearance_margin_m: 0.04
+    speed_clearance_m: 0.3
+    rotation_clearance_m: 0.2
+    # 탈락선 회피 (대회 0.35 / 0.55). 선~선이 1.0 m라 대회 값이면 어디서든 회피가 끝나지 않는다
+    edge_danger_m: 0.15
+    edge_recover_m: 0.22
+    # 상대 회피 (대회 0.6 / 0.7)
+    avoid_start_m: 0.35
+    avoid_clear_m: 0.45
+    # 중앙 좌표 (위 놓는 법 기준)
+    fsm_center_x_m: 0.594
+    fsm_center_y_m: -0.170
+    fsm_scan_quiet_radius_m: 0.5
+    # 출발 돌진 (대회 0.5 m)과 Approach로 넘기는 거리 (대회 0.8 m)
+    behavior_launch_distance_m: 0.2
+    behavior_rush_handoff_m: 0.5
+    # 대기 자리: 두 선에서 0.18 m (대회 0.45). 출발 자세에서 뒤로 0.028 m
+    behavior_park_line_m: 0.18
+    behavior_park_odom_x_m: -0.028
+    behavior_park_inner_side_m: 1.00
+    behavior_park_inner_side_y_m: 1.48
+    behavior_park_lidar_refine_m: 0.3
+    behavior_park_path_clear_m: 0.25
+    # 빈 곳·감시 자리 (대회 0.7 / 0.2 / 0.6 / 0.35 / 0.4 / 0.9)
+    behavior_free_center_min_m: 0.25
+    behavior_free_grid_m: 0.1
+    behavior_free_line_soft_m: 0.25
+    behavior_free_threat_scale_m: 0.2
+    behavior_free_path_clear_m: 0.25
+    behavior_roam_watch_m: 0.35

@@ -45,14 +45,36 @@ from mission2.tracker import OpponentTracker, avoid_flags  # noqa: E402
 
 DT = H.DT
 MATCH_S = 300.0
-OUR_CAM_FOV_DEG = 55.5
-OUR_CAM_RANGE_M = 2.0
+# 2026-11-04 실기 기록 5개(~/bags/mission2/rec_20261104_*)에서 잰 값. 괄호는 예전 가정
+OUR_CAM_FOV_DEG = 64.0       # 1~2 m 큐브 방위각 최대 ±32° (55.5)
+OUR_CAM_RANGE_M = 2.5        # 2 m 넘는 큐브도 21번 확정, 최대 3.78 m (2.0)
+OUR_MAX_TURN_RPS = 1.86      # 명령 2.84 rad/s에도 오도메트리 회전 속도 상위 1%가 1.86 rad/s (제한 없음)
+REOPEN_S = 2.5               # 빈손으로 닫힌 뒤 다시 열리기까지 2.42 + 2.51초의 열기 부분 (0)
+# LiDAR 가까운 잡음 (없음): 벽이 모두 0.35 m 밖일 때 스캔의 16%에 0.12~0.20 m 점이 한 방향에 몰려 나온다
+# (스캔 전체 평균 3점, 나온 스캔에서는 약 19점). 그 스캔에서 한 방향에 SELF_CLUTTER_BEAMS개 빔을 그 거리로 바꾼다
+SELF_CLUTTER_P = 0.16
+SELF_CLUTTER_BEAMS = (5, 25)
+SELF_CLUTTER_RANGE = (0.12, 0.20)
 LENS_AHEAD = 0.095
 LENS_MIN_X = 0.12
-CLOSE_S = 0.8
+CLOSE_S = 1.95               # 닫기 시작 → HOLDING 1.76~2.07초, 중앙값 1.95 (0.8)
 GRIP_X = (0.03, 0.14)
 GRIP_Y = 0.02
 OPP_TAKE_M = 0.06            # 상대 앞부분이 빈 큐브에서 이 안이면 집는다
+# 상대 강도 (실제 상대를 보기 전 가정): 빈 큐브 앞에 OPP_GRAB_S 머물러야 집고,
+# 큐브를 든 로봇(우리 포함)은 다른 로봇과 새로 부딪힐 때 다가온 속도(m/s) × DROP_GAIN 확률로 그 자리에 떨어뜨린다.
+# 예전 모델(legacy)은 OPP_GRAB_S 0(닿으면 집음), DROP_GAIN 0(절대 안 떨어뜨림)이다
+PROFILES = {
+    'weak': dict(speed=0.20, OPP_GRAB_S=2.0, DROP_GAIN=3.0),
+    'normal': dict(speed=0.25, OPP_GRAB_S=1.0, DROP_GAIN=1.5),
+    'strong': dict(speed=0.35, OPP_GRAB_S=0.3, DROP_GAIN=0.5),
+    'legacy': dict(speed=0.35, OPP_GRAB_S=0.0, DROP_GAIN=0.0),
+}
+OPP_GRAB_S = 0.0
+DROP_GAIN = 0.0
+# 수정 하나씩 끄기 실험용 (기본은 node.py와 같다)
+PASS_LAUNCHING = True        # FSM에 출발 돌진 중임을 알림 (돌진 중 본 큐브를 기준으로 쓰지 않음)
+RUSH_FAR_ONLY = True         # APPROACH에서 큐브가 engage_m 밖일 때만 곧게 감
 HOLDER_CUBE_AHEAD = H.OPPONENT_RADIUS - 0.03   # 상대가 든 큐브: 상대 몸 앞 집게 안
 SCENARIOS = {
     'race': ('camera', 'camera', 'camera'),
@@ -62,6 +84,22 @@ SCENARIOS = {
 
 
 APPROACH_OVERRIDES = {}       # --approach로 덮어쓸 값 (mission2_approach.yaml 위에)
+
+
+def self_filter_m():
+    params = yaml.safe_load((HERE.parent / 'config' / 'mission2.yaml').read_text(encoding='utf-8'))
+    return float(params['mission2_node']['ros__parameters']['self_filter_range_m'])
+
+
+SELF_FILTER_M = None   # main()·Match에서 config 값으로 채운다 (실험에서 덮어쓸 수 있다)
+
+
+def configs_field():
+    """config/mission2.yaml의 field_* 값 (node와 같다)."""
+    params = yaml.safe_load((HERE.parent / 'config' / 'mission2.yaml').read_text(encoding='utf-8'))
+    params = params['mission2_node']['ros__parameters']
+    names = {f.name for f in fields(FieldConfig)}
+    return FieldConfig(**{k[6:]: v for k, v in params.items() if k.startswith('field_') and k[6:] in names})
 
 
 def load_approach_config():
@@ -87,6 +125,7 @@ class MatchResult:
     captures: int = 0
     empty_grasps: int = 0
     stolen: int = 0
+    drops: int = 0                  # 부딪혀 떨어진 횟수 (누가 들고 있었든)
     states: dict = field(default_factory=dict)
 
 
@@ -101,7 +140,10 @@ class Match:
         self.behaviors = Behaviors(self.controller, beh_cfg)
         self.tracker = OpponentTracker(trk_cfg)
         self.approach = Approach(load_approach_config())
-        self.field_cfg = FieldConfig()
+        self.field_cfg = configs_field()
+        global SELF_FILTER_M
+        if SELF_FILTER_M is None:
+            SELF_FILTER_M = self_filter_m()
         self.result = MatchResult(scenario, seed, holder_policy)
         self.opponent_speed = opponent_speed
         self.holder_policy = holder_policy
@@ -116,6 +158,9 @@ class Match:
         self.cube_seen_xy = [np.array((1.8, 1.8)) for _ in range(3)]
         self.sees = [False] * 3
         self.grab_t = [0.0] * 3
+        self.free_grab_t = [0.0] * 3
+        self._touching_pairs = set()
+        self._prev_pos = None
         self.front_contact = 0.0
         self.cube = np.array((1.8, 1.8)) + self.rng.normal(0.0, 0.01, 2)
         self.owner = None              # None(바닥), 'us', 0~2
@@ -129,6 +174,7 @@ class Match:
         self.done = False
         self.gripper = 'OPEN'
         self.closing_until = None
+        self.reopen_until = -1.0
         self.capture_failed = False
         self.last_cube_xy = None
         self.last_cube_at = None
@@ -197,8 +243,14 @@ class Match:
             ly = self.y - AXLE_AHEAD_OF_LIDAR * math.sin(self.yaw)
             avoid_sim.OPPONENT_RADIUS = H.OPPONENT_RADIUS
             ranges = raycast(lx, ly, self.yaw, [tuple(o) for o in self.opponents], self.rng)
-            self.clearances = sector_clearances(ranges, ANGLE_MIN, ANGLE_INC, 0.12, 8.0, 0.0, 1.0, 0.12)
+            if self.rng.random() < SELF_CLUTTER_P:
+                start, width = self.rng.integers(0, len(ranges)), self.rng.integers(*SELF_CLUTTER_BEAMS)
+                idx = (start + np.arange(width)) % len(ranges)
+                ranges[idx] = self.rng.uniform(*SELF_CLUTTER_RANGE, width)
+            # node와 같이 self_filter_range_m 안의 점은 버린다 (방향별 거리와 점 모두)
+            self.clearances = sector_clearances(ranges, ANGLE_MIN, ANGLE_INC, 0.12, 8.0, 0.0, 1.0, SELF_FILTER_M)
             pts = scan_to_points(ranges)
+            pts = pts[np.hypot(pts[:, 0], pts[:, 1]) >= SELF_FILTER_M]
             self.estimate = estimate_field(pts, self.field_cfg)
             self.points = [(px - AXLE_AHEAD_OF_LIDAR, py) for px, py in pts]
             ahead = self.field_cfg.axle_ahead_of_lidar_m
@@ -239,7 +291,8 @@ class Match:
             threats_xy=tuple(o.xy for o in opponents), capture_failed=self.capture_failed,
             approach_committed=self.approach.phase in ('CREEP', 'CAPTURED'),
             scan_done=self.behaviors.scan_done, opponents=opponents,
-            at_park=self.behaviors.at_park, park_available=park_available))
+            at_park=self.behaviors.at_park, park_available=park_available,
+            launching=self.behaviors.launching and PASS_LAUNCHING))
         self.capture_failed = False
         if state is not before:
             self._on_state_change(before, state)
@@ -250,6 +303,8 @@ class Match:
             command = SimpleNamespace(phase='CAPTURE_PENDING', linear_mps=0.0, angular_rps=0.0)
             if now >= self.closing_until:
                 self._finish_close()
+        elif now < self.reopen_until:
+            command = SimpleNamespace(phase='CAPTURE_PENDING', linear_mps=0.0, angular_rps=0.0)
         else:
             command = None
             if state is State.RUSH:
@@ -262,11 +317,13 @@ class Match:
                 command = self._state_command(state, obs, pose, det, cube_xy, opponents, now)
         self.command = command
 
-        self.yaw += command.angular_rps * DT
+        self._prev_pos = {'us': np.array((self.x, self.y)), **{i: self.opponents[i].copy() for i in range(3)}}
+        self.yaw += max(-OUR_MAX_TURN_RPS, min(OUR_MAX_TURN_RPS, command.angular_rps)) * DT
         self.x += command.linear_mps * math.cos(self.yaw) * DT
         self.y += command.linear_mps * math.sin(self.yaw) * DT
         self._move_opponents()
         self._contacts()
+        self._impacts()
         r.our_hold_s += DT * (self.owner == 'us')
         self.t += DT
         if H.line_distance(self.x, self.y) < 0.0:
@@ -305,8 +362,8 @@ class Match:
                     return SimpleNamespace(phase='APPROACH_' + self.approach.phase, linear_mps=a.linear, angular_rps=a.angular)
             if state is State.RUSH:
                 return b.rush(obs, pose, cube_xy or self.fsm.center)
-            if cube_xy is not None:
-                return b.rush(obs, pose, cube_xy)
+            if cube_xy is not None and (det.distance > self.approach.cfg.engage_m or not RUSH_FAR_ONLY):
+                return b.rush(obs, pose, cube_xy)      # node._approach_or와 같다
             return b.search_cube(pose, self.approach.cube_odom)
         if state is State.HOLD:
             phase = self.fsm.hold_phase
@@ -338,6 +395,7 @@ class Match:
         else:
             r.empty_grasps += 1
             self.gripper = 'OPEN'
+            self.reopen_until = self.t + REOPEN_S     # node: 빈손 → 다시 열기를 기다린 뒤 approach.missed
             self.approach.missed(self.t)
             self.capture_failed = True
 
@@ -394,11 +452,16 @@ class Match:
                 self.opponents[i] = np.clip(self.opponents[i] + delta / norm * stepm, lo, hi)
                 if stepm > 1e-4:
                     self.opp_heading[i] = math.atan2(delta[1], delta[0])
-            # 빈 큐브를 집는다
+            # 빈 큐브를 집는다 (OPP_GRAB_S 동안 큐브 앞에 있어야)
             if self.owner is None:
                 nose = self.opponents[i] + H.OPPONENT_RADIUS * np.array((math.cos(self.opp_heading[i]), math.sin(self.opp_heading[i])))
                 if float(np.hypot(*(nose - self.cube))) < OPP_TAKE_M + 0.025:
-                    self.owner = i
+                    self.free_grab_t[i] += DT
+                    if self.free_grab_t[i] >= OPP_GRAB_S:
+                        self.owner = i
+                        self.free_grab_t = [0.0] * 3
+                else:
+                    self.free_grab_t[i] = 0.0
         for i in range(3):
             for j in range(i + 1, 3):
                 delta = self.opponents[i] - self.opponents[j]
@@ -408,6 +471,39 @@ class Match:
                     push = delta / norm * overlap / 2.0
                     self.opponents[i] = np.clip(self.opponents[i] + push, lo, hi)
                     self.opponents[j] = np.clip(self.opponents[j] - push, lo, hi)
+
+    def _impacts(self):
+        """큐브를 든 로봇이 새로 부딪히면 다가온 속도 × DROP_GAIN 확률로 그 자리에 떨어뜨린다."""
+        pos = {'us': np.array((self.x, self.y)), **{i: self.opponents[i] for i in range(3)}}
+        rad = {'us': H.OUR_RADIUS, 0: H.OPPONENT_RADIUS, 1: H.OPPONENT_RADIUS, 2: H.OPPONENT_RADIUS}
+        keys = list(pos)
+        now = set()
+        for a in range(len(keys)):
+            for b in range(a + 1, len(keys)):
+                ka, kb = keys[a], keys[b]
+                if float(np.hypot(*(pos[ka] - pos[kb]))) < rad[ka] + rad[kb] + 0.01:
+                    now.add((ka, kb))
+        new = now - self._touching_pairs
+        self._touching_pairs = now
+        holder = self.owner
+        if holder is None or DROP_GAIN <= 0.0:
+            return
+        for ka, kb in new:
+            if holder not in (ka, kb):
+                continue
+            other = kb if ka == holder else ka
+            d = pos[holder] - pos[other]
+            n = d / max(float(np.hypot(*d)), 1e-6)
+            v_other = (pos[other] - self._prev_pos[other]) / DT
+            v_holder = (pos[holder] - self._prev_pos[holder]) / DT
+            closing = float(np.dot(v_other - v_holder, n))
+            if closing > 0.0 and self.rng.random() < min(1.0, DROP_GAIN * closing):
+                self.cube = self.cube_world().copy()
+                self.owner = None
+                self.result.drops += 1
+                if holder == 'us':
+                    self.gripper = 'LOST'
+                return
 
     def _holder_target(self, i):
         if self.holder_policy == 'wander':

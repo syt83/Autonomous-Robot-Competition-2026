@@ -116,6 +116,7 @@ class FsmInput:
     opponents: Sequence = ()
     at_park: bool = False                  # behaviors가 판단한 "대기 자리에 있음"
     park_available: bool = True            # 상대를 지나치지 않고 갈 수 있는 대기 자리가 있음 (behaviors.choose_park)
+    launching: bool = False                # 출발 돌진 중 (behaviors.launching). 빠르게 도는 중이라 큐브 위치가 흔들린다
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,9 @@ class Mission2Fsm:
         c = self.cfg
         if inp.capture_failed:
             return self._go(State.ROAM, inp.now_s, '돌진: 빈손으로 닫힘')
-        if inp.cube_xy is not None and self._rush_cube_origin is None:
+        # 출발 돌진 중(최고 회전)에 본 큐브 위치는 카메라 지연만큼 틀어져 기준으로 쓰지 않는다. 그 값을 기준으로
+        # 삼았다가 돌진이 끝난 뒤 '큐브가 움직임'으로 RUSH를 끊었다 (2026-11-04 실기 세 번 모두)
+        if inp.cube_xy is not None and self._rush_cube_origin is None and not inp.launching:
             self._rush_cube_origin = inp.cube_xy
         if inp.approach_committed:
             # 서행·집기 중에는 시간 초과·큐브 움직임으로 끊지 않는다. 경기 시뮬레이션에서 혼자 가도 잡기까지 약 15초라
@@ -195,7 +198,8 @@ class Mission2Fsm:
         if inp.now_s - self.entered_at >= c.rush_timeout_s:
             return self._go(State.ROAM, inp.now_s, f'돌진: {c.rush_timeout_s:.0f}초 안에 못 잡음')
         origin = self._rush_cube_origin or self.center
-        if inp.cube_xy is not None and _dist(inp.cube_xy, origin) > c.rush_abort_cube_moved_m:
+        if (inp.cube_xy is not None and not inp.launching
+                and _dist(inp.cube_xy, origin) > c.rush_abort_cube_moved_m):
             return self._go(State.ROAM, inp.now_s, '돌진: 큐브가 움직임 (상대가 잡음)')
         if c.contest_cube:
             return None

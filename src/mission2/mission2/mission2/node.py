@@ -20,6 +20,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PointStamped, TwistStamped
 from nav_msgs.msg import Odometry
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from robot_interfaces.msg import Cube
@@ -44,6 +45,7 @@ from cube_perception.approach import Approach, ApproachConfig, scan_points
 class Mission2Node(Node):
     def __init__(self):
         super().__init__('mission2_node')
+        self._steady = Clock(clock_type=ClockType.STEADY_TIME)
         defaults = Mission2Config()
         for field in fields(Mission2Config):
             self.declare_parameter(field.name, getattr(defaults, field.name))
@@ -155,7 +157,12 @@ class Mission2Node(Node):
         self.get_logger().info('Mission 2 노드 준비 (카메라와 LiDAR 경계가 모두 없으면 안전 정지)')
 
     def now(self):
-        return self.get_clock().now().nanoseconds * 1e-9
+        """판단에 쓰는 시각 (초). 시스템 시계가 아니라 부팅 뒤 흐른 시간(steady)이다.
+
+        Pi는 켜진 직후 시계가 틀려 있다가 NTP가 잡히는 순간 시계를 바꾼다. 2026-11-03 준비 상태에서 22분쯤
+        기다리는 동안 시계가 뒤로 바뀌어 tracker가 'time must not go backwards'로 예외를 내고 노드가 죽었다.
+        나이·경기 시간·FSM 타이머·tracker는 모두 이 값만 쓴다. 메시지 stamp는 _publish에서 ROS 시계를 쓴다."""
+        return self._steady.now().nanoseconds * 1e-9
 
     def on_cube(self, msg):
         self.cube = msg
@@ -465,6 +472,7 @@ class Mission2Node(Node):
             opponents=opponents,
             at_park=self.behaviors.at_park,
             park_available=park_available,
+            launching=self.behaviors.launching,
         ))
         self.capture_failed_event = False
         if state is not before:
@@ -535,9 +543,11 @@ class Mission2Node(Node):
                 return None
         if state is State.RUSH:
             return self.behaviors.rush(obs, self.pose, cube_xy or self.fsm.center)
-        if cube_xy is not None:
+        if cube_xy is not None and float(fresh_cube.distance) > self.approach.cfg.engage_m:
             # Approach는 engage_m(2.0 m) 밖의 큐브는 맡지 않는다. 보이는데 멀면 돌진처럼 곧게 간다
-            # (큐브를 든 상대가 구석에 있을 때 제자리에서 돌기만 했다, 경기 시뮬레이션)
+            # (큐브를 든 상대가 구석에 있을 때 제자리에서 돌기만 했다, 경기 시뮬레이션).
+            # 가까운데 Approach가 쉬는 중(빈손 뒤 retry_s)이면 돌진하지 않는다. 2026-11-04 실기에서 빈손 직후
+            # 0.12 m 앞 큐브를 최고 속도로 들이받았다
             return self.behaviors.rush(obs, self.pose, cube_xy)
         return self.behaviors.search_cube(self.pose, self.approach.cube_odom)
 

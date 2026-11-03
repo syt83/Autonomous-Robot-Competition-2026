@@ -1,0 +1,5 @@
+# 대회 경기장 (기본). mission2.yaml 값을 그대로 쓴다. launch 인자 arena:=competition
+# 연습장은 arena_practice.yaml (arena:=practice)
+mission2_node:
+  ros__parameters:
+    field_arena_size_m: 3.6
