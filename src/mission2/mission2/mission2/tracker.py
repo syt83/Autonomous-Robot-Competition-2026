@@ -199,3 +199,21 @@ class OpponentTracker:
 def approaching(opponents: Sequence[Opponent], point: XY, min_speed_mps: float) -> Tuple[Opponent, ...]:
     """point 쪽으로 min_speed_mps보다 빠르게 다가오는 상대만."""
     return tuple(o for o in opponents if o.closing_speed(point) > min_speed_mps)
+
+
+def avoid_flags(points: Sequence[XY], opponents: Sequence[Opponent], point: XY,
+                min_speed_mps: float, match_m: float) -> Tuple[bool, ...]:
+    """LiDAR 물체(points, 오도메트리)마다 AVOID로 피할지.
+
+    match_m 안의 가장 가까운 확정 상대가 point 쪽으로 min_speed_mps보다 빠르게 오면 True, 아니면(멈춤·멀어짐) False.
+    짝지을 확정 상대가 없으면 True: 막 나타나 아직 확정되지 않은 물체는 속도를 몰라 피하는 쪽으로 둔다.
+    멈춰 있는 로봇은 확정된 뒤(confirm_hits번) 피하지 않고 장애물로만 다룬다 (속도 명령은 clearances로 줄어든다)."""
+    flags = []
+    for p in points:
+        near = [(math.hypot(o.x - p[0], o.y - p[1]), o) for o in opponents]
+        near = [item for item in near if item[0] <= match_m]
+        if not near:
+            flags.append(True)
+            continue
+        flags.append(min(near, key=lambda item: item[0])[1].closing_speed(point) > min_speed_mps)
+    return tuple(flags)

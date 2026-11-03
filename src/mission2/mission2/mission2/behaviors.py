@@ -9,13 +9,13 @@
 | HOLD RETURN | return_to_park() | FSM | 대기 자리로 곧게 간다 |
 | HOLD PARK | park() | FSM | 대기 자리에서 구석을 보고 선다 |
 | HOLD ESCAPE | escape() | 자율주행 담당 팀원 | **임시**: 가장 가까운 상대의 1초 뒤 위치 반대쪽으로 간다 |
-| ROAM | roam() | 자율주행 담당 팀원 | **임시**: 제자리에서 중앙 쪽을 바라본다 |
+| ROAM | roam() | 자율주행 담당 팀원 | 큐브(마지막으로 본 곳, 없으면 중앙)에서 roam_watch_m 떨어진 빈 곳으로 가서 큐브 쪽을 본다 |
 
 hold_spot: free면 HOLD RETURN·PARK·ESCAPE가 free_spot.py의 빈 곳을 쓴다. 경기장 안쪽(두 탈락선에서 park_line_m,
 중앙에서 free_center_min_m 밖) 상대가 없는 점에 가서 중앙 반대쪽을 보고 서고, 탈출도 그 비용으로 다시 고른 점으로 간다.
 곧 부딪힐 상대에게는 상대 반대쪽 + 중앙 쪽으로 바로 비킨다(_shield_heading).
 
-ESCAPE·ROAM의 임시 동작은 FSM 시험용이다. 팀원 코드로 바꿀 때 함수 모양(obs, pose, ... → Mission2Command)만 지키면 된다.
+ESCAPE(hold_spot: corner)의 임시 동작은 FSM 시험용이다. 팀원 코드로 바꿀 때 함수 모양(obs, pose, ... → Mission2Command)만 지키면 된다.
 
 대기 자리 (HOLD PARK): 출발 칸 중심은 탈락선 두 개에서 0.2 m라 EDGE_ESCAPE(0.35 m)에 걸리고, 밀리면 바로 탈락한다.
 그래서 두 탈락선에서 park_line_m(0.45 m)씩 떨어진 자리에서 구석(두 탈락선 사이)을 보고 선다.
@@ -78,7 +78,13 @@ class BehaviorConfig:
     escape_line_keep_m: float = 0.8    # (임시 ESCAPE) 탈락선에서 이보다 가까워지는 방향은 깎는다
     escape_line_weight: float = 2.0    # (임시 ESCAPE) 탈락선 쪽 1 m당 깎는 점수 (상대 거리 m와 같은 단위)
     escape_keep_bonus_m: float = 0.05  # (임시 ESCAPE) 지난번 방향에 더하는 점수
-    roam_turn_rps: float = 0.5         # (임시 ROAM) 중앙을 바라볼 때 회전 상한
+    roam_turn_rps: float = 0.5         # ROAM: 큐브 쪽을 바라볼 때 회전 상한
+    # ROAM 감시 자리: 큐브(마지막으로 본 곳, 없으면 중앙)에서 roam_watch_m 떨어진 빈 곳 (free_spot.py watch)
+    roam_watch_m: float = 0.9
+    roam_w_watch: float = 1.0
+    roam_speed_mps: float = 0.2
+    roam_replan_s: float = 1.0
+    roam_cube_memory_s: float = 5.0    # 큐브를 이 시간 안에 봤으면 그 자리를, 아니면 중앙을 감시
     # HOLD에서 설 자리. corner: 구석 대기 자리(위 park_*, fsm.md 4절)와 임시 ESCAPE
     #                 free: 경기장 안쪽 빈 곳에 서고, 탈출도 빈 곳으로 (free_spot.py)
     hold_spot: str = 'corner'
@@ -113,7 +119,9 @@ class BehaviorConfig:
                   self.park_lidar_refine_m, self.park_tol_m, self.park_leave_m,
                   self.park_yaw_tol_deg, self.park_turn_rps, self.return_speed_mps, self.return_kp,
                   self.escape_flee_m, self.escape_speed_mps, self.escape_predict_s,
-                  self.escape_line_keep_m, self.escape_line_weight, self.escape_keep_bonus_m, self.roam_turn_rps)
+                  self.escape_line_keep_m, self.escape_line_weight, self.escape_keep_bonus_m, self.roam_turn_rps,
+                  self.roam_watch_m, self.roam_w_watch, self.roam_speed_mps, self.roam_replan_s,
+                  self.roam_cube_memory_s)
         if not all(math.isfinite(v) and v > 0.0 for v in values):
             raise ValueError('behavior speeds and distances must be finite and positive')
         if not all(math.isfinite(v) for v in (self.park_odom_x_m, self.park_odom_y_m, self.park_face_odom_deg)):
@@ -189,6 +197,7 @@ class Behaviors:
         self._escape_heading: Optional[float] = None
         # hold_spot: free일 때만. 대기 자리 대신 빈 곳을 고른다
         self.free = FreeSpotPlanner(self.cfg) if self.cfg.hold_spot == 'free' else None
+        self.roam_spot = FreeSpotPlanner(self.cfg)   # ROAM 감시 자리 (HOLD 빈 곳과 따로 기억)
         self.launching = False         # 출발 돌진 중
         self._launch_started: Optional[float] = None
         self._launch_origin: Optional[XY] = None
@@ -472,16 +481,34 @@ class Behaviors:
         return math.atan2(threat[2] + c.free_shield_center_gain * cy / cn,
                           threat[1] + c.free_shield_center_gain * cx / cn)
 
-    def roam(self, obs: Mission2Input, pose, center: XY) -> Mission2Command:
-        """TODO(자율주행): 상대가 적은 감시 지점 사이를 순찰. 지금은 제자리에서 중앙을 바라본다."""
+    def roam(self, obs: Mission2Input, pose, center: XY, opponents: Sequence[Opponent] = (),
+             watch: Optional[XY] = None) -> Mission2Command:
+        """큐브가 없을 때. watch(마지막으로 본 큐브, 없으면 center)에서 roam_watch_m 떨어진 빈 곳으로 가서
+        watch 쪽을 바라본다. 카메라에 큐브가 다시 들어오면 FSM이 APPROACH로 보낸다.
+        감시 자리는 roam_replan_s마다 다시 고르고, 상대가 오면 그 근처 점의 비용이 올라 다른 자리로 옮긴다."""
         if pose is None:
             return Mission2Command('ROAM_WAIT', 0.0, 0.0, 'odometry missing')
-        _, bearing = bearing_to(pose, center)
-        c = self.controller.cfg
-        turn = max(-self.cfg.roam_turn_rps, min(self.cfg.roam_turn_rps, c.heading_kp * bearing))
-        if abs(bearing) < math.radians(5.0):
+        c = self.cfg
+        cc = self.controller.cfg
+        target = watch or center
+        goal = self.roam_spot.update(obs.now_s, pose, opponents, c.roam_replan_s, c.roam_speed_mps,
+                                     cc.max_turn_rps, watch=target)
+        distance, bearing = bearing_to(pose, goal)
+        if distance > 2.0 * c.park_tol_m:
+            turn = max(-cc.max_turn_rps, min(cc.max_turn_rps, cc.heading_kp * bearing))
+            if abs(bearing) > cc.pivot_angle_rad:
+                return Mission2Command('ROAM_TURN', 0.0, turn, 'turn toward watch spot')
+            clearance = obs.clearances_m[int(round(bearing / (math.pi / 4.0))) % 8]
+            if clearance < cc.obstacle_stop_m + cc.clearance_margin_m:
+                return Mission2Command('ROAM_BLOCKED', 0.0, 0.0, 'something between us and the watch spot')
+            scale = min(1.0, max(0.0, (clearance - cc.obstacle_stop_m) / cc.speed_clearance_m))
+            speed = min(c.roam_speed_mps, c.return_kp * distance) * scale
+            return Mission2Command('ROAM_MOVE', speed, turn, f'to watch spot {distance:.2f} m')
+        _, look = bearing_to(pose, target)
+        turn = max(-c.roam_turn_rps, min(c.roam_turn_rps, cc.heading_kp * look))
+        if abs(look) < math.radians(5.0):
             turn = 0.0
-        return Mission2Command('ROAM_WATCH', 0.0, turn, 'placeholder: face the centre')
+        return Mission2Command('ROAM_WATCH', 0.0, turn, 'watching for the cube')
 
 
 def _segment_distance(p: XY, a: XY, b: XY) -> float:

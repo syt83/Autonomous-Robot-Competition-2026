@@ -44,8 +44,10 @@ class FsmConfig:
     # 바라보고 놓으면 앞으로 약 1.70 m다. 로봇을 다른 방향으로 놓으면 이 값을 바꾼다.
     center_x_m: float = 1.70
     center_y_m: float = 0.0
-    # True면 큐브를 포기하지 않는다: RUSH 포기 조건 세 가지와 APPROACH의 "상대가 먼저 있음"을 끄고,
+    # True면 큐브를 포기하지 않는다: RUSH·APPROACH의 "상대가 먼저 있음"으로 물러나지 않고,
     # ROAM·SCAN은 큐브가 보이기만 하면(상대 옆이어도) APPROACH로 간다. 빈손으로 닫히면 ROAM을 거쳐 다시 간다.
+    # RUSH 시간 초과와 "큐브가 움직임"은 그대로 ROAM으로 간다. 큐브가 안 보이는 채 중앙으로만 돌진하지 않고
+    # ROAM이 큐브를 찾게 하기 위해서다 (경기 시뮬레이션에서 5분 내내 RUSH에 갇혔다).
     # 전략 시뮬레이션(시나리오 5개 × 150판, fsm.md 4절 '빈 곳 대기'): 포기 있음 승률 6%, 포기 없음 48~54%.
     # 포기하면 누군가 큐브를 든 뒤라 큐브가 다시 비는 일이 드물기 때문이다
     contest_cube: bool = False
@@ -174,16 +176,18 @@ class Mission2Fsm:
         c = self.cfg
         if inp.capture_failed:
             return self._go(State.ROAM, inp.now_s, '돌진: 빈손으로 닫힘')
-        if c.contest_cube:
-            return None
         if inp.cube_xy is not None and self._rush_cube_origin is None:
             self._rush_cube_origin = inp.cube_xy
+        if inp.approach_committed:
+            # 서행·집기 중에는 시간 초과·큐브 움직임으로 끊지 않는다. 경기 시뮬레이션에서 혼자 가도 잡기까지 약 15초라
+            # 시간 초과(15초)가 서행 중에 걸려 큐브를 집게 앞 0.12 m에 두고 접근을 취소했다
+            return None
         if inp.now_s - self.entered_at >= c.rush_timeout_s:
             return self._go(State.ROAM, inp.now_s, f'돌진: {c.rush_timeout_s:.0f}초 안에 못 잡음')
         origin = self._rush_cube_origin or self.center
         if inp.cube_xy is not None and _dist(inp.cube_xy, origin) > c.rush_abort_cube_moved_m:
             return self._go(State.ROAM, inp.now_s, '돌진: 큐브가 움직임 (상대가 잡음)')
-        if inp.approach_committed:
+        if c.contest_cube:
             return None
         target = inp.cube_xy or origin
         rival = self._rival_near(target, inp, c.rush_abort_radius_m)

@@ -62,6 +62,11 @@ mission2_node:
     avoid_turn_rps: 1.5
     # 큐브가 이 거리 안이면 피하지 않고 잡는다. 없으면 상대가 많은 중앙에서 큐브를 잡을 수 없다.
     avoid_cube_commit_m: 0.5
+    # true면 AVOID는 다가오는 로봇만 피한다. 멈춰 있거나 멀어지는 로봇은 장애물로만 다룬다(속도는 clearances로 줄어듦).
+    # 추적(tracker)에서 아직 확정되지 않은 물체는 속도를 몰라 피한다. EDGE_ESCAPE는 계속 모든 물체를 본다
+    avoid_approaching_only: true
+    avoid_closing_mps: 0.1         # 이보다 빠르게 다가와야 "다가옴"
+    avoid_match_m: 0.35            # LiDAR 물체와 추적 상대를 같은 것으로 보는 거리
     # 경기장 규격(규정 정리 그림 B). 벽에서 한 칸 안쪽이 탈락 경계다.
     field_arena_size_m: 3.6
     field_boundary_inset_m: 0.4
@@ -76,8 +81,9 @@ mission2_node:
     # 출발 칸 중심에서 중앙을 바라보고 놓았을 때 본 큐브 위치 (전방, 좌측). 다른 방향으로 놓으면 바꾼다
     fsm_center_x_m: 1.70
     fsm_center_y_m: 0.0
-    # true면 큐브를 포기하지 않는다 (RUSH 포기·APPROACH 양보를 끄고, 큐브가 보이면 상대 옆이어도 다시 간다).
-    # 전략 시뮬레이션(fsm.md 4절 '빈 곳 대기'): 포기 있음 승률 6%, 포기 없음 48~54%. 아래 rush_abort 세 값은 false일 때만 쓴다
+    # true면 큐브를 포기하지 않는다: 상대가 먼저 있어도 물러나지 않고, 큐브가 보이면 상대 옆이어도 다시 간다.
+    # 시간 초과·큐브 움직임은 그대로 ROAM으로 간다 (ROAM이 큐브를 찾아 바로 APPROACH로). 아래 rush_abort_radius_m은 false일 때만 쓴다.
+    # 전략 시뮬레이션(fsm.md 4절 '빈 곳 대기'): 포기 있음 승률 6%, 포기 없음 48~54%
     fsm_contest_cube: true
     fsm_rush_abort_radius_m: 0.5     # 큐브 이 안에 우리보다 가까운 상대가 있으면 돌진 포기
     fsm_rush_abort_cube_moved_m: 0.3 # 큐브가 이만큼 움직이면 돌진 포기 (상대가 잡아 감)
@@ -96,7 +102,7 @@ mission2_node:
     # 시뮬레이션 비교는 test/hold_sim.py, 결과는 fsm.md 4절
     fsm_after_escape: farthest_corner
 
-    # 상태별 주행 (mission2/behaviors.py). hold_*, roam_*은 자율주행 담당 코드가 들어오기 전 임시 동작용이다
+    # 상태별 주행 (mission2/behaviors.py). escape_*는 hold_spot: corner의 임시 탈출용이다
     behavior_rush_speed_mps: 0.26    # 펌웨어 최대 (XM430 75 rpm)
     behavior_rush_handoff_m: 0.8     # 큐브가 이 안에 보이면 Approach(정렬·서행·집기)로 넘김
     # 출발 돌진: 출발 직후 안전 규칙 없이 중앙으로 최고 회전·최고 속도 (출발 칸은 탈락선에서 0.2 m라 EDGE가 막는다)
@@ -131,6 +137,12 @@ mission2_node:
     behavior_escape_line_weight: 2.0
     behavior_escape_keep_bonus_m: 0.05 # 지난번 방향을 조금 더 쳐줘 두 방향 사이를 오가지 않게
     behavior_roam_turn_rps: 0.5
+    # ROAM: 큐브(최근 roam_cube_memory_s 안에 본 곳, 없으면 중앙)에서 roam_watch_m 떨어진 빈 곳으로 가서 큐브 쪽을 본다
+    behavior_roam_watch_m: 0.9
+    behavior_roam_w_watch: 1.0
+    behavior_roam_speed_mps: 0.2
+    behavior_roam_replan_s: 1.0
+    behavior_roam_cube_memory_s: 5.0
     # HOLD에서 설 자리: corner(구석 대기 자리, 위 park_*와 임시 탈출) | free(경기장 안쪽 빈 곳에 서고 탈출도 빈 곳으로)
     # free는 free_spot.py. 비교 결과는 fsm.md 4절 '빈 곳 대기'
     # free 자리는 오도메트리로만 맞춘다 (가까운 두 탈락선이 없어 LiDAR로 다시 잡지 않는다)

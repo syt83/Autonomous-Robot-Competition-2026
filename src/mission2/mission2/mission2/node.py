@@ -31,7 +31,7 @@ from mission2.behaviors import BehaviorConfig, Behaviors
 from mission2.field import FieldConfig, estimate_field
 from mission2.capture_guard import CaptureGuard, CaptureGuardConfig
 from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State, to_odom
-from mission2.tracker import OpponentTracker, TrackerConfig
+from mission2.tracker import OpponentTracker, TrackerConfig, avoid_flags
 from mission2.controller import (
     Mission2Config,
     Mission2Controller,
@@ -118,6 +118,8 @@ class Mission2Node(Node):
         self.pose_received_at = None
         self.lidar_points = []
         self.field = None
+        self.last_cube_xy = None       # 마지막으로 본 큐브 (오도메트리). ROAM이 그쪽을 감시한다
+        self.last_cube_at = None
         self.use_stamped = bool(self.get_parameter('use_stamped').value)
         self.frame_id = self.get_parameter('frame_id').value
         self.self_filter_range = float(self.get_parameter('self_filter_range_m').value)
@@ -414,7 +416,11 @@ class Mission2Node(Node):
 
         # 1) 상태 전환
         cube_xy = to_odom(self.pose, float(fresh_cube.x), float(fresh_cube.y)) if fresh_cube else None
+        if cube_xy is not None:
+            self.last_cube_xy, self.last_cube_at = cube_xy, now
         opponents = self.tracker.confirmed(now)
+        if self.controller.cfg.avoid_approaching_only and field is not None:
+            obs.avoid_threats = self._approaching_threats(field, opponents)
         threats_xy = tuple(o.xy for o in opponents)
         before, before_phase = self.fsm.state, self.fsm.hold_phase
         park_available = True
@@ -471,7 +477,10 @@ class Mission2Node(Node):
         elif state is State.SCAN:
             command = self.behaviors.scan(obs, self.pose)
         else:
-            command = self.behaviors.roam(obs, self.pose, self.fsm.center)
+            memory = self.behaviors.cfg.roam_cube_memory_s
+            watch = (self.last_cube_xy if self.last_cube_at is not None and now - self.last_cube_at <= memory
+                     else None)
+            command = self.behaviors.roam(obs, self.pose, self.fsm.center, opponents, watch)
         if command is not None:
             self._publish(command.linear_mps, command.angular_rps)
             self._publish_status(state, command.phase, command.reason)
@@ -499,6 +508,10 @@ class Mission2Node(Node):
                 return None
         if state is State.RUSH:
             return self.behaviors.rush(obs, self.pose, cube_xy or self.fsm.center)
+        if cube_xy is not None:
+            # Approach는 engage_m(2.0 m) 밖의 큐브는 맡지 않는다. 보이는데 멀면 돌진처럼 곧게 간다
+            # (큐브를 든 상대가 구석에 있을 때 제자리에서 돌기만 했다, 경기 시뮬레이션)
+            return self.behaviors.rush(obs, self.pose, cube_xy)
         return self.behaviors.search_cube(self.pose, self.approach.cube_odom)
 
     def _on_state_change(self, before, state):
@@ -519,6 +532,14 @@ class Mission2Node(Node):
                 self.open_client.call_async(Trigger.Request())
             else:
                 self.get_logger().warn('그리퍼 열기 서비스가 없어 놓친 뒤 집게를 열지 못함')
+
+    def _approaching_threats(self, field, opponents):
+        """AVOID가 볼 물체: field.threats 중 다가오는 것과 아직 속도를 모르는 것 (tracker.avoid_flags)."""
+        c = self.controller.cfg
+        ahead = self.field_cfg.axle_ahead_of_lidar_m
+        centres = [to_odom(self.pose, x - ahead, y) for x, y in field.threat_centers]
+        flags = avoid_flags(centres, opponents, self.pose_xy, c.avoid_closing_mps, c.avoid_match_m)
+        return tuple(threat for threat, keep in zip(field.threats, flags) if keep)
 
     def _gripper_now(self, now):
         """/gripper_node/state가 최근 값이면 그것을, 아니면 닫기 서비스 결과로 판단한 값을 쓴다."""

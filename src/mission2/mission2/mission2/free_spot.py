@@ -17,6 +17,10 @@
   + free_w_path × (free_path_clear_m - 가는 길과 예측 상대 사이)   (상대 앞을 지나는 길 감점)
 지금 목표보다 free_hysteresis 넘게 좋아야 바꾼다. 비슷한 두 점 사이를 오가지 않게 하기 위해서다.
 
+ROAM(큐브 없음)도 같은 비용을 쓴다(watch). 다만 중앙 제한 대신
+  + roam_w_watch × (감시할 점까지 - roam_watch_m)²
+을 더해 큐브(마지막으로 본 곳, 없으면 중앙)에서 roam_watch_m 떨어진 빈 곳을 고른다. 카메라로 큐브를 다시 찾기 위해서다.
+
 좌표는 오도메트리다. 경기장 방향은 BehaviorConfig의 대기 자리 값(park_odom_*, park_face_odom_deg)에서 얻는다.
 """
 import math
@@ -65,14 +69,15 @@ class FreeSpotPlanner:
         self._planned_at = -math.inf
 
     def update(self, now_s: float, pose, opponents: Sequence, period_s: float,
-               speed_mps: float, turn_rps: float) -> XY:
-        """period_s마다 다시 고르고 지금 목표를 돌려준다."""
+               speed_mps: float, turn_rps: float, watch: Optional[XY] = None) -> XY:
+        """period_s마다 다시 고르고 지금 목표를 돌려준다. watch를 주면 ROAM 감시 자리를 고른다."""
         if self.goal is None or now_s - self._planned_at >= period_s:
-            self.goal = self.plan(pose, opponents, speed_mps, turn_rps)
+            self.goal = self.plan(pose, opponents, speed_mps, turn_rps, watch)
             self._planned_at = now_s
         return self.goal
 
-    def plan(self, pose, opponents: Sequence, speed_mps: float, turn_rps: float) -> XY:
+    def plan(self, pose, opponents: Sequence, speed_mps: float, turn_rps: float,
+             watch: Optional[XY] = None) -> XY:
         c = self.cfg
         me = np.array(pose[:2], dtype=float)
         candidates = [self._grid, me[None]]
@@ -98,8 +103,11 @@ class FreeSpotPlanner:
             near = math.exp(-float(np.hypot(*(op - me))) / c.free_side_scale_m)
             cost += c.free_w_center_side * near * np.clip(float(self.line_distance(op)[0]) - line, 0.0, None)
             cost += c.free_w_path * np.clip(c.free_path_clear_m - _segment_distance(me, P, pred), 0.0, None)
-        too_central = np.hypot(*(P - np.array(self.center)).T) < c.free_center_min_m
-        cost = np.where(too_central, np.inf, cost)
+        if watch is None:
+            too_central = np.hypot(*(P - np.array(self.center)).T) < c.free_center_min_m
+            cost = np.where(too_central, np.inf, cost)
+        else:
+            cost += c.roam_w_watch * (np.hypot(*(P - np.array(watch)).T) - c.roam_watch_m) ** 2
 
         best = int(np.argmin(cost))
         if self.goal is not None and cost[best] > cost[-1] - c.free_hysteresis:

@@ -97,7 +97,7 @@ stateDiagram-v2
 | 2 | EDGE_ESCAPE | 가장 가까운 탈락선이 0.35 m 안 (카메라와 LiDAR 중 가까운 값) | 가까운 선을 모두 피해 안쪽으로. 근처에 상대가 있으면 회피 속도 |
 | 3 | AVOID | 다가오는 상대가 0.6 m 안 (0.7 m에서 해제) | 상대 반대쪽, 선 안쪽으로 비킴. **APPROACH의 마지막 단계(큐브 0.5 m 안, CREEP·CAPTURED)와 RUSH의 집기 단계에서는 끈다** |
 
-지금 `controller.py`의 AVOID는 멈춰 있는 로봇도 피한다. FSM에서는 **다가오는 로봇만** 피하도록 바꾼다(5절 상대 추적). 멈춰 있는 로봇은 장애물로만 다룬다.
+`avoid_approaching_only: true`(지금 설정)면 AVOID는 **다가오는 로봇만** 피한다. LiDAR 물체마다 0.35 m 안의 확정 추적 상대를 짝지어, 우리 쪽으로 0.1 m/s 넘게 오면 피하고 멈춰 있거나 멀어지면 피하지 않는다(`tracker.avoid_flags`). 아직 확정되지 않은 물체는 속도를 몰라 피한다. 멈춰 있는 로봇은 장애물로만 다룬다(8방향 거리로 속도가 줄고 막히면 선다). EDGE_ESCAPE는 계속 모든 물체를 본다. `false`면 예전처럼 모든 물체를 피한다.
 
 ### 상태별 동작
 
@@ -105,13 +105,13 @@ stateDiagram-v2
 |---|---|---|---|
 | **RUSH** 중앙 돌진 | 출발 신호 | 먼저 **출발 돌진**: 안전 규칙 없이 중앙 쪽으로 최고 회전(2.84 rad/s)으로 돌고 최고 속도로 0.5 m(또는 4초) 간다. 그 뒤 큐브 쪽으로 최고 속도(0.26 m/s)로 간다. 카메라에 큐브가 보이면 기존 `Approach` 상태 머신(정렬·서행·집기)으로 넘긴다. 안 보여도 중앙 좌표(오도메트리)로 간다 | 그리퍼 HOLDING → HOLD. 포기 조건 중 하나 → ROAM |
 | **HOLD** 들고 지킴 | 큐브를 잡음 | 출발 칸 옆 대기 자리로 돌아가(RETURN) 구석을 보고 기다리다가(PARK), 상대가 다가오면 탈출한다(ESCAPE). 4절 | 그리퍼 LOST·EMPTY·OPEN → ROAM |
-| **ROAM** 순찰·감시 | 돌진 포기, 큐브를 놓침, 접근 실패 | 중앙이 보이는 감시 지점들 사이를 상대가 적은 쪽으로 옮겨 다닌다. 카메라는 되도록 중앙을 향한다 | 큐브가 비어 있음(아래) → APPROACH. 주변이 비고 마지막 회전 뒤 일정 시간 지남 → SCAN |
+| **ROAM** 순찰·감시 | 돌진 포기, 큐브를 놓침, 접근 실패 | 큐브(최근 5초 안에 본 곳, 없으면 중앙)에서 0.9 m 떨어진 빈 곳(`free_spot.py` 비용)으로 가서 큐브 쪽을 바라본다. 1초마다 다시 골라 상대가 오면 다른 자리로 옮긴다 | 큐브가 비어 있음(아래) → APPROACH. 주변이 비고 마지막 회전 뒤 일정 시간 지남 → SCAN |
 | **SCAN** 360도 탐색 | ROAM에서 | 제자리에서 한 바퀴 돈다(1.5 rad/s면 약 4초) | 한 바퀴 끝, 또는 1 m 안에 다가오는 상대 → ROAM. 큐브가 비어 있음 → APPROACH |
 | **APPROACH** 다시 접근 | 큐브가 비어 있음 | RUSH와 같은 접근이지만 속도는 접근 설정값. 큐브 0.5 m 밖에서는 AVOID가 살아 있다 | 그리퍼 HOLDING → HOLD. 상대가 큐브에 먼저 닿음, 집기 실패 → ROAM |
 
 **"큐브가 비어 있음"**: 카메라가 큐브를 보고, 그 위치에서 0.5 m 안에 LiDAR 상대가 없을 때다. 큐브를 가진 로봇이 탈락하면 큐브가 중앙에 다시 놓이므로 이때가 가장 큰 기회다. 다른 로봇의 집게에 들린 큐브는 노리지 않는다(우리가 가장 가벼워 빼앗기 어렵다).
 
-**RUSH 포기 조건** (하나라도 맞으면 ROAM). `fsm_contest_cube: true`(지금 설정)면 아래 세 조건과 APPROACH의 "상대가 먼저 닿음"을 모두 끄고, ROAM·SCAN은 큐브가 보이기만 하면 APPROACH로 간다. 근거는 4절 "빈 곳 대기":
+**RUSH 포기 조건** (하나라도 맞으면 ROAM). `fsm_contest_cube: true`(지금 설정)면 첫째 조건과 APPROACH의 "상대가 먼저 닿음"을 끄고, ROAM·SCAN은 큐브가 보이기만 하면 APPROACH로 간다. 둘째·셋째 조건은 그대로 ROAM으로 보내 ROAM이 큐브를 찾게 한다(셋 다 끄면 큐브가 안 보이는 채 중앙으로만 돌진해 5분 내내 RUSH에 갇혔다). 근거는 4절 "빈 곳 대기":
 
 | 조건 | 출발값 | 이유 |
 |---|---|---|
@@ -253,7 +253,7 @@ stateDiagram-v2
 | `behavior_park_path_clear_m` / `_predict_s` | 0.5 / 1.0 | 다른 구석으로 가는 길이 상대에서 떨어져야 하는 거리, 예측 시간 |
 | `behavior_escape_predict_s` | 1.0 | (임시 ESCAPE) 상대 위치 예측 시간 |
 | `behavior_escape_line_keep_m` / `_line_weight` | 0.8 / 2.0 | (임시 ESCAPE) 탈락선에 가까워지는 방향의 감점 |
-| `fsm_contest_cube` | true | 큐브를 포기하지 않음 (4절 "빈 곳 대기" 근거). false면 위 rush_abort 값과 양보를 쓴다 |
+| `fsm_contest_cube` | true | 큐브를 포기하지 않음 (4절 "빈 곳 대기" 근거). false면 `rush_abort_radius_m`과 양보를 쓴다 |
 | `behavior_hold_spot` | free | HOLD 자리: corner(구석 대기) 또는 free(빈 곳) |
 | `behavior_free_center_min_m` | 0.7 | 빈 곳 후보는 중앙에서 이 밖 |
 | `behavior_free_replan_s` / `_escape_replan_s` | 1.0 / 0.2 | 대기 중, 탈출 중 다시 고르는 간격 |
@@ -311,17 +311,25 @@ stateDiagram-v2
 | `controller.py`의 `override()` | 우선 규칙 SAFE_STOP > EDGE_ESCAPE > AVOID | 구현 (기존 기능을 꺼냄) |
 | `behaviors.py`의 `rush()`, `scan()`, `search_cube()` | RUSH 돌진(0.26 m/s, 0.8 m 안에서 Approach로 넘김), 360도 탐색 | 구현 |
 | `behaviors.py`의 `return_to_park()`, `park()` | HOLD RETURN·PARK: 대기 자리로 가서 구석 보고 대기 (4절) | 구현 |
-| `behaviors.py`의 `escape()`, `roam()` | HOLD ESCAPE 탈출, ROAM 순찰 | **임시 동작** (자율주행 담당이 바꿈). 탈출은 16방향 중 1초 뒤 예측 상대에서 멀고 탈락선에서 먼 쪽(뒤면 후진), ROAM은 제자리에서 중앙 바라보기 |
+| `behaviors.py`의 `escape()`, `roam()` | HOLD ESCAPE 탈출, ROAM 순찰 | 구현. 탈출은 `hold_spot: free`면 빈 곳으로(4절), `corner`면 임시 동작(16방향 중 1초 뒤 예측 상대에서 멀고 탈락선에서 먼 쪽, 뒤면 후진). ROAM은 큐브 감시 빈 곳으로 가서 큐브 쪽 바라보기 |
 | `behaviors.py`의 `park_spots()`, `choose_park()` | 네 구석 대기 자리와 탈출 뒤 자리 고르기 (4절) | 구현 |
 | `test/hold_sim.py` | HOLD 비교 시뮬레이션 창 (쫓는·돌아다니는 상대, `--set`으로 설정 덮어쓰기) | 구현 |
 | `node.py` | 매 주기 FSM → override → 상태 동작. `/gripper_node/state` 구독, 빼앗기면 집게 열기 | 구현. 빈손으로 닫혀도 더는 경기를 멈추지 않고 FSM이 ROAM으로 보낸다. 그리퍼 고장(닫기 시간 초과, 응답 없음, 확인 실패)도 경기를 멈추지 않고 빈손처럼 다룬다. 3초 쉬고 다시 시도, 연속 3번이면 집기만 그만두고 주행은 계속 (`capture_guard.py`) |
 | `tracker.py` (상대 추적) | `field.py`의 물체 중심을 등속 Kalman으로 추적 (5번 중 3번 확정, 가려져도 1초 유지). FSM은 확정된 상대만 쓰고(HOLD 탈출 판단 포함), 임시 ESCAPE는 1초 뒤 예측 위치를 피한다. `~/opponents` 토픽으로 낸다 | 구현, 단위 테스트 (`test/test_tracker.py`) |
 | `free_spot.py`, `behaviors.py`의 `hold_spot: free` | HOLD 빈 곳 대기와 빈 곳 탈출 (4절) | 구현, 단위 테스트 (`test/test_free_spot.py`), `hold_sim.py` 비교. 실기 전 |
 | `fsm.py`의 `contest_cube` | 큐브 포기 안 함 (3절) | 구현, 단위 테스트. 실기 전 |
-| AVOID를 다가오는 상대만으로 줄이기 | `tracker.approaching()`을 써서 바꾼다 | 자율주행 담당 |
+| AVOID를 다가오는 상대만으로 줄이기 | `avoid_approaching_only`, `tracker.avoid_flags`, node `_approaching_threats` (3절) | 구현, 단위 테스트. 실기 전 |
 | 막판 판단, 출발 신호 스크립트 | 7절 | 아직 |
 
 ROS 확인 (노트북, 가짜 경기장 스캔, 오도메트리 고정, `gripper_node hardware:=false`): 출발 → RUSH → 15초 시간 초과 → ROAM → SCAN → 닫기 → HOLD → 열기 → ROAM → SCAN 순서로 바뀌었다.
+
+**경기 전체 시뮬레이션 (2026-11-03).** 노드 `on_timer` 흐름(FSM → override → 상태 동작, 큐브 `Approach`, tracker, field)을 그대로 쓰고 상대 3대·카메라·그리퍼만 흉내 낸 5분 경기로 확인했다(시나리오마다 6판). 이때 고친 것:
+
+- RUSH 시간 초과(15초)가 서행·집기 중에도 걸려, 큐브를 집게 앞 0.12 m에 두고 접근을 취소했다. 혼자 가도 잡기까지 약 15초(접근 속도 0.12 m/s)라 자주 겹친다. 이제 `approach_committed`면 시간 초과·큐브 움직임으로 끊지 않는다.
+- `contest_cube`가 RUSH 시간 초과·큐브 움직임까지 끄면 큐브가 안 보이는 채 중앙으로만 돌진해 5분 내내 RUSH에 갇혔다. 이제 "상대가 먼저 있음"만 끈다(3절).
+- APPROACH에서 큐브가 `engage_m`(2.0 m)보다 멀면 Approach가 맡지 않아 제자리에서 돌기만 했다. 이제 큐브 쪽으로 곧게 간다(`node._approach_or`).
+
+결과: 상대가 서 있으면 6/6, 상대가 큐브를 안 노리고 돌아다니면 5/6 지킴(예전 설정 0/6: 지나가는 로봇마다 피하다 막혀 서 있고, 큐브 옆을 지나가면 물러났다). 상대가 큐브를 노리면(0.2~0.4 m/s) 두 설정 모두 0/30이었다. 상대는 3.5~7초에 잡는데 우리는 혼자 가도 15초(접근 속도를 임무 1의 0.24로 올려도 10초)라 첫 경쟁에서 지고, 큐브를 든 상대가 구석을 보면 큐브가 그 몸 뒤라 Approach가 길이 막혔다고 보고 들어가지 않아 그 앞에서 대치했다. 이 시뮬레이션의 상대는 닿자마자 잡고 부딪혀도 큐브를 떨어뜨리지 않으므로 실제보다 비관적일 수 있다.
 
 **알게 된 점: 출발 칸 중심은 탈락선에서 0.2 m라 `edge_danger_m`(0.35 m)보다 가깝다.** 출발하자마자 EDGE_ESCAPE가 RUSH를 덮고 탈출 속도(`escape_speed_mps` 0.08)로 움직인다. 탈출 방향이 중앙 쪽이라 방향은 맞지만, 선에서 0.35 m가 될 때까지(약 0.2 m) 약 2.7초를 느리게 간다. 출발 직후 몇 초는 RUSH 속도로 탈출할지 정해야 한다. → **2026-11-03 반영**: 출발 돌진(`behaviors.launch`)이 안전 규칙을 건너뛰고 중앙으로 곧장 간다. 0.5 m 가면 두 탈락선에서 약 0.55 m라 EDGE_ESCAPE가 다시 걸리지 않는다. 시뮬레이션에서 큐브 0.8 m 앞까지 4.8초 → 2.9초(중앙을 보고 출발), 7.6초 → 3.5초(90° 틀어져 출발). 경기 시간도 출발 신호부터 센다(`controller.start_match`).
 
