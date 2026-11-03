@@ -1,7 +1,8 @@
 """주행 녹화 노드: 주행이 켜지면 rosbag 녹화를 시작하고, 꺼지면 멈춘다 (Pi에서 실행).
 
-입력: /drive_node/enabled (std_msgs/Bool, 마지막 값 유지). drive_node가 ~/enable 서비스를 받을 때마다 낸다.
-출력: ~/bags/rec_<날짜_시각>/ (mcap). 노트북에서 scripts/fetch_bags.sh로 가져와 tools/analyze_bag.py로 본다.
+입력: enable_topic (std_msgs/Bool, 마지막 값 유지, 기본 /drive_node/enabled). drive_node가 ~/enable 서비스를 받을 때마다 낸다.
+출력: bag_dir/rec_<날짜_시각>/ (mcap). 노트북에서 scripts/fetch_bags.sh로 가져와 tools/analyze_bag.py로 본다.
+record_on_start: true면 켜자마자 녹화하고 노드가 꺼질 때 멈춘다 (임무 2: 출발 신호 전부터 남겨 출발 순간을 놓치지 않는다).
 
 와이파이로 노트북에서 녹화하면 스캔이 빠지므로(2026-10-26: 최대 4초) Pi에서 녹화한다.
 카메라 영상은 크기가 커서 넣지 않는다. 큐브 인지 결과(/perception/cube)만 남긴다.
@@ -30,12 +31,17 @@ class MissionRecorder(Node):
         super().__init__('mission_recorder')
         self.declare_parameter('bag_dir', os.path.expanduser('~/bags'))
         self.declare_parameter('topics', TOPICS)
-        self.bag_dir = self.get_parameter('bag_dir').value
+        self.declare_parameter('enable_topic', '/drive_node/enabled')
+        self.declare_parameter('record_on_start', False)
+        self.bag_dir = os.path.expanduser(self.get_parameter('bag_dir').value)
         self.topics = list(self.get_parameter('topics').value)
         self.proc = None
         self.path = None
+        if self.get_parameter('record_on_start').value:
+            self.start()
+            return
         self.create_subscription(
-            Bool, '/drive_node/enabled', self.on_enabled,
+            Bool, self.get_parameter('enable_topic').value, self.on_enabled,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.get_logger().info(f'주행 시작 시 {self.bag_dir}에 녹화')
 
