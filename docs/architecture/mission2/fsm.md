@@ -313,7 +313,8 @@ stateDiagram-v2
 | `behaviors.py`의 `return_to_park()`, `park()` | HOLD RETURN·PARK: 대기 자리로 가서 구석 보고 대기 (4절) | 구현 |
 | `behaviors.py`의 `escape()`, `roam()` | HOLD ESCAPE 탈출, ROAM 순찰 | 구현. 탈출은 `hold_spot: free`면 빈 곳으로(4절), `corner`면 임시 동작(16방향 중 1초 뒤 예측 상대에서 멀고 탈락선에서 먼 쪽, 뒤면 후진). ROAM은 큐브 감시 빈 곳으로 가서 큐브 쪽 바라보기 |
 | `behaviors.py`의 `park_spots()`, `choose_park()` | 네 구석 대기 자리와 탈출 뒤 자리 고르기 (4절) | 구현 |
-| `test/hold_sim.py` | HOLD 비교 시뮬레이션 창 (쫓는·돌아다니는 상대, `--set`으로 설정 덮어쓰기) | 구현 |
+| `test/hold_sim.py` | HOLD 비교 시뮬레이션 창 (쫓는·돌아다니는·**카메라로 큐브를 봐야 쫓는** 상대, `--set`으로 설정 덮어쓰기) | 구현 |
+| `test/match_sim.py` | 경기 전체 시뮬레이션 창 (출발부터 300초, 실제 `Approach`·카메라 시야·그리퍼, 큐브를 든 상대에게서 되찾기) | 구현 |
 | `node.py` | 매 주기 FSM → override → 상태 동작. `/gripper_node/state` 구독, 빼앗기면 집게 열기 | 구현. 빈손으로 닫혀도 더는 경기를 멈추지 않고 FSM이 ROAM으로 보낸다. 그리퍼 고장(닫기 시간 초과, 응답 없음, 확인 실패)도 경기를 멈추지 않고 빈손처럼 다룬다. 3초 쉬고 다시 시도, 연속 3번이면 집기만 그만두고 주행은 계속 (`capture_guard.py`) |
 | `tracker.py` (상대 추적) | `field.py`의 물체 중심을 등속 Kalman으로 추적 (5번 중 3번 확정, 가려져도 1초 유지). FSM은 확정된 상대만 쓰고(HOLD 탈출 판단 포함), 임시 ESCAPE는 1초 뒤 예측 위치를 피한다. `~/opponents` 토픽으로 낸다 | 구현, 단위 테스트 (`test/test_tracker.py`) |
 | `free_spot.py`, `behaviors.py`의 `hold_spot: free` | HOLD 빈 곳 대기와 빈 곳 탈출 (4절) | 구현, 단위 테스트 (`test/test_free_spot.py`), `hold_sim.py` 비교. 실기 전 |

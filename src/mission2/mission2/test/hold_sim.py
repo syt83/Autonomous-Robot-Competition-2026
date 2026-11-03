@@ -8,9 +8,14 @@
   - 오도메트리는 정확하다. 카메라 선 검출은 없고 탈락선은 LiDAR 벽 맞춤으로만 안다
   - 상대: 지름 0.36 m, 0.35 m/s (fsm.md 8절 "실제처럼 크고 빠르게"). 상대는 탈락선 0.1 m 안쪽까지만 온다
   - 탈락: 우리 축(중심)이 탈락선을 넘으면. "선 밟음"은 몸 가장자리(반지름 0.15 m)가 선에 닿은 시간
-  - 빼앗김: 상대가 앞쪽(큐브 쪽 ±50도)에 3초 연속 붙어 있으면
+  - 빼앗김: 상대가 앞쪽(큐브 쪽 ±50도)에 3초 연속 붙어 있거나, camera 상대가 큐브를 보는 채로 상대 앞부분이
+    큐브에서 GRAB_REACH_M 안에 GRAB_S 연속 있으면 (우리가 계속 돌면 앞쪽 접촉이 끊겨 첫째 조건만으로는 안 걸렸다)
   - 상대 행동: chase는 CHASE_SENSE_M 안에 우리가 보이면 최대 CHASE_MAX_S 쫓고, 그 뒤 CHASE_REST_S 동안
     중앙으로 가 큐브를 찾는다 (실제 상대도 놓치거나 다른 목표로 바꾼다고 가정). hunt는 끝까지 쫓는다 (가장 나쁜 경우).
+    camera는 앞 카메라(시야 CAMERA_FOV_DEG, 거리 CAMERA_RANGE_M)에 우리 큐브가 보일 때만 큐브로 간다. 큐브는 집게 끝(축 앞
+    CUBE_AHEAD)에 있고, 카메라에서 큐브까지의 직선이 우리 몸(반지름 BODY_OCCLUDER_M)을 지나면 가려져 안 보인다.
+    놓치면 마지막 본 자리로 CAMERA_MEMORY_S 동안 가고, 그 밖에는 wander처럼 돌아다닌다 (상대가 우리를 작정하고 쫓는 것은
+    큐브가 상대 카메라에 잡힐 때뿐이라는 팀 가정).
     wander는 우리를 보지 않고 경기장 안 아무 점으로 곧게 가기를 되풀이한다 (큐브를 구석에 두면 상대가 못 보므로 우연히 부딪히는 경우)
 
   python3 test/hold_sim.py                                # 모든 시나리오, 시드 0
@@ -44,10 +49,17 @@ OUR_RADIUS = 0.15
 CUBE_AHEAD = 0.131             # 축에서 집게 끝까지
 DT = 0.05
 SCAN_EVERY = 2                 # 10 Hz 스캔
+CAMERA_FOV_DEG = 70.0          # 상대 카메라 가로 시야 (가정. 대회장에서 확인)
+CAMERA_RANGE_M = 2.0           # 상대가 큐브를 알아보는 거리 (가정)
+CAMERA_MEMORY_S = 2.0          # 큐브를 놓친 뒤 마지막 본 자리로 가는 시간
+CAMERA_AHEAD_M = 0.15          # 상대 카메라는 몸 앞쪽
+BODY_OCCLUDER_M = 0.10         # 우리 몸통(바퀴 간격 0.16 m, 폭 약 0.18 m). 큐브(축 앞 0.131 m)는 그 바로 앞
 CHASE_SENSE_M = 1.5
 CHASE_MAX_S = 10.0
 CHASE_REST_S = 6.0
 STEAL_S = 3.0
+GRAB_REACH_M = 0.12
+GRAB_S = 1.5
 STEAL_HALF_ANGLE = math.radians(50.0)
 START_XY = (0.6, 0.6)          # 출발 칸 중심 (오도메트리 원점)
 START_YAW = math.radians(45.0)
@@ -63,6 +75,9 @@ SCENARIOS = {
     'wander1': ('wander', 'sit', 'sit'),
     'wander2': ('wander', 'wander', 'sit'),
     'wander3': ('wander', 'wander', 'wander'),
+    'camera1': ('camera', 'sit', 'sit'),
+    'camera2': ('camera', 'camera', 'sit'),
+    'camera3': ('camera', 'camera', 'camera'),
 }
 
 
@@ -115,6 +130,7 @@ class Result:
     corners: str = ''              # 들른 대기 자리 순서
     bumps: int = 0
     closest_m: float = math.inf
+    seen_s: float = 0.0            # camera 상대 중 하나라도 큐브를 본 시간
 
 
 class Episode:
@@ -147,6 +163,12 @@ class Episode:
         self.chase_t = [0.0] * 3   # 상대별 이번 추격 시간
         self.rest_until = [-1.0] * 3
         self.wander = [None] * 3   # 쉬는 동안 갈 중앙 근처 점
+        # 상대가 보는 방향 (움직인 방향). 처음에는 중앙으로 오던 중이다
+        self.opp_heading = [math.atan2(1.8 - o[1], 1.8 - o[0]) for o in self.opponents]
+        self.cube_seen_at = [-math.inf] * 3
+        self.cube_seen_xy = [None] * 3
+        self.sees_cube = [False] * 3
+        self.grab_t = [0.0] * 3
         self.t = 0.0
         self.done = False
         self.estimate = None
@@ -241,6 +263,14 @@ class Episode:
         self.x = min(max(self.x, OUR_RADIUS), ARENA - OUR_RADIUS)
         self.y = min(max(self.y, OUR_RADIUS), ARENA - OUR_RADIUS)
         r.contact_s += DT * touching
+        r.seen_s += DT * any(self.sees_cube)
+        cube = np.array((self.x + CUBE_AHEAD * math.cos(self.yaw), self.y + CUBE_AHEAD * math.sin(self.yaw)))
+        grabbed = False
+        for i, o in enumerate(self.opponents):
+            nose = o + OPPONENT_RADIUS * np.array((math.cos(self.opp_heading[i]), math.sin(self.opp_heading[i])))
+            near = self.sees_cube[i] and float(np.hypot(*(nose - cube))) < GRAB_REACH_M
+            self.grab_t[i] = self.grab_t[i] + DT if near else 0.0
+            grabbed |= self.grab_t[i] >= GRAB_S
         self.bumps += touching and not self._touching
         self._touching = touching
         self.closest = min(self.closest, min(float(np.hypot(self.x - o[0], self.y - o[1])) for o in self.opponents))
@@ -253,22 +283,29 @@ class Episode:
         r.bumps, r.closest_m = self.bumps, self.closest
         if line < 0.0:
             r.outcome, self.done = 'eliminated', True
-        elif self.front_contact >= STEAL_S:
+        elif self.front_contact >= STEAL_S or grabbed:
             r.outcome, self.done = 'stolen', True
 
     def _move_opponents(self):
         self.history.append((self.x, self.y))
         seen = self.history[max(0, len(self.history) - 1 - int(0.3 / DT))]   # 0.3초 반응 지연
         lo, hi = INNER[0] + OPPONENT_LINE_MARGIN, INNER[1] - OPPONENT_LINE_MARGIN
+        cube = np.array((self.x + CUBE_AHEAD * math.cos(self.yaw), self.y + CUBE_AHEAD * math.sin(self.yaw)))
         for i, policy in enumerate(self.policies):
             resting = self.t < self.rest_until[i]
+            if policy == 'camera':
+                self.sees_cube[i] = self._camera_sees(i, cube)
+                if self.sees_cube[i]:
+                    self.cube_seen_at[i], self.cube_seen_xy[i] = self.t, cube.copy()
             sees = float(np.hypot(*(np.array(seen) - self.opponents[i]))) <= CHASE_SENSE_M
             if policy == 'chase' and not resting and sees:
                 self.chase_t[i] += DT
                 if self.chase_t[i] >= CHASE_MAX_S:
                     self.chase_t[i], self.rest_until[i] = 0.0, self.t + CHASE_REST_S
                     self.wander[i] = 1.8 + self.rng.normal(0.0, 0.3, 2)
-            if policy == 'wander':
+            if policy == 'camera' and self.t - self.cube_seen_at[i] <= CAMERA_MEMORY_S:
+                target = self.cube_seen_xy[i]
+            elif policy in ('wander', 'camera'):
                 if self.wander[i] is None or float(np.hypot(*(self.wander[i] - self.opponents[i]))) < 0.05:
                     self.wander[i] = self.rng.uniform(lo, hi, 2)
                 target = self.wander[i]
@@ -288,6 +325,8 @@ class Episode:
             step = min(self.opponent_speed * DT, norm)
             if norm > 1e-6:
                 self.opponents[i] = np.clip(self.opponents[i] + delta / norm * step, lo, hi)
+                if step > 1e-4:
+                    self.opp_heading[i] = math.atan2(delta[1], delta[0])
         for i in range(len(self.opponents)):           # 상대끼리는 겹치지 않는다
             for j in range(i + 1, len(self.opponents)):
                 delta = self.opponents[i] - self.opponents[j]
@@ -297,6 +336,23 @@ class Episode:
                     push = delta / norm * overlap / 2.0
                     self.opponents[i] = np.clip(self.opponents[i] + push, lo, hi)
                     self.opponents[j] = np.clip(self.opponents[j] - push, lo, hi)
+
+
+    def _camera_sees(self, i, cube) -> bool:
+        """상대 i의 앞 카메라에 우리 큐브가 보이는지 (시야각, 거리, 우리 몸에 가림)."""
+        h = self.opp_heading[i]
+        cam = self.opponents[i] + CAMERA_AHEAD_M * np.array((math.cos(h), math.sin(h)))
+        d = cube - cam
+        dist = float(np.hypot(*d))
+        if dist > CAMERA_RANGE_M or dist < 1e-6:
+            return False
+        off = math.atan2(d[1], d[0]) - h
+        if abs(math.atan2(math.sin(off), math.cos(off))) > math.radians(CAMERA_FOV_DEG) / 2.0:
+            return False
+        # 카메라 → 큐브 직선이 우리 몸통을 지나면 가려진다
+        body = np.array((self.x, self.y))
+        t = max(0.0, min(1.0, float(np.dot(body - cam, d)) / (dist * dist)))
+        return float(np.hypot(*(cam + d * t - body))) > BODY_OCCLUDER_M
 
 
 def make_window(speed):
@@ -319,8 +375,14 @@ def make_window(speed):
             chosen = i == ep.behaviors.park_index
             cv2.rectangle(img, pix(wx - 0.05, wy + 0.05), pix(wx + 0.05, wy - 0.05),
                           (0, 140, 0) if chosen else (90, 90, 90), -1 if chosen else 1)
-        for o, policy in zip(ep.opponents, ep.policies):
-            cv2.circle(img, pix(*o), int(OPPONENT_RADIUS * scale), (40, 40, 200), 2)
+        for i, (o, policy) in enumerate(zip(ep.opponents, ep.policies)):
+            if policy == 'camera':
+                h, half = ep.opp_heading[i], math.radians(CAMERA_FOV_DEG) / 2.0
+                fan = [pix(*o)] + [pix(o[0] + CAMERA_RANGE_M * math.cos(h + a), o[1] + CAMERA_RANGE_M * math.sin(h + a))
+                                   for a in np.linspace(-half, half, 9)]
+                cv2.polylines(img, [np.array(fan, np.int32)], True,
+                              (0, 0, 255) if ep.sees_cube[i] else (120, 120, 120), 1)
+            cv2.circle(img, pix(*o), int(OPPONENT_RADIUS * scale), (40, 40, 200), -1 if ep.sees_cube[i] else 2)
             cv2.putText(img, policy[0], pix(o[0] - 0.04, o[1] - 0.05), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (40, 40, 200), 1)
         for o in ep.tracker.confirmed(ep.t):
             wx, wy = to_world(o.xy)
@@ -363,6 +425,7 @@ def run(scenario, seed, seconds, configs, draw=None, opponent_speed=OPPONENT_SPE
 
 
 def main():
+    global CAMERA_FOV_DEG, CAMERA_RANGE_M
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--scenario', choices=tuple(SCENARIOS), default=None)
     parser.add_argument('--runs', type=int, default=1)
@@ -371,11 +434,14 @@ def main():
     parser.add_argument('--speed', type=float, default=6.0, help='화면 재생 배속')
     parser.add_argument('--set', action='append', default=[], metavar='KEY=VALUE',
                         help='mission2.yaml 값 덮어쓰기 (예: --set fsm_escape_trigger_m=0.5)')
+    parser.add_argument('--camera-fov', type=float, default=CAMERA_FOV_DEG, help='camera 상대 시야각 (도)')
+    parser.add_argument('--camera-range', type=float, default=CAMERA_RANGE_M, help='camera 상대 인식 거리 (m)')
     parser.add_argument('--start', choices=('center', 'park'), default='center',
                         help='center: 중앙에서 막 잡음, park: 이미 대기 자리에 있음')
     parser.add_argument('--opponent-speed', type=float, default=OPPONENT_SPEED, help='상대 속도 m/s')
     args = parser.parse_args()
     configs = load_configs(args.set)
+    CAMERA_FOV_DEG, CAMERA_RANGE_M = args.camera_fov, args.camera_range
     draw = make_window(args.speed)
     rows = []
     for scenario in ((args.scenario,) if args.scenario else tuple(SCENARIOS)):
@@ -384,7 +450,7 @@ def main():
                 rows.append(r)
                 print(f'{r.scenario:10s} seed {r.seed:2d} {r.mode:16s} {r.outcome:10s} {r.time_s:6.1f}s  '
                       f'line min {r.min_line_m:5.2f}  on-line {r.on_line_s:5.1f}s  contact {r.contact_s:5.1f}s  '
-                      f'escapes {r.escapes:2d}  parked {r.parked_s:5.1f}s  bumps {r.bumps:2d}  closest {r.closest_m:4.2f}  corners {r.corners}', flush=True)
+                      f'escapes {r.escapes:2d}  parked {r.parked_s:5.1f}s  seen {r.seen_s:5.1f}s  bumps {r.bumps:2d}  closest {r.closest_m:4.2f}  corners {r.corners}', flush=True)
     print('\n요약 (모드별): 끝까지 지킴 / 탈락 / 빼앗김, 평균 버틴 시간, 선 밟은 시간 합, 축-선 최소 거리')
     for mode in MODES:
         rs = [r for r in rows if r.mode == mode]
