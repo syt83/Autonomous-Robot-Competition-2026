@@ -4,6 +4,9 @@ import os
 
 import pytest
 import yaml
+from mission2.behaviors import BehaviorConfig
+from mission2.fsm import FsmConfig
+from mission2.tracker import TrackerConfig
 from mission2.controller import (
     Mission2Config,
     Mission2Controller,
@@ -88,8 +91,8 @@ def test_edge_escape_overrides_cube_chase():
         cube_age_s=0.0, cube_range_m=0.3, cube_bearing_rad=0.0, cube_confidence=1.0,
     ))
     assert result.phase == "EDGE_ESCAPE"
-    assert result.linear_mps == 0.0  # pivot toward the verified inward sector
-    assert result.angular_rps > 0.0
+    assert result.linear_mps < 0.0   # line ahead: back straight away instead of pivoting
+    assert result.angular_rps == pytest.approx(0.0)
 
 
 def test_edge_stop_when_all_inward_sectors_are_blocked():
@@ -286,8 +289,15 @@ def test_mission2_yaml_matches_config_fields():
                "gripper_open_service", "gripper_close_service", "scan_yaw_deg",
                "scan_direction", "self_filter_range_m", "avoid_cube_commit_m",
                "field_arena_size_m", "field_boundary_inset_m",
-               "field_axle_ahead_of_lidar_m", "field_min_wall_length_m"}
-    assert set(values) == expected | runtime
+               "field_axle_ahead_of_lidar_m", "field_min_wall_length_m",
+               "gripper_state_topic", "gripper_state_max_age_s"}
+    fsm = {"fsm_" + f.name for f in dataclasses.fields(FsmConfig)}
+    behavior = {"behavior_" + f.name for f in dataclasses.fields(BehaviorConfig)}
+    tracker = {"tracker_" + f.name for f in dataclasses.fields(TrackerConfig)}
+    assert set(values) == expected | runtime | fsm | behavior | tracker
+    TrackerConfig(**{f.name: values["tracker_" + f.name] for f in dataclasses.fields(TrackerConfig)})
+    FsmConfig(**{f.name: values["fsm_" + f.name] for f in dataclasses.fields(FsmConfig)})
+    BehaviorConfig(**{f.name: values["behavior_" + f.name] for f in dataclasses.fields(BehaviorConfig)})
     Mission2Config(**{key: values[key] for key in expected})
 
 
