@@ -273,7 +273,7 @@ stateDiagram-v2
 - **막판 판단.** 조 우승은 종료 시점에 가진 팀이다. 남은 시간이 짧을 때(예: 60초) 포기 거리(0.5 m)를 줄여 더 적극적으로 노릴지 정한다. 반대로 막판에 잡으면 오래 도망칠 필요가 없어 유리하다.
 - **아무도 못 가진 채 끝날 때의 순위**(1절). 답에 따라 ROAM을 더 안전하게 할지(탈락만 피하기) 정한다.
 - **상대 로봇의 실제 크기·속도·LiDAR에 보이는 높이.** 대회장에서만 알 수 있다. 회피 거리와 예측 시간을 그에 맞춘다.
-- **출발 신호 방식.** 임무 1처럼 출발 전 `go` 신호를 보내고 연결을 끊는다(경기 중 통신 금지).
+- ~~**출발 신호 방식.**~~ 구현: `scripts/mission2.sh` ready → go → stop. go는 ready 때 띄운 출발 대기 노드의 FIFO에 한 줄만 쓰고 연결을 끊는다(경기 중 통신 금지). 설명은 `src/mission2/mission2/scripts/README.md`.
 - **카메라가 큐브를 다른 빨간 물체와 헷갈리는 경우.** 주최 측 답변상 같은 색으로 방해하는 행위는 금지지만, 상대 로봇의 빨간 부품은 있을 수 있다.
 
 ## 8. 시험 계획
@@ -319,7 +319,8 @@ stateDiagram-v2
 | `free_spot.py`, `behaviors.py`의 `hold_spot: free` | HOLD 빈 곳 대기와 빈 곳 탈출 (4절) | 구현, 단위 테스트 (`test/test_free_spot.py`), `hold_sim.py` 비교. 실기 전 |
 | `fsm.py`의 `contest_cube` | 큐브 포기 안 함 (3절) | 구현, 단위 테스트. 실기 전 |
 | AVOID를 다가오는 상대만으로 줄이기 | `avoid_approaching_only`, `tracker.avoid_flags`, node `_approaching_threats` (3절) | 구현, 단위 테스트. 실기 전 |
-| 막판 판단, 출발 신호 스크립트 | 7절 | 아직 |
+| 출발·정지 스크립트, 출발 대기 노드(`starter.py`), 경기 기록 | `scripts/mission2.sh`, `launch/mission2.launch.py` (`record:=true`, `~/bags/mission2`) | 구현. 노트북에서 go → 첫 주행 명령 51 ms (ssh 제외). Pi에서는 아직 |
+| 막판 판단 | 7절 | 아직 |
 
 ROS 확인 (노트북, 가짜 경기장 스캔, 오도메트리 고정, `gripper_node hardware:=false`): 출발 → RUSH → 15초 시간 초과 → ROAM → SCAN → 닫기 → HOLD → 열기 → ROAM → SCAN 순서로 바뀌었다.
 

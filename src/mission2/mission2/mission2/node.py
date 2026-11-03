@@ -21,10 +21,10 @@ from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PointStamped, TwistStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from robot_interfaces.msg import Cube
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool, Trigger
 
 from mission2.behaviors import BehaviorConfig, Behaviors
@@ -128,6 +128,11 @@ class Mission2Node(Node):
         self.status_pub = self.create_publisher(String, '~/status', 10)
         # 확정된 상대 추적 (JSON: id, x, y, vx, vy, unseen_s). 실기 확인·녹화용
         self.opponents_pub = self.create_publisher(String, '~/opponents', 10)
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        # 출발 준비됨: 센서(/scan, 경계)가 있고 그리퍼가 열려 있다. 출발 대기 노드(starter.py)가 보고 ready를 알린다
+        self.ready_pub = self.create_publisher(Bool, '~/ready', latched)
+        self.enabled_pub = self.create_publisher(Bool, '~/enabled', latched)
+        self.last_ready = None
         self.create_subscription(Cube, self.get_parameter('cube_topic').value, self.on_cube, 10)
         self.create_subscription(PointStamped, self.get_parameter('boundary_topic').value,
                                  self.on_boundary, 10)
@@ -135,12 +140,15 @@ class Mission2Node(Node):
                                  self.on_scan, qos_profile_sensor_data)
         self.create_subscription(Odometry, self.get_parameter('odom_topic').value,
                                  self.on_odom, qos_profile_sensor_data)
+        # gripper_node는 ~/state를 transient_local로 낸다. 같은 QoS로 받아야 켜자마자 마지막 값(OPEN)을 받는다
         self.create_subscription(String, self.get_parameter('gripper_state_topic').value,
-                                 self.on_gripper_state, 10)
+                                 self.on_gripper_state, latched)
         self.create_service(SetBool, '~/enable', self.on_enable)
         self.open_client = self.create_client(Trigger, self.get_parameter('gripper_open_service').value)
         self.close_client = self.create_client(Trigger, self.get_parameter('gripper_close_service').value)
         self.create_timer(1.0 / float(self.get_parameter('rate_hz').value), self.on_timer)
+        self.create_timer(0.2, self._publish_ready)
+        self.enabled_pub.publish(Bool(data=False))
 
         if self.start_requested:
             self._open_for_start()
@@ -210,20 +218,35 @@ class Mission2Node(Node):
             self.approach.stop()
             self.fsm.stop(self.now())
             self._publish(0.0, 0.0)
+            self.enabled_pub.publish(Bool(data=False))
             response.success, response.message = True, 'disabled'
             return response
         if self.enabled or self.start_requested:
             response.success, response.message = True, 'already enabled or gripper opening'
             return response
-        if self.scan is None or (self.boundary is None and not (self.field and self.field.valid)):
+        if not self._sensors_ready():
             response.success = False
             response.message = '필수 안전 센서 데이터(/scan, 경계 추정) 대기 중'
             return response
         self.start_requested = True
+        if self.gripper_state == 'OPEN':
+            # 그리퍼가 이미 열려 있으면 다시 열지 않고 바로 출발한다 (go 뒤 최대한 빨리)
+            self._begin_match()
+            response.success, response.message = True, '출발'
+            return response
         self._open_for_start()
         response.success = True
         response.message = '그리퍼 초기화 후 시작'
         return response
+
+    def _sensors_ready(self):
+        return self.scan is not None and (self.boundary is not None or bool(self.field and self.field.valid))
+
+    def _publish_ready(self):
+        ready = self._sensors_ready() and self.gripper_state == 'OPEN'
+        if ready != self.last_ready:
+            self.last_ready = ready
+            self.ready_pub.publish(Bool(data=ready))
 
     def _open_for_start(self):
         if not self.open_client.service_is_ready():
@@ -249,6 +272,9 @@ class Mission2Node(Node):
             self.get_logger().error(self.fault)
             self._publish(0.0, 0.0)
             return
+        self._begin_match()
+
+    def _begin_match(self):
         self.gripper_ready = True
         self.possession = False
         self.capture_attempts = 0
@@ -261,6 +287,7 @@ class Mission2Node(Node):
         self.approach.start()
         self.fsm.start(self.now())
         self.behaviors.start_launch(self.now())
+        self.enabled_pub.publish(Bool(data=True))
         self.get_logger().info('Mission 2 출발: RUSH (출발 돌진)')
 
     def _request_close(self):

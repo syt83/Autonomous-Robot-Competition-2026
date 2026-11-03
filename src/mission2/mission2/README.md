@@ -15,7 +15,10 @@
 | `config/mission2.yaml` | 노드·판단 로직 파라미터. 현장 조정값은 여기에 둔다 | 보냄 |
 | `config/mission2_approach.yaml` | 임무 1 큐브 접근(`cube_perception/config/approach.yaml`) 위에 덮어쓰는 임무 2 값 | 보냄 |
 | `config/gripper_mission2.yaml` | 그리퍼(`cube_perception/config/gripper.yaml`) 위에 덮어쓰는 임무 2 값 | 보냄 |
-| `launch/mission2.launch.py` | 모터·LiDAR + 카메라·큐브 인식 + `mission2_node` + 그리퍼 + twist_mux | 보냄 |
+| `mission2/starter.py` | 출발 대기 노드 `mission2_starter`. go 신호(FIFO)를 받자마자 `mission2_node`를 켠다 | 보냄 |
+| `mission2/capture_guard.py` | 그리퍼 고장 처리 (경기를 멈추지 않고 빈손 집기처럼 다룸) | 보냄 |
+| `launch/mission2.launch.py` | 모터·LiDAR + 카메라·큐브 인식 + `mission2_node` + 그리퍼 + twist_mux + 출발 대기 + 경기 기록 | 보냄 |
+| `scripts/` | `mission2.sh`(노트북: ready·go·stop·fetch), `pi_mission2.sh`(Pi: 전체 실행), 설명 [scripts/README.md](scripts/README.md) | 보냄 |
 | `test/` | 단위 테스트, 시나리오(`scenarios.py`), 회피 시뮬레이션 창(`avoid_sim.py`) | 보내지 않음 |
 
 카메라·큐브 접근·그리퍼는 옆 폴더 `cube_perception`, 모터·LiDAR 실행은 `robot_navigation`에 있고 이 패키지가 가져다 쓴다. 구성은 [../README.md](../README.md)를 본다.
@@ -26,14 +29,17 @@
 src/mission2/deploy_to_pi.sh pi@<Pi IP>     # 노트북에서. Pi의 ~/mission2_ws로 보낸다
 ```
 
+경기 실행(ready → go → stop)과 경기 기록은 [scripts/README.md](scripts/README.md)를 본다.
+
 ```bash
-# Pi에서
-source ~/mission2_ws/install/setup.bash
-ros2 launch mission2 mission2.launch.py
-ros2 service call /mission2_node/enable std_srvs/srv/SetBool "{data: true}"
+cd src/mission2/mission2/scripts
+./mission2.sh ready pi@<Pi IP>    # 띄우고 출발 준비까지 기다림
+./mission2.sh go                  # 출발 (이후 PC logout)
+./mission2.sh stop                # 연습 뒤 정지
+./mission2.sh fetch               # 경기 기록 가져오기
 ```
 
-서보 없이 시험하려면 `gripper_hardware:=false`를 붙인다.
+서보 없이 시험하려면 `./mission2.sh ready gripper_hardware:=false`.
 
 ## 노트북에서 시험
 
