@@ -8,6 +8,9 @@ mission2_node:
     cube_timeout: 0.5
     odom_max_age_s: 0.5
     gripper_timeout_s: 5.0
+    # 그리퍼 고장(닫기 시간 초과, 응답 없음, 확인 실패)은 경기를 멈추지 않는다. 이만큼 쉬고 다시 집으러 간다 (capture_guard.py)
+    gripper_retry_s: 3.0
+    gripper_fault_limit: 3           # 연속 고장이 이만큼이면 남은 경기 동안 집기를 그만두고 주행만 한다
     cube_topic: /perception/cube
     boundary_topic: /perception/boundary
     scan_topic: /scan
@@ -96,6 +99,12 @@ mission2_node:
     # 상태별 주행 (mission2/behaviors.py). hold_*, roam_*은 자율주행 담당 코드가 들어오기 전 임시 동작용이다
     behavior_rush_speed_mps: 0.26    # 펌웨어 최대 (XM430 75 rpm)
     behavior_rush_handoff_m: 0.8     # 큐브가 이 안에 보이면 Approach(정렬·서행·집기)로 넘김
+    # 출발 돌진: 출발 직후 안전 규칙 없이 중앙으로 최고 회전·최고 속도 (출발 칸은 탈락선에서 0.2 m라 EDGE가 막는다)
+    behavior_launch_distance_m: 0.5    # 이만큼 가면 끝 (두 탈락선에서 약 0.55 m)
+    behavior_launch_timeout_s: 4.0
+    behavior_launch_turn_rps: 2.84     # burger 펌웨어 기본 회전 제한. 고친 펌웨어 값은 실기에서 확인
+    behavior_launch_turn_kp: 4.0
+    behavior_launch_aim_tol_deg: 15.0  # 중앙과 이 각도 안이면 달린다
     behavior_scan_turn_rps: 1.5
     behavior_search_turn_rps: 0.6
     # HOLD 대기 자리 (behaviors.py 설명). 출발 칸 중심에서 중앙을 보고 출발한다는 가정의 값이다

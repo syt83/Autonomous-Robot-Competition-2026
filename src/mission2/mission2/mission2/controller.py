@@ -187,6 +187,10 @@ class Mission2Controller:
         self._avoiding = False
         self.ownership_state = "UNKNOWN"
 
+    def start_match(self, now_s: float) -> None:
+        """경기 시간을 출발 신호부터 센다. 부르지 않으면 override()가 처음 불린 때부터 센다."""
+        self.started_at = now_s
+
     def reset(self) -> None:
         self.started_at = None
         self._last_pose = None

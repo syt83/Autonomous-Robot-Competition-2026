@@ -2,6 +2,7 @@
 
 | 상태 | 함수 | 담당 | 지금 |
 |---|---|---|---|
+| RUSH 출발 | launch() | FSM | 출발 직후 안전 규칙 없이 중앙으로 최고 회전·최고 속도. launch_distance_m 가거나 launch_timeout_s 지나면 끝 |
 | RUSH | rush() | FSM | 목표(큐브, 안 보이면 중앙)로 rush_speed. 가까워지면 노드가 Approach 상태 머신에 넘긴다 |
 | APPROACH | search_cube() | FSM | Approach가 제어를 안 잡았을 때만 쓴다. 마지막으로 본 큐브 쪽으로 돈다 |
 | SCAN | scan() | FSM | 제자리 한 바퀴 |
@@ -42,6 +43,16 @@ class BehaviorConfig:
     rush_speed_mps: float = 0.26       # 펌웨어 최대 (XM430 75 rpm)
     # 큐브가 이 거리 안에 보이면 Approach 상태 머신(정렬·서행·집기)에 넘긴다. 그 밖은 rush_speed로 곧게 간다
     rush_handoff_m: float = 0.8
+    # 출발 돌진 (팀 결정 2026-11-03). 출발 칸 중심은 두 탈락선에서 0.2 m라 EDGE_ESCAPE(0.35 m)가 RUSH를 덮고
+    # 0.08 m/s로 기어 나간다. 출발 직후에는 안전 규칙(override)을 건너뛰고 중앙으로 곧장 간다.
+    # 0.5 m 가면 두 탈락선에서 약 0.55 m(edge_recover_m)라 EDGE_ESCAPE가 다시 걸리지 않는다
+    launch_distance_m: float = 0.5
+    launch_timeout_s: float = 4.0      # 0.5 m는 0.26 m/s로 약 1.9초 + 반 바퀴 회전 약 1.1초
+    # 최고 회전 속도. 바퀴 간격 0.160 m, 바퀴 최고 0.26 m/s면 이론상 3.25 rad/s이고 burger 펌웨어 기본 제한은
+    # 2.84 rad/s다. 75 rpm으로 고친 펌웨어의 회전 제한은 실기에서 확인한다
+    launch_turn_rps: float = 2.84
+    launch_turn_kp: float = 4.0        # 각도 오차(rad)당 회전. 크게 둬 목표 직전까지 최고 회전을 쓴다
+    launch_aim_tol_deg: float = 15.0   # 중앙과 이 각도 안이면 달리기 시작 (달리면서도 방향을 맞춘다)
     scan_turn_rps: float = 1.5         # 한 바퀴 약 4.2초
     search_turn_rps: float = 0.6       # APPROACH 중 큐브를 놓쳤을 때 도는 속도
     # 대기 자리. 출발 칸 중심 (0.6, 0.6) m에서 중앙을 보고 출발했다면 두 탈락선에서 0.45 m인 (0.85, 0.85) m는
@@ -96,6 +107,8 @@ class BehaviorConfig:
 
     def __post_init__(self):
         values = (self.rush_speed_mps, self.rush_handoff_m, self.scan_turn_rps, self.search_turn_rps,
+                  self.launch_distance_m, self.launch_timeout_s, self.launch_turn_rps, self.launch_turn_kp,
+                  self.launch_aim_tol_deg,
                   self.park_line_m, self.park_inner_side_m, self.park_path_clear_m, self.park_predict_s,
                   self.park_lidar_refine_m, self.park_tol_m, self.park_leave_m,
                   self.park_yaw_tol_deg, self.park_turn_rps, self.return_speed_mps, self.return_kp,
@@ -176,6 +189,9 @@ class Behaviors:
         self._escape_heading: Optional[float] = None
         # hold_spot: free일 때만. 대기 자리 대신 빈 곳을 고른다
         self.free = FreeSpotPlanner(self.cfg) if self.cfg.hold_spot == 'free' else None
+        self.launching = False         # 출발 돌진 중
+        self._launch_started: Optional[float] = None
+        self._launch_origin: Optional[XY] = None
 
     def reset_park(self) -> None:
         """큐브를 새로 잡았을 때: 출발 칸 옆 자리부터 (free면 빈 곳을 새로 고른다)."""
@@ -215,6 +231,32 @@ class Behaviors:
         return True
 
     # --- FSM 담당 ---
+
+    def start_launch(self, now_s: float) -> None:
+        """출발 신호에서 부른다. 출발 위치는 첫 launch() 때 오도메트리로 잡는다."""
+        self.launching = True
+        self._launch_started = now_s
+        self._launch_origin = None
+
+    def launch(self, pose, target: XY, now_s: float) -> Optional[Mission2Command]:
+        """출발 돌진. 안전 규칙(override)보다 먼저 부르고, 끝났으면 None을 돌려준다.
+
+        중앙 쪽으로 launch_turn_rps까지 돌고, launch_aim_tol_deg 안이면 rush_speed_mps로 달린다.
+        탈락선·상대·센서 신선도는 보지 않는다. 오도메트리가 없으면 노드가 그 전에 멈춘다."""
+        c = self.cfg
+        if not self.launching or pose is None:
+            return None
+        if self._launch_origin is None:
+            self._launch_origin = (pose[0], pose[1])
+        moved = math.hypot(pose[0] - self._launch_origin[0], pose[1] - self._launch_origin[1])
+        if moved >= c.launch_distance_m or now_s - self._launch_started >= c.launch_timeout_s:
+            self.launching = False
+            return None
+        _, bearing = bearing_to(pose, target)
+        turn = max(-c.launch_turn_rps, min(c.launch_turn_rps, c.launch_turn_kp * bearing))
+        if abs(bearing) > math.radians(c.launch_aim_tol_deg):
+            return Mission2Command('LAUNCH_TURN', 0.0, turn, f'face the centre {math.degrees(bearing):.0f} deg')
+        return Mission2Command('LAUNCH', c.rush_speed_mps, turn, f'launch to centre, {moved:.2f} m')
 
     def rush(self, obs: Mission2Input, pose, target: XY) -> Mission2Command:
         if pose is None:

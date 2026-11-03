@@ -284,7 +284,7 @@ def test_mission2_yaml_matches_config_fields():
     values = yaml.safe_load(open(config_path, encoding="utf-8"))["mission2_node"]["ros__parameters"]
     expected = {field.name for field in dataclasses.fields(Mission2Config)}
     runtime = {"start_enabled", "use_stamped", "frame_id", "rate_hz", "cube_timeout",
-               "odom_max_age_s", "gripper_timeout_s",
+               "odom_max_age_s", "gripper_timeout_s", "gripper_retry_s", "gripper_fault_limit",
                "cube_topic", "boundary_topic", "scan_topic", "odom_topic",
                "gripper_open_service", "gripper_close_service", "scan_yaw_deg",
                "scan_direction", "self_filter_range_m", "avoid_cube_commit_m",
