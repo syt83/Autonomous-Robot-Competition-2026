@@ -289,6 +289,8 @@ def test_mission2_yaml_matches_config_fields():
                "gripper_open_service", "gripper_close_service", "scan_yaw_deg",
                "scan_direction", "self_filter_range_m", "avoid_cube_commit_m",
                "field_arena_size_m", "field_boundary_inset_m",
+               "field_arena_size_y_m", "field_boundary_inset_y_m",
+               "field_wall_clear_m", "field_min_threat_center_m",
                "field_axle_ahead_of_lidar_m", "field_min_wall_length_m",
                "gripper_state_topic", "gripper_state_max_age_s"}
     fsm = {"fsm_" + f.name for f in dataclasses.fields(FsmConfig)}

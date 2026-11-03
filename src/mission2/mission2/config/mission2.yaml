@@ -19,7 +19,11 @@ mission2_node:
     gripper_close_service: /gripper_node/close
     scan_yaw_deg: 180.0
     scan_direction: -1.0
-    self_filter_range_m: 0.12
+    # LiDAR 중심에서 이 안의 점은 버린다 (방향별 거리·벽 추정·상대·큐브 접근 경로 검사 모두). 2026-11-04 실기에서
+    # 벽이 0.35 m 밖일 때도 스캔의 16%에 0.12~0.20 m 점이 한 방향에 몰려 나왔다(우리 몸·가까운 거리 잡음).
+    # 0.12면 그 점이 방향을 막고(정지 0.28+0.08 m) 큐브 접근 경로를 막아, 보정한 match_sim에서 상대가 서 있어도
+    # 16판 중 9판은 큐브를 못 잡았다. 0.20이면 16판 모두 9.3초에 잡고 끝까지 지켰다 (잡음 없을 때와 같음)
+    self_filter_range_m: 0.20
     match_duration_s: 300.0
     scan_max_age_s: 0.5
     boundary_max_age_s: 0.25
@@ -73,6 +77,11 @@ mission2_node:
     # 바퀴 축이 LiDAR 중심보다 앞에 있는 거리 (docs/robot/robot-status.md)
     field_axle_ahead_of_lidar_m: 0.033
     field_min_wall_length_m: 0.8
+    # 직사각형 연습장용 (config/arena_practice.yaml). 0이면 위 값과 같은 정사각형
+    field_arena_size_y_m: 0.0
+    field_boundary_inset_y_m: 0.0
+    field_wall_clear_m: 0.08          # 벽에서 이 안의 점은 벽으로 보고 상대로 보지 않는다
+    field_min_threat_center_m: 0.25   # 중심이 LiDAR에서 이 안인 덩어리는 우리 몸·그리퍼로 보고 상대로 보지 않는다 (field.py)
     # 그리퍼 상태 (/gripper_node/state). 이 시간보다 오래된 값은 쓰지 않고 닫기 서비스 결과로 판단한다
     gripper_state_topic: /gripper_node/state
     gripper_state_max_age_s: 1.0
@@ -123,6 +132,7 @@ mission2_node:
     behavior_park_face_odom_deg: 180.0 # 구석 방향 (출발 자세 기준 뒤)
     behavior_park_line_m: 0.45         # 두 탈락선에서 이만큼 떨어져 선다 (edge_danger_m 0.35보다 0.1 m 여유)
     behavior_park_inner_side_m: 2.8    # 마주 보는 탈락선 사이 거리. 다른 세 구석 대기 자리 계산용
+    behavior_park_inner_side_y_m: 0.0  # 직사각형 연습장용. 0이면 위 값과 같은 정사각형
     behavior_park_path_clear_m: 0.5    # 다른 구석으로 가는 직선이 상대에서 이만큼 떨어져야 그 자리를 고른다
     behavior_park_predict_s: 1.0       # 자리를 고를 때 상대 위치 예측 시간
     behavior_park_lidar_refine_m: 0.6  # 이 안에 오면 LiDAR 탈락선 거리로 자리를 다시 잡는다

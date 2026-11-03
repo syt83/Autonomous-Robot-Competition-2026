@@ -18,6 +18,9 @@ import numpy as np
 class FieldConfig:
     arena_size_m: float = 3.6
     boundary_inset_m: float = 0.4
+    # 직사각형 연습장: 다른 쪽 벽~벽 거리와 그쪽 벽~선 거리. 0이면 위 값과 같은 정사각형 (대회 경기장)
+    arena_size_y_m: float = 0.0
+    boundary_inset_y_m: float = 0.0
     axle_ahead_of_lidar_m: float = 0.033
     min_wall_length_m: float = 0.8
     wall_bin_m: float = 0.02
@@ -28,6 +31,11 @@ class FieldConfig:
     wall_clear_m: float = 0.08
     cluster_gap_m: float = 0.1
     min_cluster_points: int = 3
+    # 중심이 LiDAR에서 이 안인 덩어리는 상대로 보지 않는다. 우리 몸(지지대·케이블)과 가까운 거리 잡음이
+    # 0.10~0.20 m에 스캔마다 평균 9점씩 잡히고, 큐브를 든 동안 정면 0.2 m에 그리퍼가 잡혀 상대로 확정되고
+    # HOLD 탈출을 일으켰다 (2026-11-04 실기). 상대 로봇은 지름 0.3 m 넘으므로 정면에 붙어도 중심이 0.3 m 넘는다.
+    # 충돌 회피(clearances)는 그대로 본다
+    min_threat_center_m: float = 0.25
 
 
 @dataclass(frozen=True)
@@ -84,15 +92,23 @@ def _wall_offsets(coord: np.ndarray, along: np.ndarray, cfg: FieldConfig) -> Lis
     return offsets
 
 
-def _axis_span(offsets: Sequence[float], coord: np.ndarray, cfg: FieldConfig):
-    """Pick the (low, high) wall pair of one axis that encloses the robot and the points."""
+def _axis_span(offsets: Sequence[float], coord: np.ndarray, cfg: FieldConfig, size: float):
+    """Pick the (low, high) wall pair of one axis that encloses the robot and the points.
+
+    Returns (low, high, support) where support counts ends backed by a detected wall, or None."""
     spans = []
     for offset in offsets:
-        spans.append((offset - cfg.arena_size_m, offset) if offset > 0.0
-                     else (offset, offset + cfg.arena_size_m))
+        spans.append((offset - size, offset) if offset > 0.0 else (offset, offset + size))
     best = None
     for low, high in spans:
         if not low < 0.0 < high:
+            continue
+        # 경기장 안쪽에 공간을 닫는 벽(0.8 m 넘는 직선이고 그 너머에 점이 없음)이 보이면 이 크기의 경기장이 아니다.
+        # 이 검사가 없으면 작은 상자 안에서 한 벽만 맞춰 3.6 m 경기장으로 보고 탈락선 0 m라고 했다
+        # (2026-11-04 실기, 1.2 × 1.6 m 연습장). 벽 앞에 줄지어 선 로봇은 틈으로 뒤의 벽이 보이므로 걸리지 않는다
+        if any(low + cfg.size_tolerance_m < o < high - cfg.size_tolerance_m
+               and int(np.sum(coord > o + cfg.wall_band_m) if o > 0.0 else np.sum(coord < o - cfg.wall_band_m)) < 5
+               for o in offsets):
             continue
         outside = float(np.mean((coord < low - cfg.size_tolerance_m)
                                 | (coord > high + cfg.size_tolerance_m)))
@@ -102,7 +118,7 @@ def _axis_span(offsets: Sequence[float], coord: np.ndarray, cfg: FieldConfig):
         support = sum(any(abs(end - o) <= cfg.size_tolerance_m for o in offsets) for end in (low, high))
         if best is None or (support, -outside) > (best[0], -best[1]):
             best = (support, outside, low, high)
-    return None if best is None else (best[2], best[3])
+    return None if best is None else (best[2], best[3], best[0])
 
 
 def _clusters(points: np.ndarray, cfg: FieldConfig):
@@ -126,6 +142,8 @@ def _clusters(points: np.ndarray, cfg: FieldConfig):
         ranges = np.hypot(group[:, 0], group[:, 1])
         nearest = group[int(np.argmin(ranges))]
         centre = group.mean(axis=0)
+        if math.hypot(float(centre[0]), float(centre[1])) < cfg.min_threat_center_m:
+            continue
         out.append(((float(ranges.min()), math.atan2(float(nearest[1]), float(nearest[0]))),
                     (float(centre[0]), float(centre[1]))))
     out.sort()
@@ -143,19 +161,34 @@ def estimate_field(points_xy, cfg: Optional[FieldConfig] = None) -> FieldEstimat
     c, s = math.cos(angle), math.sin(angle)
     u = points[:, 0] * c + points[:, 1] * s
     v = -points[:, 0] * s + points[:, 1] * c
-    span_u = _axis_span(_wall_offsets(u, v, cfg), u, cfg)
-    span_v = _axis_span(_wall_offsets(v, u, cfg), v, cfg)
-    if span_u is None or span_v is None:
+    offsets_u, offsets_v = _wall_offsets(u, v, cfg), _wall_offsets(v, u, cfg)
+    size_x = cfg.arena_size_m
+    size_y = cfg.arena_size_y_m or cfg.arena_size_m
+    inset_x = cfg.boundary_inset_m
+    inset_y = cfg.boundary_inset_y_m or cfg.boundary_inset_m
+    # 직사각형이면 어느 축이 긴 쪽인지 모르므로 두 짝을 모두 맞춰 보고, 벽이 더 많이 받쳐 주는 쪽을 쓴다
+    best = None
+    for (su, iu), (sv, iv) in (((size_x, inset_x), (size_y, inset_y)), ((size_y, inset_y), (size_x, inset_x))):
+        span_u = _axis_span(offsets_u, u, cfg, su)
+        span_v = _axis_span(offsets_v, v, cfg, sv)
+        if span_u is not None and span_v is not None:
+            support = span_u[2] + span_v[2]
+            if best is None or support > best[0]:
+                best = (support, span_u, span_v, iu, iv)
+        if size_x == size_y:
+            break
+    if best is None:
         threats, centers = _clusters(points, cfg)
         return FieldEstimate(False, threats=threats, threat_centers=centers)
+    _, span_u, span_v, inset_u, inset_v = best
 
     walls = ((angle, span_u[1]), (angle + math.pi, -span_u[0]),
              (angle + math.pi / 2.0, span_v[1]), (angle - math.pi / 2.0, -span_v[0]))
     lines = []
-    for normal, wall_distance in walls:
+    for (normal, wall_distance), inset in zip(walls, (inset_u, inset_u, inset_v, inset_v)):
         # The controller works from the wheel axle, which sits ahead of the LiDAR.
         from_axle = wall_distance - cfg.axle_ahead_of_lidar_m * math.cos(normal)
-        lines.append((max(0.0, from_axle - cfg.boundary_inset_m),
+        lines.append((max(0.0, from_axle - inset),
                       math.atan2(math.sin(normal), math.cos(normal))))
     distance, bearing = min(lines)
     inside = ((u > span_u[0] + cfg.wall_clear_m) & (u < span_u[1] - cfg.wall_clear_m)

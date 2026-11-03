@@ -62,6 +62,9 @@ class BehaviorConfig:
     park_face_odom_deg: float = 180.0
     park_line_m: float = 0.45          # 두 탈락선에서 이만큼 떨어진 자리 (edge_danger_m 0.35보다 0.1 m 여유)
     park_inner_side_m: float = 2.8     # 마주 보는 탈락선 사이 거리 (3.6 m 경기장, 벽에서 0.4 m 안쪽). 다른 구석 자리 계산용
+    # 직사각형 연습장: 위 값은 출발 자세에서 오른쪽 뒤 탈락선과 그 맞은편 선 사이, 이 값은 왼쪽 뒤 선과 맞은편 선 사이.
+    # 0이면 위 값과 같은 정사각형 (대회 경기장)
+    park_inner_side_y_m: float = 0.0
     park_path_clear_m: float = 0.5     # 다른 구석으로 갈 때 가는 직선이 상대(지금·예측 위치)에서 이만큼은 떨어져야 한다
     park_predict_s: float = 1.0        # 자리를 고를 때 상대 위치를 이만큼 뒤로 예측한다
     park_lidar_refine_m: float = 0.6   # 오도메트리 대기 자리 이 안에서 LiDAR 탈락선으로 자리를 다시 잡는다
@@ -141,8 +144,10 @@ class BehaviorConfig:
             raise ValueError('escape_directions must be >= 8')
         if self.park_leave_m <= self.park_tol_m:
             raise ValueError('park_leave_m must be > park_tol_m')
-        if self.park_inner_side_m <= 2.0 * self.park_line_m:
-            raise ValueError('park_inner_side_m must be > 2 * park_line_m')
+        if min(self.inner_sides()) <= 2.0 * self.park_line_m:
+            raise ValueError('park_inner_side_m (and _y_m) must be > 2 * park_line_m')
+        if not (math.isfinite(self.park_inner_side_y_m) and self.park_inner_side_y_m >= 0.0):
+            raise ValueError('park_inner_side_y_m must be finite and nonnegative')
         if self.hold_spot not in HOLD_SPOTS:
             raise ValueError(f'hold_spot must be one of {HOLD_SPOTS}')
         free = (self.free_center_min_m, self.free_grid_m, self.free_replan_s, self.free_escape_replan_s,
@@ -156,7 +161,7 @@ class BehaviorConfig:
                    self.free_shield_closing_mps, self.free_shield_center_gain)
         if not all(math.isfinite(v) and v >= 0.0 for v in weights):
             raise ValueError('free spot weights must be finite and nonnegative')
-        if self.free_center_min_m >= self.park_inner_side_m / 2.0 - self.park_line_m:
+        if self.free_center_min_m >= min(self.inner_sides()) / 2.0 - self.park_line_m:
             raise ValueError('free_center_min_m leaves no spot between the centre and the lines')
 
     def arena_frame(self) -> Tuple[XY, XY, XY]:
@@ -170,6 +175,10 @@ class BehaviorConfig:
                   self.park_odom_y_m + self.park_line_m * (n1[1] + n2[1]))
         return corner, n1, n2
 
+    def inner_sides(self) -> Tuple[float, float]:
+        """(첫째 탈락선 쪽 축의 선~선 거리, 둘째 쪽). arena_frame()의 n1, n2와 같은 순서."""
+        return self.park_inner_side_m, self.park_inner_side_y_m or self.park_inner_side_m
+
     def park_spots(self) -> Tuple[Tuple[XY, float], ...]:
         """네 구석 대기 자리 ((오도메트리 x, y), 구석을 보는 방향 rad). 0번이 출발 칸 옆.
 
@@ -178,11 +187,12 @@ class BehaviorConfig:
         face = math.radians(self.park_face_odom_deg)
         n1 = (math.cos(face + math.pi / 4.0), math.sin(face + math.pi / 4.0))
         n2 = (math.cos(face - math.pi / 4.0), math.sin(face - math.pi / 4.0))
-        spacing = self.park_inner_side_m - 2.0 * self.park_line_m
+        side1, side2 = self.inner_sides()
+        gap1, gap2 = side1 - 2.0 * self.park_line_m, side2 - 2.0 * self.park_line_m
         spots = []
         for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            x = self.park_odom_x_m - spacing * (a * n1[0] + b * n2[0])
-            y = self.park_odom_y_m - spacing * (a * n1[1] + b * n2[1])
+            x = self.park_odom_x_m - a * gap1 * n1[0] - b * gap2 * n2[0]
+            y = self.park_odom_y_m - a * gap1 * n1[1] - b * gap2 * n2[1]
             s1, s2 = 1 - 2 * a, 1 - 2 * b
             spots.append(((x, y), math.atan2(s1 * n1[1] + s2 * n2[1], s1 * n1[0] + s2 * n2[0])))
         return tuple(spots)

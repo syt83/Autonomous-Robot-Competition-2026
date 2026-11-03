@@ -14,7 +14,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 
 # 경기 기록 토픽. 카메라 영상은 크기가 커서 넣지 않고 인지 결과만 남긴다
@@ -50,7 +50,10 @@ def generate_launch_description():
         name='mission2_node',
         output='screen',
         emulate_tty=True,
-        parameters=[_share('mission2', 'config', 'mission2.yaml')],
+        # arena:=practice면 config/arena_practice.yaml(연습장 크기와 줄인 거리)을 위에 덮어쓴다
+        parameters=[_share('mission2', 'config', 'mission2.yaml'),
+                    PathJoinSubstitution([_share('mission2', 'config'),
+                                          ['arena_', LaunchConfiguration('arena'), '.yaml']])],
     )
     gripper = Node(
         package='cube_perception',
@@ -87,6 +90,8 @@ def generate_launch_description():
         parameters=[{'bag_dir': '~/bags/mission2', 'topics': RECORD_TOPICS, 'record_on_start': True}],
     )
     return LaunchDescription([
+        DeclareLaunchArgument('arena', default_value='competition',
+                              description='competition(3.6 m 경기장) 또는 practice(연습장, config/arena_practice.yaml)'),
         DeclareLaunchArgument('motor_port', default_value=OPENCR_PORT),
         DeclareLaunchArgument('lidar_port', default_value='/dev/ttyUSB0'),
         DeclareLaunchArgument('use_gripper', default_value='true'),
