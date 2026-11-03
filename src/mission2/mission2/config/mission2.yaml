@@ -90,6 +90,10 @@ mission2_node:
     fsm_rush_timeout_s: 15.0         # 출발 뒤 이 시간 안에 못 잡으면 돌진 포기
     fsm_free_cube_radius_m: 0.5      # 큐브 이 안에 상대가 없으면 "비어 있음" → APPROACH
     fsm_approach_lost_s: 2.0         # APPROACH 중 큐브가 이만큼 안 보이면 ROAM
+    # 대치 탈출: 이 시간 동안 큐브에 0.1 m 넘게 못 다가가면 감시 자리로 물러나고 retry 동안 그 큐브를 노리지 않는다
+    fsm_approach_stall_s: 8.0
+    fsm_approach_progress_m: 0.1
+    fsm_approach_retry_s: 10.0
     fsm_scan_quiet_radius_m: 1.0     # 이 안에 상대가 없을 때만 360도 탐색
     fsm_scan_interval_s: 8.0         # 탐색 사이 최소 간격
     # 탈출: 이 안의 상대가 지금 속도로 horizon 안에 miss 안으로 들어오면 (옆으로 지나가는 상대는 무시)

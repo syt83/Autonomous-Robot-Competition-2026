@@ -61,6 +61,12 @@ class FsmConfig:
     free_cube_radius_m: float = 0.5
     # APPROACH 중 큐브가 이 시간 넘게 안 보이면 ROAM (서행·집기 중에는 안 본다)
     approach_lost_s: float = 2.0
+    # APPROACH 대치 탈출: approach_stall_s 동안 큐브에 approach_progress_m 넘게 가까워지지 못하면 ROAM(감시 자리)으로 물러나고,
+    # approach_retry_s 동안 그 큐브를 "비어 있음"으로 보지 않는다. 큐브를 든 상대가 구석을 보고 있으면 Approach가 길이 막혀
+    # 들어가지 못해 그 앞에서 남은 경기를 보냈다 (#62 경기 시뮬레이션). 서행·집기 중에는 끊지 않는다
+    approach_stall_s: float = 8.0
+    approach_progress_m: float = 0.1
+    approach_retry_s: float = 10.0
     # 우리 이 거리 안에 상대가 없을 때만 SCAN
     scan_quiet_radius_m: float = 1.0
     # SCAN을 끝낸 뒤 다음 SCAN까지 최소 간격
@@ -82,6 +88,7 @@ class FsmConfig:
     def __post_init__(self):
         positive = (self.rush_abort_radius_m, self.rush_abort_cube_moved_m, self.rush_timeout_s,
                     self.free_cube_radius_m, self.approach_lost_s, self.scan_quiet_radius_m,
+                    self.approach_stall_s, self.approach_progress_m, self.approach_retry_s,
                     self.escape_trigger_m, self.escape_horizon_s, self.escape_miss_m, self.escape_contact_m)
         if not all(math.isfinite(v) and v > 0.0 for v in positive):
             raise ValueError('FSM distances and times must be finite and positive')
@@ -142,6 +149,9 @@ class Mission2Fsm:
         self._rush_cube_origin = None
         self._cube_seen_at = None
         self._last_scan_end = None
+        self._approach_best: Optional[float] = None    # 이번 APPROACH에서 큐브까지 가장 가까웠던 거리
+        self._approach_best_at = 0.0
+        self._cube_ignore_until = -math.inf            # 대치로 물러난 뒤 이때까지 큐브를 노리지 않는다
         self._go(State.RUSH, now_s, '출발')
         return self.state
 
@@ -248,7 +258,16 @@ class Mission2Fsm:
         if inp.capture_failed:
             return self._go(State.ROAM, inp.now_s, '접근: 빈손으로 닫힘')
         if inp.approach_committed:
+            self._approach_best_at = inp.now_s      # 서행·집기가 끝나 다시 정렬할 때 바로 끊지 않게
             return None
+        if inp.cube_xy is not None and inp.pose_xy is not None:
+            d = _dist(inp.cube_xy, inp.pose_xy)
+            if self._approach_best is None or d < self._approach_best - c.approach_progress_m:
+                self._approach_best, self._approach_best_at = d, inp.now_s
+        if inp.now_s - self._approach_best_at >= c.approach_stall_s:
+            self._cube_ignore_until = inp.now_s + c.approach_retry_s
+            return self._go(State.ROAM, inp.now_s,
+                            f'접근: {c.approach_stall_s:.0f}초 동안 진전 없음, {c.approach_retry_s:.0f}초 물러남')
         if inp.cube_xy is None:
             if self._cube_seen_at is None or inp.now_s - self._cube_seen_at > c.approach_lost_s:
                 return self._go(State.ROAM, inp.now_s, '접근: 큐브를 놓침')
@@ -289,7 +308,7 @@ class Mission2Fsm:
         return best
 
     def _cube_free(self, inp: FsmInput) -> bool:
-        if inp.cube_xy is None:
+        if inp.cube_xy is None or inp.now_s < self._cube_ignore_until:
             return False
         if self.cfg.contest_cube:
             return True
@@ -304,6 +323,8 @@ class Mission2Fsm:
         self.history.append(Transition(now_s, self.state, target, reason))
         if target is State.RUSH:
             self._rush_cube_origin = None
+        if target is State.APPROACH:
+            self._approach_best, self._approach_best_at = None, now_s
         self.hold_phase = HoldPhase.RETURN if target is State.HOLD else None
         self._clear_since = None
         self.state, self.entered_at, self.reason = target, now_s, reason
