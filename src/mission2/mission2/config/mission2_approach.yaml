@@ -1,13 +1,9 @@
-# 임무 2는 임무 1과 같은 Approach 알고리즘을 쓰되, 경합·경계 접근을 고려해 저속으로 제한한다.
+# 임무 2는 임무 1과 같은 Approach 알고리즘과 같은 접근 속도·서행 값을 쓴다 (cube_perception/config/approach.yaml).
+# 임무 1 값은 카메라 지연 보정(cam_latency_s)과 함께 실기로 맞췄다: 1.2 m 접근 약 4.7초, 잡는 자리와 닫을 때 속도(0.05 m/s)는
+# 예전 저속 접근과 같다 (approach.yaml 주석, 2026-10-29·11-01 실기). 예전 임무 2 저속값(0.12/0.10/서행 0.08)은
+# 혼자 가도 잡기까지 약 15초가 걸려 중앙 큐브 경쟁에서 졌다 (#62 경기 시뮬레이션). 여기에는 임무 2에서만 다른 값만 둔다.
 mission2_node:
   approach_overrides:
     engage_m: 2.0       # 임무 1의 1.2로는 시작 칸에서 경계를 벗어난 자리(약 1.48 m)에서 큐브에 다가가지 않는다
-    fast_speed: 0.12
-    slow_speed: 0.10
-    creep_fast_speed: 0.08
-    creep_speed: 0.05
-    creep_distance_m: 0.28
-    creep_final_m: 0.10
-    captured_timeout_s: 6.0
     memory_s: 0.8       # 상대가 큐브를 옮기거나 가리면 오래된 위치를 쫓지 않는다
     retry_s: 1.0        # 가까운 로봇/그리퍼 충돌 뒤 오래 멈추지 않고 재평가한다
