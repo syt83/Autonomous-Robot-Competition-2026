@@ -29,6 +29,7 @@ from std_srvs.srv import SetBool, Trigger
 
 from mission2.behaviors import BehaviorConfig, Behaviors
 from mission2.field import FieldConfig, estimate_field
+from mission2.capture_guard import CaptureGuard, CaptureGuardConfig
 from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State, to_odom
 from mission2.tracker import OpponentTracker, TrackerConfig, avoid_flags
 from mission2.controller import (
@@ -59,6 +60,9 @@ class Mission2Node(Node):
         self.declare_parameter('gripper_open_service', '/gripper_node/open')
         self.declare_parameter('gripper_close_service', '/gripper_node/close')
         self.declare_parameter('gripper_timeout_s', 5.0)
+        # 그리퍼 고장(시간 초과, 응답 없음, 확인 실패) 뒤 집기를 쉬는 시간과, 남은 경기 동안 집기를 그만두는 연속 고장 수
+        self.declare_parameter('gripper_retry_s', 3.0)
+        self.declare_parameter('gripper_fault_limit', 3)
         self.declare_parameter('gripper_state_topic', '/gripper_node/state')
         self.declare_parameter('gripper_state_max_age_s', 1.0)
         camera_share = Path(get_package_share_directory('cube_perception'))
@@ -98,6 +102,10 @@ class Mission2Node(Node):
         self.capture_pending = False
         self.capture_started_at = None
         self.capture_attempts = 0
+        self.capture_guard = CaptureGuard(CaptureGuardConfig(
+            retry_s=float(self.get_parameter('gripper_retry_s').value),
+            fault_limit=int(self.get_parameter('gripper_fault_limit').value)))
+        self.reopen_pending = False     # 고장 뒤 쉬는 시간이 끝나면 HOLDING이 아닐 때 집게를 연다
         self.fault = ''
         self.cube = None
         self.cube_received_at = None
@@ -244,19 +252,27 @@ class Mission2Node(Node):
         self.gripper_ready = True
         self.possession = False
         self.capture_attempts = 0
+        self.capture_guard.reset()
+        self.reopen_pending = False
         self.enabled = self.start_requested
         self.controller.reset()
+        # 경기 시간은 출발 신호부터 센다. 출발 돌진은 안전 규칙(override)을 건너뛰므로 override가 처음 불릴 때 세면 늦다
+        self.controller.start_match(self.now())
         self.approach.start()
         self.fsm.start(self.now())
-        self.get_logger().info('Mission 2 출발: RUSH')
+        self.behaviors.start_launch(self.now())
+        self.get_logger().info('Mission 2 출발: RUSH (출발 돌진)')
 
     def _request_close(self):
         if self.capture_pending:
             return
+        if not self.capture_guard.allow(self.now()):
+            # 고장 뒤 쉬는 중: 빈손 집기처럼 물러나 다시 찾는다
+            self.approach.missed(self.now())
+            self.capture_failed_event = True
+            return
         if not self.close_client.service_is_ready():
-            self.fault = 'gripper close service unavailable'
-            self.enabled = False
-            self.get_logger().error(self.fault)
+            self._capture_fault('gripper close service unavailable')
             return
         self.capture_pending = True
         self.capture_attempts += 1
@@ -273,14 +289,11 @@ class Mission2Node(Node):
             result = None
             self.fault = f'gripper close failed: {exc}'
         if result is None:
-            self.capture_pending = False
-            self.capture_started_at = None
-            self.enabled = False
-            self.possession = None
-            self.get_logger().error(self.fault or 'gripper close returned no response')
-            self._publish(0.0, 0.0)
+            reason, self.fault = self.fault or 'gripper close returned no response', ''
+            self._capture_fault(reason)
             return
         if result.success:
+            self.capture_guard.ok()
             self.capture_pending = False
             self.capture_started_at = None
             self.possession = True
@@ -288,14 +301,9 @@ class Mission2Node(Node):
             self.get_logger().info(f'큐브 확보 확인: {result.message}')
             return
         if not str(result.message).startswith('empty'):
-            self.capture_pending = False
-            self.capture_started_at = None
-            self.enabled = False
-            self.possession = None
-            self.fault = f'gripper capture could not be verified: {result.message}'
-            self.get_logger().error(self.fault)
-            self._publish(0.0, 0.0)
+            self._capture_fault(f'gripper capture could not be verified: {result.message}')
             return
+        self.capture_guard.ok()
         self.possession = False
         self.get_logger().warn(f'큐브 미확보: {result.message}; 그리퍼를 열고 FSM이 다음 상태를 정함')
         if self.open_client.service_is_ready():
@@ -303,29 +311,50 @@ class Mission2Node(Node):
             future = self.open_client.call_async(Trigger.Request())
             future.add_done_callback(self._on_reopened_after_empty)
         else:
-            self.capture_pending = False
-            self.capture_started_at = None
-            self.enabled = False
-            self.fault = 'cannot reopen gripper after empty capture'
+            self._capture_fault('cannot reopen gripper after empty capture')
 
     def _on_reopened_after_empty(self, future):
         if not self.capture_pending:
             return
         self.capture_pending = False
         self.capture_started_at = None
+        reason = 'gripper did not confirm reopen after empty capture'
         try:
             result = future.result()
         except Exception as exc:  # noqa: BLE001 - async ROS service boundary
             result = None
-            self.fault = f'gripper reopen failed: {exc}'
+            reason = f'gripper reopen failed: {exc}'
         if result is None or not result.success:
-            self.enabled = False
-            self.fault = self.fault or 'gripper did not confirm reopen after empty capture'
-            self.get_logger().error(self.fault)
-            self._publish(0.0, 0.0)
+            self._capture_fault(reason)
         else:
             self.approach.missed(self.now())
             self.capture_failed_event = True
+
+    def _capture_fault(self, reason):
+        """그리퍼 고장. 경기를 멈추지 않고 빈손 집기처럼 다룬다 (capture_guard.py)."""
+        now = self.now()
+        self.capture_pending = False
+        self.capture_started_at = None
+        self.possession = False          # 실제로 잡혀 있으면 /gripper_node/state HOLDING으로 HOLD에 간다
+        disabled = self.capture_guard.fault(now, reason)
+        self.reopen_pending = True
+        self.approach.missed(now)
+        self.capture_failed_event = True
+        if disabled:
+            self.get_logger().error(f'그리퍼 고장 {self.capture_guard.faults}번 연속({reason}): '
+                                    '남은 경기 동안 집기를 그만두고 주행만 한다')
+        else:
+            self.get_logger().warn(f'그리퍼 고장({reason}): {self.capture_guard.cfg.retry_s:.1f}초 쉬고 다시 시도')
+
+    def _reopen_after_fault(self):
+        """고장 뒤 쉬는 시간이 끝나면 집게를 연다. 늦게라도 잡혔으면(HOLDING) 열지 않는다."""
+        self.reopen_pending = False
+        if self._gripper_now(self.now()) == 'HOLDING':
+            return
+        if self.open_client.service_is_ready():
+            self.open_client.call_async(Trigger.Request())
+        else:
+            self.get_logger().warn('그리퍼 열기 서비스가 없어 고장 뒤 집게를 열지 못함')
 
     def on_timer(self):
         if not self.enabled or self.fault:
@@ -339,14 +368,10 @@ class Mission2Node(Node):
             return
         if (self.capture_pending and self.capture_started_at is not None
             and self.now() - self.capture_started_at > float(self.get_parameter('gripper_timeout_s').value)):
-            self.capture_pending = False
-            self.enabled = False
-            self.possession = None
-            self.fault = 'gripper close timeout; stopped for manual inspection'
-            self.get_logger().error(self.fault)
-            self._publish(0.0, 0.0)
-            self._publish_status(self.fsm.state, 'SAFE_STOP', self.fault)
-            return
+            self._capture_fault('gripper close timeout')
+        if (self.reopen_pending and not self.capture_pending
+                and self.now() >= self.capture_guard.blocked_until):
+            self._reopen_after_fault()
         if self.capture_pending:
             self._publish(0.0, 0.0)
             self._publish_status(self.fsm.state, 'CAPTURE_PENDING', 'waiting for gripper confirmation')
@@ -362,6 +387,8 @@ class Mission2Node(Node):
         cube = self.cube
         tracked = cube is not None and cube.state == Cube.TRACKING
         fresh_cube = cube if (tracked and cube_age <= float(self.get_parameter('cube_timeout').value)) else None
+        if self.capture_guard.disabled:
+            fresh_cube = None            # 집기를 그만뒀으면 큐브에 다가가지 않는다 (밀기만 하게 된다)
         field = self.field
         obs = Mission2Input(
             now_s=now,
@@ -419,14 +446,24 @@ class Mission2Node(Node):
             self.get_logger().info(f'HOLD {before_phase.value} → {self.fsm.hold_phase.value}: {self.fsm.reason}'
                                    f' (대기 자리 {self.behaviors.park_index}번)')
 
-        # 2) 안전 규칙이 먼저
+        # 2) 출발 돌진: 출발 직후에만 안전 규칙보다 먼저 (behaviors.launch, 팀 결정)
+        if state is State.RUSH:
+            command = self.behaviors.launch(self.pose, self.fsm.center, now)
+            if command is not None:
+                self._publish(command.linear_mps, command.angular_rps)
+                self._publish_status(state, command.phase, command.reason)
+                return
+        else:
+            self.behaviors.launching = False
+
+        # 3) 안전 규칙이 먼저
         command = self.controller.override(obs)
         if command is not None:
             self._publish(command.linear_mps, command.angular_rps)
             self._publish_status(state, command.phase, command.reason)
             return
 
-        # 3) 상태의 동작
+        # 4) 상태의 동작
         if state in (State.RUSH, State.APPROACH):
             command = self._approach_or(state, obs, fresh_cube, cube_xy, now)
         elif state is State.HOLD:

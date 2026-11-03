@@ -428,3 +428,30 @@ def test_return_stops_when_blocked():
     obs = park_obs(clearances_m=(0.2,) + (2.0,) * 7)
     assert b.return_to_park(obs, (0.0, 0.0, 0.0)).phase == 'RETURN_BLOCKED'
 
+
+
+# --- 출발 돌진 ---
+
+def test_launch_turns_at_full_rate_then_drives_at_full_speed():
+    b = Behaviors(Mission2Controller())
+    b.start_launch(0.0)
+    turn = b.launch((0.0, 0.0, math.pi / 2.0), CENTER, 0.1)       # 중앙이 오른쪽 90도
+    assert turn.phase == 'LAUNCH_TURN' and turn.linear_mps == 0.0
+    assert turn.angular_rps == pytest.approx(-b.cfg.launch_turn_rps)
+    go = b.launch((0.0, 0.0, 0.0), CENTER, 1.0)
+    assert go.phase == 'LAUNCH' and go.linear_mps == pytest.approx(b.cfg.rush_speed_mps)
+
+
+def test_launch_ends_after_distance_or_timeout():
+    b = Behaviors(Mission2Controller())
+    b.start_launch(0.0)
+    assert b.launch((0.0, 0.0, 0.0), CENTER, 0.1) is not None
+    assert b.launch((0.49, 0.0, 0.0), CENTER, 1.9) is not None
+    assert b.launch((0.5, 0.0, 0.0), CENTER, 2.0) is None and not b.launching
+    b.start_launch(10.0)
+    b.launch((0.0, 0.0, 0.0), CENTER, 10.1)
+    assert b.launch((0.1, 0.0, 0.0), CENTER, 14.0) is None
+
+
+def test_launch_does_nothing_unless_started():
+    assert Behaviors(Mission2Controller()).launch((0.0, 0.0, 0.0), CENTER, 0.0) is None
