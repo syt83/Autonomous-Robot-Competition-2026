@@ -1,0 +1,14 @@
+# 속도 명령 중재. 우선순위가 높은 쪽이 /cmd_vel을 갖는다. 시간 초과가 지나면 다음 순위로 넘어간다.
+# 임무 2에서는 mission2_node만 cmd_vel_approach로 낸다 (drive_node를 띄우지 않으므로 navigation은 비어 있다).
+twist_mux:
+  ros__parameters:
+    use_stamped: true
+    topics:
+      navigation:
+        topic: cmd_vel_nav
+        timeout: 0.5
+        priority: 10
+      approach:
+        topic: cmd_vel_approach
+        timeout: 0.3
+        priority: 50

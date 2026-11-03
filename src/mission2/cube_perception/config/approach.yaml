@@ -1,0 +1,62 @@
+# approach_node 파라미터. 큐브 접근 경로 규칙은 cube_perception/approach.py에 있다.
+# 단위: 거리 m, 각도 deg, 속도 m/s, rad/s, 시간 s
+# 아직 실기 시험 전 값이다. 경기장 공개 전에 확정한다.
+approach_node:
+  ros__parameters:
+    start_enabled: false      # 규정: 시작 신호 전에는 움직이지 않는다. ~/enable로 출발
+    use_stamped: true         # 로봇 /cmd_vel은 TwistStamped다 (day1/motor/README.md). twist_mux도 같게
+    rate_hz: 20.0
+    cube_timeout: 0.5         # 이 시간 동안 /perception/cube가 없으면 큐브를 못 본 것으로 본다
+    return_service: /drive_node/return_home
+    use_gripper: true         # 출발할 때 열고, 큐브 앞에서 닫는다 (gripper_node)
+    retry_on_empty: true      # 그리퍼가 끝까지 닫히면(빈손) 다시 열고 큐브를 다시 찾는다
+    gripper_open_service: /gripper_node/open
+    gripper_close_service: /gripper_node/close
+
+    # LiDAR 각도 변환. 주행 노드의 drive.yaml과 같은 값이어야 한다.
+    scan_yaw_deg: 180.0
+    scan_direction: -1.0
+    self_filter_range: 0.12
+
+    engage_m: 1.2             # 큐브가 이 안에서 확정되면 주행 노드에서 제어를 넘겨받는다
+    min_confidence: 0.6
+    align_tol_deg: 5.0
+    realign_deg: 20.0
+    turn_kp: 2.0
+    max_angular: 0.8
+    # 2026-10-29: 주행 최대 속도(0.24, xm430 펌웨어)와 같게 올렸다. 예전 0.15 / 가까이 0.08 / 서행 0.05는 1.2 m 접근에 약 11초.
+    # 카메라 지연은 cam_latency_s로 보정하고, 마지막 creep_final_m만 creep_speed로 들어가 잡는 자리·멈출 때 속도는 예전과 같다.
+    # 시뮬레이션(명령 지연 0.1~0.25초, 가속 1 m/s², 카메라 지연 0.08초·15 Hz·잡음): 접근 11.1초 → 4.6~4.9초,
+    # 멈춘 자리 큐브 앞뒤 평균 -0.6~-1.4 cm (예전 -0.6~-1.4 cm), 닫을 때 속도 0.05 m/s (예전과 같음).
+    # 끝까지 0.24로 가면 6.6 cm 더 들어가 큐브를 민다. 마지막 구간 0.08 m는 지연 0.25초에서 0.19 m/s로 닫혔다.
+    fast_speed: 0.24
+    slow_speed: 0.24          # 예전 0.08 (카메라 지연 때문). 지금은 cam_latency_s로 보정
+    slow_m: 0.6
+    cam_latency_s: 0.08       # 촬영 → /perception/cube 수신 지연 (cube_node 로그의 지연 + 전송). 이만큼 전 자세로 큐브 위치를 계산
+    creep_start_m: 0.25       # 이보다 가까우면 큐브가 화면 아래로 빠지기 시작한다 (렌즈 앞 약 12 cm부터 바닥이 보임)
+    creep_speed: 0.05         # 마지막 creep_final_m 구간 속도. 그리퍼가 닫힐 때 로봇이 거의 멈춰 있어야 앞이 안 들린다 (10/27 rec14·15)
+    creep_fast_speed: 0.24    # 서행 단계의 앞부분 속도 (0이면 처음부터 creep_speed)
+    # 서행 거리 중 마지막 이만큼은 creep_speed로 간다. 2026-11-01 0.10 → 0.06. 실기 기록 10회에서 0.24 → 0.05로 줄 때까지 약 0.2초, 2.2~3.4 cm였다
+    creep_final_m: 0.06
+    creep_y_tol_m: 0.012      # 서행에 들어갈 때 옆 오차 한계. 넘으면 제자리에서 맞춘다. 집게 안쪽 7 cm, 큐브 5 cm라 여유가 ±1 cm다
+    creep_align_min_w: 0.15   # 그때 회전 속도 하한 (rad/s)
+    creep_align_timeout_s: 1.5 # 이 시간 안에 못 맞추면 그대로 서행한다
+    # 서행 단계에서 곧게 갈 거리. ToF가 오기 전까지는 이만큼 가면 큐브가 그리퍼 안에 있다고 보고 닫는다.
+    # 2026-10-27 느린 접근에서 0.24로 맞췄다. 2026-10-29 빠른 접근 뒤 얕게 잡혀 0.26, 0.29로 늘렸다가 0.24로 되돌렸다. 2026-10-30 타이어 폭을 바꾼 뒤 실제로 간 거리가 바퀴 거리의 약 88%(전에는 약 96%)로 줄어 0.28로 늘렸다.
+    # 너무 깊으면 큐브를 밀어낸다. 빈손이 잦으면 줄일 것
+    creep_distance_m: 0.28
+                              # 2026-10-27 실기: 0.20이면 큐브가 1/3(약 17 mm)만 들어간 채 닫혔다. 큐브 50 mm의 나머지
+                              # 약 33 mm에 여유를 더해 0.24로 늘렸다. 너무 깊으면 큐브를 밀어낸다
+                              # 0.24로 다시 시험해 큐브가 그리퍼 깊이 들어온 채 잘 잡히는 것을 확인했다
+    memory_s: 3.0
+    corridor_half_m: 0.11
+    obstacle_margin_m: 0.10
+    retry_s: 3.0
+    # 빈손 뒤 다시 들어가기까지 기다리는 시간. 주행 노드가 물러나는 동안(감지 0.5 + 열기 1.5 + 후진 2.9초)은 들어가지 않는다.
+    # 물러나는 도중에 들어가면 큐브가 화면 아래쪽에 걸친 가까운 거리에서 다시 시작한다
+    miss_retry_s: 5.0
+    # 빈손 뒤 다시 잡으러 가는 횟수 (첫 시도 + 3번 = 최대 4번 닫음). 다 못 잡으면 물러난 뒤 give_up_s 동안 큐브를 무시하고 탐색한다
+    max_retries: 3.0
+    give_up_s: 30.0           # 이 시간이 지나 큐브가 다시 보이면 처음부터 다시 시도한다
+    captured_hold_s: 0.5
+    captured_timeout_s: 6.0   # 그리퍼 닫기·복귀 요청이 이 안에 끝나지 않아도 제어를 돌려준다
