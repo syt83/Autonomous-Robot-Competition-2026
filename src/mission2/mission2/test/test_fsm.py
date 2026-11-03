@@ -455,3 +455,44 @@ def test_launch_ends_after_distance_or_timeout():
 
 def test_launch_does_nothing_unless_started():
     assert Behaviors(Mission2Controller()).launch((0.0, 0.0, 0.0), CENTER, 0.0) is None
+
+
+# --- APPROACH 대치 탈출 ---
+
+CUBE = (1.0, 0.0)
+
+
+def approaching(**cfg):
+    fsm = started(contest_cube=True, **cfg)
+    return to_state(fsm, State.APPROACH, t=10.0)
+
+
+def test_approach_backs_off_when_stuck_in_front_of_a_holder():
+    fsm = approaching()
+    for t in range(10, 18):
+        assert step(fsm, float(t), pose_xy=(0.4, 0.0), cube_xy=CUBE) is State.APPROACH
+    assert step(fsm, 18.0, pose_xy=(0.4, 0.0), cube_xy=CUBE) is State.ROAM
+    assert '진전 없음' in fsm.reason
+
+
+def test_approach_keeps_going_while_getting_closer():
+    fsm = approaching()
+    for i in range(20):                     # 2초마다 0.15 m씩 다가감
+        assert step(fsm, 10.0 + i, pose_xy=(0.15 * (i // 2) - 2.0, 0.0), cube_xy=CUBE) is State.APPROACH
+
+
+def test_approach_does_not_stall_out_while_creeping():
+    fsm = approaching()
+    for t in range(10, 30):
+        assert step(fsm, float(t), pose_xy=(0.88, 0.0), cube_xy=CUBE, approach_committed=True) is State.APPROACH
+    # 서행이 끝나 다시 정렬해도 바로 끊지 않는다
+    assert step(fsm, 30.0, pose_xy=(0.88, 0.0), cube_xy=CUBE) is State.APPROACH
+
+
+def test_after_backing_off_the_cube_is_ignored_for_a_while():
+    fsm = approaching()
+    step(fsm, 10.0, pose_xy=(0.4, 0.0), cube_xy=CUBE)
+    step(fsm, 18.0, pose_xy=(0.4, 0.0), cube_xy=CUBE)
+    assert fsm.state is State.ROAM
+    assert step(fsm, 27.0, pose_xy=(0.0, 0.0), cube_xy=CUBE, threats_xy=[(0.5, 0.5)]) is State.ROAM
+    assert step(fsm, 28.1, pose_xy=(0.0, 0.0), cube_xy=CUBE, threats_xy=[(0.5, 0.5)]) is State.APPROACH
