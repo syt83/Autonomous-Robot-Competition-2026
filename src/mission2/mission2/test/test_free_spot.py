@@ -258,3 +258,26 @@ def test_rush_timeout_does_not_cut_creep():
         assert step(fsm, 15.5, approach_committed=True) is State.RUSH
         assert step(fsm, 16.0, approach_committed=True, cube_xy=(1.7, 0.5)) is State.RUSH
         assert step(fsm, 16.5) is State.ROAM
+
+
+
+def test_shield_backs_away_turning_the_cube_away_from_opponent_in_front():
+    # 상대가 왼쪽 앞(약 25도) 0.4 m에서 다가오고, 비키는 방향은 뒤쪽이다
+    b = free_behaviors()
+    cmd = b.escape(observation(now_s=0.0), (0.6, 0.0, math.pi), [opp(0.24, -0.17, vx=0.3)])
+    assert cmd.phase == 'ESCAPE_SHIELD_BACK_TURN'
+    assert cmd.linear_mps < 0.0                                       # 후진하면서
+    assert cmd.angular_rps == pytest.approx(-b.cfg.free_shield_turn_rps)  # 상대(왼쪽) 반대인 오른쪽으로 돈다
+
+
+def test_shield_turns_the_other_way_for_opponent_on_the_right():
+    b = free_behaviors()
+    cmd = b.escape(observation(now_s=0.0), (0.6, 0.0, math.pi), [opp(0.24, 0.17, vx=0.3)])
+    assert cmd.phase == 'ESCAPE_SHIELD_BACK_TURN'
+    assert cmd.angular_rps == pytest.approx(b.cfg.free_shield_turn_rps)
+
+
+def test_shield_from_behind_does_not_use_the_turning_back_off():
+    b = free_behaviors()
+    cmd = b.escape(observation(now_s=0.0), (1.0, 0.0, 0.0), [opp(0.6, 0.05, vx=0.3)])   # 뒤에서 다가옴
+    assert cmd.phase.startswith('ESCAPE_SHIELD') and cmd.phase != 'ESCAPE_SHIELD_BACK_TURN'
