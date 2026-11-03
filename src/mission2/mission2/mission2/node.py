@@ -428,9 +428,9 @@ class Mission2Node(Node):
             if phase is HoldPhase.ESCAPE:
                 command = self.behaviors.escape(obs, self.pose, opponents)
             elif phase is HoldPhase.PARK:
-                command = self.behaviors.park(obs, self.pose)
+                command = self.behaviors.park(obs, self.pose, opponents)
             else:
-                command = self.behaviors.return_to_park(obs, self.pose)
+                command = self.behaviors.return_to_park(obs, self.pose, opponents)
         elif state is State.SCAN:
             command = self.behaviors.scan(obs, self.pose)
         else:

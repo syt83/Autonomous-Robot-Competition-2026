@@ -44,6 +44,11 @@ class FsmConfig:
     # 바라보고 놓으면 앞으로 약 1.70 m다. 로봇을 다른 방향으로 놓으면 이 값을 바꾼다.
     center_x_m: float = 1.70
     center_y_m: float = 0.0
+    # True면 큐브를 포기하지 않는다: RUSH 포기 조건 세 가지와 APPROACH의 "상대가 먼저 있음"을 끄고,
+    # ROAM·SCAN은 큐브가 보이기만 하면(상대 옆이어도) APPROACH로 간다. 빈손으로 닫히면 ROAM을 거쳐 다시 간다.
+    # 전략 시뮬레이션(시나리오 5개 × 150판, fsm.md 4절 '빈 곳 대기'): 포기 있음 승률 6%, 포기 없음 48~54%.
+    # 포기하면 누군가 큐브를 든 뒤라 큐브가 다시 비는 일이 드물기 때문이다
+    contest_cube: bool = False
     # RUSH 포기: 큐브(또는 중앙) 이 거리 안에 우리보다 가까운 상대가 있으면
     rush_abort_radius_m: float = 0.5
     # RUSH 포기: 큐브가 처음 본 자리(없으면 중앙)에서 이만큼 움직이면 (누가 잡아 감)
@@ -169,6 +174,8 @@ class Mission2Fsm:
         c = self.cfg
         if inp.capture_failed:
             return self._go(State.ROAM, inp.now_s, '돌진: 빈손으로 닫힘')
+        if c.contest_cube:
+            return None
         if inp.cube_xy is not None and self._rush_cube_origin is None:
             self._rush_cube_origin = inp.cube_xy
         if inp.now_s - self.entered_at >= c.rush_timeout_s:
@@ -242,6 +249,8 @@ class Mission2Fsm:
             if self._cube_seen_at is None or inp.now_s - self._cube_seen_at > c.approach_lost_s:
                 return self._go(State.ROAM, inp.now_s, '접근: 큐브를 놓침')
             return None
+        if c.contest_cube:
+            return None
         rival = self._rival_near(inp.cube_xy, inp, c.free_cube_radius_m)
         if rival is not None:
             return self._go(State.ROAM, inp.now_s, f'접근: 큐브 {rival:.2f} m 안에 상대가 먼저 있음')
@@ -278,6 +287,8 @@ class Mission2Fsm:
     def _cube_free(self, inp: FsmInput) -> bool:
         if inp.cube_xy is None:
             return False
+        if self.cfg.contest_cube:
+            return True
         return not any(_dist(t, inp.cube_xy) <= self.cfg.free_cube_radius_m for t in inp.threats_xy)
 
     def _quiet(self, inp: FsmInput) -> bool:

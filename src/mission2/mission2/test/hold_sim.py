@@ -209,9 +209,9 @@ class Episode:
             if phase is HoldPhase.ESCAPE:
                 command = self.behaviors.escape(obs, pose, opponents)
             elif phase is HoldPhase.PARK:
-                command = self.behaviors.park(obs, pose)
+                command = self.behaviors.park(obs, pose, opponents)
             else:
-                command = self.behaviors.return_to_park(obs, pose)
+                command = self.behaviors.return_to_park(obs, pose, opponents)
         self.command = command
         r.parked_s += DT * (command.phase == 'PARK_WAIT')
 

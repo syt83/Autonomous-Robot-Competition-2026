@@ -10,6 +10,10 @@
 | HOLD ESCAPE | escape() | 자율주행 담당 팀원 | **임시**: 가장 가까운 상대의 1초 뒤 위치 반대쪽으로 간다 |
 | ROAM | roam() | 자율주행 담당 팀원 | **임시**: 제자리에서 중앙 쪽을 바라본다 |
 
+hold_spot: free면 HOLD RETURN·PARK·ESCAPE가 free_spot.py의 빈 곳을 쓴다. 경기장 안쪽(두 탈락선에서 park_line_m,
+중앙에서 free_center_min_m 밖) 상대가 없는 점에 가서 중앙 반대쪽을 보고 서고, 탈출도 그 비용으로 다시 고른 점으로 간다.
+곧 부딪힐 상대에게는 상대 반대쪽 + 중앙 쪽으로 바로 비킨다(_shield_heading).
+
 ESCAPE·ROAM의 임시 동작은 FSM 시험용이다. 팀원 코드로 바꿀 때 함수 모양(obs, pose, ... → Mission2Command)만 지키면 된다.
 
 대기 자리 (HOLD PARK): 출발 칸 중심은 탈락선 두 개에서 0.2 m라 EDGE_ESCAPE(0.35 m)에 걸리고, 밀리면 바로 탈락한다.
@@ -26,9 +30,11 @@ import math
 from typing import Optional, Sequence, Tuple
 
 from mission2.controller import Mission2Command, Mission2Controller, Mission2Input
+from mission2.free_spot import FreeSpotPlanner
 from mission2.tracker import Opponent
 
 XY = Tuple[float, float]
+HOLD_SPOTS = ('corner', 'free')
 
 
 @dataclass(frozen=True)
@@ -62,6 +68,31 @@ class BehaviorConfig:
     escape_line_weight: float = 2.0    # (임시 ESCAPE) 탈락선 쪽 1 m당 깎는 점수 (상대 거리 m와 같은 단위)
     escape_keep_bonus_m: float = 0.05  # (임시 ESCAPE) 지난번 방향에 더하는 점수
     roam_turn_rps: float = 0.5         # (임시 ROAM) 중앙을 바라볼 때 회전 상한
+    # HOLD에서 설 자리. corner: 구석 대기 자리(위 park_*, fsm.md 4절)와 임시 ESCAPE
+    #                 free: 경기장 안쪽 빈 곳에 서고, 탈출도 빈 곳으로 (free_spot.py)
+    hold_spot: str = 'corner'
+    free_center_min_m: float = 0.7     # 중앙에서 이 안의 점은 고르지 않는다 (상대가 큐브를 찾으러 모인다)
+    free_grid_m: float = 0.2           # 후보 점 간격. 후보는 두 탈락선에서 park_line_m 안쪽
+    free_replan_s: float = 1.0         # RETURN·PARK 중 다시 고르는 간격
+    free_escape_replan_s: float = 0.2  # ESCAPE 중 다시 고르는 간격
+    free_hysteresis: float = 0.3       # 지금 목표보다 이만큼 좋아야 바꾼다 (비용 단위)
+    free_w_move: float = 0.3
+    free_w_line: float = 40.0
+    free_line_soft_m: float = 0.6
+    free_w_threat: float = 4.0
+    free_threat_scale_m: float = 0.35
+    free_predict_s: float = 0.6
+    free_opp_speed_mps: float = 0.3    # 상대 속도를 이보다 느리게 보지 않는다 (서 있는 상대도 곧 올 수 있다)
+    free_w_race: float = 1.5
+    free_race_safety_s: float = 1.5
+    free_w_center_side: float = 3.0
+    free_side_scale_m: float = 0.8
+    free_w_path: float = 6.0
+    free_path_clear_m: float = 0.4
+    # 곧 부딪힐 상대(이 안에서 이보다 빠르게 다가옴)는 목표점 대신 바로 비킨다: 상대 반대쪽 + gain × 중앙 쪽
+    free_shield_dist_m: float = 0.5
+    free_shield_closing_mps: float = 0.12
+    free_shield_center_gain: float = 1.0
 
     def __post_init__(self):
         values = (self.rush_speed_mps, self.rush_handoff_m, self.scan_turn_rps, self.search_turn_rps,
@@ -80,6 +111,31 @@ class BehaviorConfig:
             raise ValueError('park_leave_m must be > park_tol_m')
         if self.park_inner_side_m <= 2.0 * self.park_line_m:
             raise ValueError('park_inner_side_m must be > 2 * park_line_m')
+        if self.hold_spot not in HOLD_SPOTS:
+            raise ValueError(f'hold_spot must be one of {HOLD_SPOTS}')
+        free = (self.free_center_min_m, self.free_grid_m, self.free_replan_s, self.free_escape_replan_s,
+                self.free_threat_scale_m, self.free_opp_speed_mps, self.free_side_scale_m, self.free_shield_dist_m)
+        if not all(math.isfinite(v) and v > 0.0 for v in free):
+            raise ValueError('free spot distances and times must be finite and positive')
+        weights = (self.free_hysteresis, self.free_w_move, self.free_w_line, self.free_line_soft_m,
+                   self.free_w_threat, self.free_predict_s, self.free_w_race, self.free_race_safety_s,
+                   self.free_w_center_side, self.free_w_path, self.free_path_clear_m,
+                   self.free_shield_closing_mps, self.free_shield_center_gain)
+        if not all(math.isfinite(v) and v >= 0.0 for v in weights):
+            raise ValueError('free spot weights must be finite and nonnegative')
+        if self.free_center_min_m >= self.park_inner_side_m / 2.0 - self.park_line_m:
+            raise ValueError('free_center_min_m leaves no spot between the centre and the lines')
+
+    def arena_frame(self) -> Tuple[XY, XY, XY]:
+        """(출발 구석 두 탈락선의 교점, 첫째 선 쪽 단위 벡터, 둘째 선 쪽 단위 벡터). 모두 오도메트리.
+
+        0번 대기 자리에서 구석을 보는 방향의 ±45도가 두 탈락선 쪽이고, 대기 자리는 두 선에서 park_line_m씩 떨어져 있다."""
+        face = math.radians(self.park_face_odom_deg)
+        n1 = (math.cos(face + math.pi / 4.0), math.sin(face + math.pi / 4.0))
+        n2 = (math.cos(face - math.pi / 4.0), math.sin(face - math.pi / 4.0))
+        corner = (self.park_odom_x_m + self.park_line_m * (n1[0] + n2[0]),
+                  self.park_odom_y_m + self.park_line_m * (n1[1] + n2[1]))
+        return corner, n1, n2
 
     def park_spots(self) -> Tuple[Tuple[XY, float], ...]:
         """네 구석 대기 자리 ((오도메트리 x, y), 구석을 보는 방향 rad). 0번이 출발 칸 옆.
@@ -118,17 +174,24 @@ class Behaviors:
         self._spots = self.cfg.park_spots()
         self.park_index = 0            # 지금 가는 대기 자리 (park_spots 번호)
         self._escape_heading: Optional[float] = None
+        # hold_spot: free일 때만. 대기 자리 대신 빈 곳을 고른다
+        self.free = FreeSpotPlanner(self.cfg) if self.cfg.hold_spot == 'free' else None
 
     def reset_park(self) -> None:
-        """큐브를 새로 잡았을 때: 출발 칸 옆 자리부터."""
+        """큐브를 새로 잡았을 때: 출발 칸 옆 자리부터 (free면 빈 곳을 새로 고른다)."""
         self.park_index = 0
         self.at_park = False
+        if self.free is not None:
+            self.free.reset()
 
     def choose_park(self, pose, opponents: Sequence[Opponent], mode: str) -> bool:
         """탈출 중에 매 주기 부른다. 돌아갈 자리를 고르고, 갈 수 있는 자리가 있으면 True.
 
         home: 늘 0번.  farthest_corner: 상대를 지나치지 않는 자리 중 예측 상대 위치에서 가장 먼 곳.
-        roam: FSM이 돌아가지 않으므로 고르지 않는다."""
+        roam: FSM이 돌아가지 않으므로 고르지 않는다.
+        hold_spot: free면 mode와 관계없이 escape()가 고르는 빈 곳으로 돌아가므로 늘 True."""
+        if self.free is not None:
+            return True
         if mode != 'farthest_corner':
             self.park_index = 0
             return True
@@ -194,12 +257,16 @@ class Behaviors:
     def park_target(self, obs: Mission2Input, pose):
         """대기 자리를 로봇 기준 ((전방, 좌측), 바라볼 방위각)으로 돌려준다."""
         c = self.cfg
-        spot, spot_face = self._spots[self.park_index]
+        if self.free is not None and self.free.goal is not None:
+            # 빈 곳은 경기장 안쪽이라 가까운 두 탈락선으로 자리를 맞출 수 없다. 오도메트리로만 간다
+            spot, spot_face = self.free.goal, self.free.face(self.free.goal)
+        else:
+            spot, spot_face = self._spots[self.park_index]
         distance, bearing = bearing_to(pose, spot)
         target = (distance * math.cos(bearing), distance * math.sin(bearing))
         face = _wrap(spot_face - pose[2])
-        self.park_source = 'odom'
-        if distance <= c.park_lidar_refine_m and obs.boundary_all_round:
+        self.park_source = 'odom' if self.free is None else 'free'
+        if self.free is None and distance <= c.park_lidar_refine_m and obs.boundary_all_round:
             pair = _corner_lines(obs.boundary_lines, c.park_lidar_refine_m + c.park_line_m)
             if pair is not None:
                 (d1, b1), (d2, b2) = pair
@@ -212,11 +279,17 @@ class Behaviors:
     def _update_at_park(self, remaining: float) -> None:
         self.at_park = remaining <= (self.cfg.park_leave_m if self.at_park else self.cfg.park_tol_m)
 
-    def return_to_park(self, obs: Mission2Input, pose) -> Mission2Command:
+    def _replan_free(self, obs: Mission2Input, pose, opponents: Sequence[Opponent], period_s: float, speed: float):
+        if self.free is not None:
+            self.free.update(obs.now_s, pose, opponents, period_s, speed, self.controller.cfg.max_turn_rps)
+
+    def return_to_park(self, obs: Mission2Input, pose, opponents: Sequence[Opponent] = ()) -> Mission2Command:
         """대기 자리로 곧게 간다. 대기 자리는 두 탈락선에서 park_line_m 안쪽이고 지금 자리도 탈락선에서 떨어져 있으므로
-        (EDGE_ESCAPE가 보장) 그 사이 직선은 탈락선에 더 가까워지지 않는다. 그래서 탈락선 쪽 방향 금지를 쓰지 않는다."""
+        (EDGE_ESCAPE가 보장) 그 사이 직선은 탈락선에 더 가까워지지 않는다. 그래서 탈락선 쪽 방향 금지를 쓰지 않는다.
+        hold_spot: free면 free_replan_s마다 빈 곳을 다시 고른다 (빈 곳 후보도 두 탈락선에서 park_line_m 안쪽이다)."""
         if pose is None:
             return Mission2Command('RETURN_WAIT', 0.0, 0.0, 'odometry missing')
+        self._replan_free(obs, pose, opponents, self.cfg.free_replan_s, self.cfg.return_speed_mps)
         cc = self.controller.cfg
         (tx, ty), _ = self.park_target(obs, pose)
         remaining = math.hypot(tx, ty)
@@ -234,10 +307,12 @@ class Behaviors:
         speed = min(self.cfg.return_speed_mps, self.cfg.return_kp * remaining) * scale
         return Mission2Command('RETURN', speed, turn, f'drive to park spot {remaining:.2f} m ({self.park_source})')
 
-    def park(self, obs: Mission2Input, pose) -> Mission2Command:
-        """대기 자리에서 구석을 보고 선다. 밀려나면 at_park가 False가 되어 FSM이 RETURN으로 보낸다."""
+    def park(self, obs: Mission2Input, pose, opponents: Sequence[Opponent] = ()) -> Mission2Command:
+        """대기 자리에서 구석을 보고 선다. 밀려나면 at_park가 False가 되어 FSM이 RETURN으로 보낸다.
+        hold_spot: free면 중앙 반대쪽을 보고 서고, 더 나은 빈 곳이 생기면 at_park가 False가 되어 그리로 옮긴다."""
         if pose is None:
             return Mission2Command('PARK_WAIT', 0.0, 0.0, 'odometry missing')
+        self._replan_free(obs, pose, opponents, self.cfg.free_replan_s, self.cfg.return_speed_mps)
         (tx, ty), face = self.park_target(obs, pose)
         self._update_at_park(math.hypot(tx, ty))
         if not self.at_park:
@@ -263,6 +338,8 @@ class Behaviors:
         self.at_park = False
         c = self.cfg
         cc = self.controller.cfg
+        if self.free is not None:
+            return self._escape_free(obs, pose, opponents)
         if pose is None or not opponents:
             self._escape_heading = None
             return Mission2Command('ESCAPE_WAIT', 0.0, 0.0, 'no opponent seen')
@@ -302,6 +379,56 @@ class Behaviors:
         speed = c.escape_speed_mps * scale * max(0.0, math.cos(error))
         return Mission2Command('ESCAPE_BACK' if backward else 'ESCAPE_FLEE', -speed if backward else speed, turn,
                                f'placeholder: away from opponents, {math.degrees(rel):.0f} deg')
+
+    def _escape_free(self, obs: Mission2Input, pose, opponents: Sequence[Opponent]) -> Mission2Command:
+        """hold_spot: free의 탈출. free_escape_replan_s마다 빈 곳을 다시 골라 escape_speed로 간다.
+
+        상대가 다가오면 그 근처 점의 비용이 올라 목표가 바뀐다. 비용에 "상대보다 바깥쪽 감점"이 있어
+        상대 반대쪽(구석)이 아니라 상대 옆으로 비켜 안쪽으로 빠진다. 목표가 뒤쪽이면 제자리에서 돌지 않고 후진한다
+        (도는 동안 멈춰 있어 밀려 나갔다, 위 escape() 설명)."""
+        c = self.cfg
+        cc = self.controller.cfg
+        if pose is None:
+            return Mission2Command('ESCAPE_WAIT', 0.0, 0.0, 'odometry missing')
+        self._replan_free(obs, pose, opponents, c.free_escape_replan_s, c.escape_speed_mps)
+        shield = self._shield_heading(pose, opponents)
+        if shield is not None:
+            # 곧 부딪힐 상대: 상대 반대쪽과 중앙 쪽을 더한 방향으로 바로 비킨다 (목표점을 고를 겨를이 없다)
+            distance, rel = math.inf, _wrap(shield - pose[2])
+            phase, reason = 'ESCAPE_SHIELD', 'opponent about to hit; away and toward the centre'
+        else:
+            distance, rel = bearing_to(pose, self.free.goal)
+            if distance <= c.park_tol_m:
+                return Mission2Command('ESCAPE_HOLD', 0.0, 0.0, 'at the freest spot')
+            phase, reason = 'ESCAPE_FREE', f'to free spot {distance:.2f} m'
+        backward = abs(rel) > math.pi / 2.0
+        travel = _wrap(rel + math.pi) if backward else rel
+        clearance = obs.clearances_m[int(round(rel / (math.pi / 4.0))) % 8]
+        if clearance < cc.obstacle_stop_m + cc.clearance_margin_m:
+            return Mission2Command('ESCAPE_BLOCKED', 0.0, 0.0, 'something between us and the free spot')
+        turn = max(-cc.max_turn_rps, min(cc.max_turn_rps, cc.heading_kp * travel))
+        scale = min(1.0, max(0.0, (clearance - cc.obstacle_stop_m) / cc.speed_clearance_m))
+        speed = min(c.escape_speed_mps, c.return_kp * distance) * scale * max(0.0, math.cos(travel))
+        return Mission2Command(phase + ('_BACK' if backward else ''), -speed if backward else speed, turn,
+                               f'{reason}, {math.degrees(rel):.0f} deg')
+
+    def _shield_heading(self, pose, opponents: Sequence[Opponent]) -> Optional[float]:
+        """free_shield_dist_m 안에서 free_shield_closing_mps보다 빠르게 다가오는 가장 가까운 상대가 있으면
+        (상대 반대쪽 단위 벡터 + free_shield_center_gain × 중앙 쪽 단위 벡터)의 방향 (오도메트리 rad). 없으면 None."""
+        c = self.cfg
+        here = (pose[0], pose[1])
+        threat = None
+        for o in opponents:
+            d = math.hypot(here[0] - o.x, here[1] - o.y)
+            if d < c.free_shield_dist_m and o.closing_speed(here) > c.free_shield_closing_mps:
+                if threat is None or d < threat[0]:
+                    threat = (d, (here[0] - o.x) / max(d, 1e-6), (here[1] - o.y) / max(d, 1e-6))
+        if threat is None:
+            return None
+        cx, cy = self.free.center[0] - here[0], self.free.center[1] - here[1]
+        cn = math.hypot(cx, cy) or 1.0
+        return math.atan2(threat[2] + c.free_shield_center_gain * cy / cn,
+                          threat[1] + c.free_shield_center_gain * cx / cn)
 
     def roam(self, obs: Mission2Input, pose, center: XY) -> Mission2Command:
         """TODO(자율주행): 상대가 적은 감시 지점 사이를 순찰. 지금은 제자리에서 중앙을 바라본다."""
