@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'mission2_node = mission2.node:main',
+            'mission2_starter = mission2.starter:main',
         ],
     },
 )
