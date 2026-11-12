@@ -344,6 +344,21 @@ def _dist(a: XY, b: XY) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
+def relative_to(pose, anchor):
+    """오도메트리 자세 pose를 anchor 자세 기준 좌표로 바꾼다. anchor가 None이면 그대로.
+
+    경기장 좌표(중앙 fsm_center, 대기 자리 등)는 "출발 자세가 원점이고 중앙을 본다"고 가정한다.
+    오도메트리 원점은 ready에서 모터 노드가 뜰 때라, 그 뒤 로봇을 손으로 옮기거나 돌리면 어긋난다
+    (2026-11-04 대회: ready 뒤 169도 돌려 놓아 중앙 반대쪽 벽으로 돌진). 출발 신호 때 자세를 anchor로 쓴다."""
+    if anchor is None:
+        return pose
+    x, y, yaw = pose
+    ax, ay, ayaw = anchor
+    c, s = math.cos(ayaw), math.sin(ayaw)
+    dx, dy = x - ax, y - ay
+    return (c * dx + s * dy, -s * dx + c * dy, math.atan2(math.sin(yaw - ayaw), math.cos(yaw - ayaw)))
+
+
 def to_odom(pose, forward_m: float, left_m: float) -> XY:
     """로봇 기준 (전방, 좌측)을 오도메트리 좌표로 바꾼다. pose는 (x, y, yaw)."""
     x, y, yaw = pose

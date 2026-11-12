@@ -496,3 +496,21 @@ def test_after_backing_off_the_cube_is_ignored_for_a_while():
     assert fsm.state is State.ROAM
     assert step(fsm, 27.0, pose_xy=(0.0, 0.0), cube_xy=CUBE, threats_xy=[(0.5, 0.5)]) is State.ROAM
     assert step(fsm, 28.1, pose_xy=(0.0, 0.0), cube_xy=CUBE, threats_xy=[(0.5, 0.5)]) is State.APPROACH
+
+
+def test_relative_to_puts_start_pose_at_origin_facing_centre():
+    # 2026-11-04 대회: ready 뒤 로봇을 169도 돌려 놓아 오도메트리 yaw 169도에서 출발했다.
+    # 출발 자세를 기준으로 바꾸면 원점에서 +x(중앙)를 본다
+    from mission2.fsm import relative_to
+    anchor = (0.0, 0.0, math.radians(169.4))
+    x, y, yaw = relative_to(anchor, anchor)
+    assert abs(x) < 1e-9 and abs(y) < 1e-9 and abs(yaw) < 1e-9
+    # 출발 자세 정면으로 0.5 m 가면 기준 좌표로 (0.5, 0)
+    fx, fy = 0.5 * math.cos(anchor[2]), 0.5 * math.sin(anchor[2])
+    x, y, yaw = relative_to((fx, fy, anchor[2]), anchor)
+    assert abs(x - 0.5) < 1e-9 and abs(y) < 1e-9
+
+
+def test_relative_to_without_anchor_is_identity():
+    from mission2.fsm import relative_to
+    assert relative_to((1.0, 2.0, 0.3), None) == (1.0, 2.0, 0.3)

@@ -31,7 +31,7 @@ from std_srvs.srv import SetBool, Trigger
 from mission2.behaviors import BehaviorConfig, Behaviors
 from mission2.field import FieldConfig, estimate_field
 from mission2.capture_guard import CaptureGuard, CaptureGuardConfig
-from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State, to_odom
+from mission2.fsm import FsmConfig, FsmInput, HoldPhase, Mission2Fsm, State, relative_to, to_odom
 from mission2.tracker import OpponentTracker, TrackerConfig, avoid_flags
 from mission2.controller import (
     Mission2Config,
@@ -117,6 +117,8 @@ class Mission2Node(Node):
         self.scan_received_at = None
         self.pose_xy = None
         self.pose = None
+        self.raw_pose = None           # 오도메트리 그대로. self.pose는 출발 자세(odom_anchor) 기준
+        self.odom_anchor = None
         self.pose_received_at = None
         self.lidar_points = []
         self.field = None
@@ -210,7 +212,8 @@ class Mission2Node(Node):
         q = msg.pose.pose.orientation
         yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y),
                  1.0 - 2.0 * (q.y * q.y + q.z * q.z))
-        self.pose = (float(msg.pose.pose.position.x), float(msg.pose.pose.position.y), yaw)
+        self.raw_pose = (float(msg.pose.pose.position.x), float(msg.pose.pose.position.y), yaw)
+        self.pose = relative_to(self.raw_pose, self.odom_anchor)
         self.pose_xy = self.pose[:2]
         self.pose_received_at = self.now()
 
@@ -288,6 +291,13 @@ class Mission2Node(Node):
         self.capture_guard.reset()
         self.reopen_pending = False
         self.enabled = self.start_requested
+        # 경기장 좌표를 출발 자세에 맞춘다 (fsm.relative_to). 출발 전 기록은 옛 좌표라 버린다
+        if self.raw_pose is not None:
+            self.odom_anchor = self.raw_pose
+            self.pose = relative_to(self.raw_pose, self.odom_anchor)
+            self.pose_xy = self.pose[:2]
+        self.tracker.reset()
+        self.last_cube_xy, self.last_cube_at = None, None
         self.controller.reset()
         # 경기 시간은 출발 신호부터 센다. 출발 돌진은 안전 규칙(override)을 건너뛰므로 override가 처음 불릴 때 세면 늦다
         self.controller.start_match(self.now())
