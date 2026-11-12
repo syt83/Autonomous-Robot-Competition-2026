@@ -28,6 +28,8 @@ python3 src/mission1/mission1/sim/mission1_sim.py --runs 100 --headless  # 창 �
 | `--start random\|1,9\|9,1` | 출발 칸 |
 | `--odom 0\|1\|2` | 오도메트리 오차 수준 (1 = 2026-10-26 실측 수준) |
 | `--random-heading` | 출발 방향을 벽 두 방향 중 무작위로 (기본은 규정 그림 1 방향) |
+| `--max-return M` | 라이다가 M m보다 먼 점은 0(반사 없음)으로 돌려준다. 2026-11-04 대회장은 1.6 m 너머 반사가 없었다 |
+| `--gap-set KEY=VAL` | drive.yaml 값을 이번 실행에서만 바꾼다. 예: `--gap-set min_front_valid_ratio=0.5` |
 | `--speed X` | 화면 배속 |
 
 창에서 스페이스는 일시정지, `q`는 종료입니다. ROS 없이 Python(numpy, matplotlib, PyYAML)만 있으면 됩니다.
