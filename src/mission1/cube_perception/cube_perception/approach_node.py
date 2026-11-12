@@ -71,7 +71,8 @@ class ApproachNode(Node):
         self.close_client = self.create_client(Trigger, self.get_parameter('gripper_close_service').value)
         self.create_timer(1.0 / self.get_parameter('rate_hz').value, self.on_timer)
 
-        if self.get_parameter('start_enabled').value:
+        self.enabled = bool(self.get_parameter('start_enabled').value)
+        if self.enabled:
             self.approach.start()
         self.get_logger().info(f'approach_node 시작 (enabled={self.approach.phase != "IDLE"}, '
                                f'접근 시작 거리 {cfg.engage_m} m)')
@@ -94,6 +95,11 @@ class ApproachNode(Node):
                                   self.get_parameter('self_filter_range').value)
 
     def on_enable(self, request, response):
+        if request.data and self.enabled:
+            # 두 번째 출발 신호는 무시한다. 다시 start하면 접근 단계가 처음으로 가고 그리퍼를 열어 잡은 큐브를 놓는다
+            response.success, response.message = True, 'already enabled'
+            return response
+        self.enabled = bool(request.data)
         if request.data:
             self.approach.start()
             if self.use_gripper:
