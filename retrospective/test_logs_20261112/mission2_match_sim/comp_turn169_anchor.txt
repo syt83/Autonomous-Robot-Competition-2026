@@ -1,0 +1,60 @@
+race   seed  0 holder=corner end=opp2  elim= 107.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=78 RUSH=15 SCAN=10 APPROACH=4
+race   seed  1 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=226 SCAN=47 APPROACH=15 RUSH=12
+race   seed  2 holder=corner end=opp2  elim= 115.6 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=91 RUSH=15 SCAN=9
+race   seed  3 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=229 SCAN=43 RUSH=15 APPROACH=13
+race   seed  4 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=240 SCAN=30 APPROACH=16 RUSH=15
+race   seed  5 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=223 SCAN=53 RUSH=15 APPROACH=8
+race   seed  6 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=254 SCAN=27 RUSH=15 APPROACH=4
+race   seed  7 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=227 SCAN=45 APPROACH=18 RUSH=9
+race   seed  8 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=237 SCAN=39 RUSH=15 APPROACH=9
+race   seed  9 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=220 SCAN=39 APPROACH=26 RUSH=15
+race   seed 10 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=199 SCAN=63 APPROACH=24 RUSH=15
+race   seed 11 holder=corner end=opp1  elim= 228.2 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=170 SCAN=26 APPROACH=17 RUSH=15
+race   seed 12 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=260 APPROACH=16 RUSH=15 SCAN=9
+race   seed 13 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=242 SCAN=30 RUSH=15 APPROACH=13
+race   seed 14 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=260 RUSH=15 APPROACH=15 SCAN=10
+race   seed 15 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=235 SCAN=37 RUSH=15 APPROACH=14
+race   seed 16 holder=corner end=opp2  elim=  61.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=44 RUSH=15 APPROACH=2
+race   seed 17 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=233 SCAN=31 APPROACH=21 RUSH=15
+race   seed 18 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=230 SCAN=33 APPROACH=22 RUSH=15
+race   seed 19 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=239 SCAN=37 RUSH=15 APPROACH=9
+lost1  seed  0 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=192 SCAN=107 RUSH=0
+lost1  seed  1 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed  2 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=192 SCAN=107 RUSH=0
+lost1  seed  3 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=192 SCAN=107 RUSH=0
+lost1  seed  4 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed  5 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed  6 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed  7 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=192 SCAN=107 RUSH=0
+lost1  seed  8 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed  9 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 10 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 11 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 12 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 13 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 14 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 15 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 16 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=192 SCAN=107 RUSH=0
+lost1  seed 17 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 18 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost1  seed 19 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=193 SCAN=105 APPROACH=2 RUSH=0
+lost3  seed  0 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=240 SCAN=53 APPROACH=7 RUSH=0
+lost3  seed  1 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=235 SCAN=44 APPROACH=22 RUSH=0
+lost3  seed  2 holder=corner end=opp1  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=224 SCAN=54 APPROACH=21 RUSH=0
+lost3  seed  3 holder=corner end=opp0  elim= 182.7 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=141 SCAN=41 RUSH=0
+lost3  seed  4 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=224 SCAN=52 APPROACH=23 RUSH=0
+lost3  seed  5 holder=corner end=opp2  elim=  35.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=26 SCAN=6 APPROACH=2 RUSH=0
+lost3  seed  6 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=226 SCAN=58 APPROACH=16 RUSH=0
+lost3  seed  7 holder=corner end=opp1  elim= 258.5 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=191 SCAN=58 APPROACH=9 RUSH=0
+lost3  seed  8 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=217 SCAN=73 APPROACH=10 RUSH=0
+lost3  seed  9 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=238 SCAN=48 APPROACH=14 RUSH=0
+lost3  seed 10 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=210 SCAN=70 APPROACH=21 RUSH=0
+lost3  seed 11 holder=corner end=opp1  elim=  93.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=64 SCAN=20 APPROACH=9 RUSH=0
+lost3  seed 12 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=229 SCAN=61 APPROACH=10 RUSH=0
+lost3  seed 13 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=264 SCAN=21 APPROACH=16 RUSH=0
+lost3  seed 14 holder=corner end=opp0  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=220 SCAN=65 APPROACH=14 RUSH=0
+lost3  seed 15 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=221 SCAN=55 APPROACH=24 RUSH=0
+lost3  seed 16 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=212 SCAN=61 APPROACH=27 RUSH=0
+lost3  seed 17 holder=corner end=opp1  elim=  72.7 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=57 SCAN=9 APPROACH=7 RUSH=0
+lost3  seed 18 holder=corner end=opp2  elim=  -1.0 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=216 SCAN=63 APPROACH=21 RUSH=0
+lost3  seed 19 holder=corner end=opp2  elim= 280.5 held=   0.0s first=  -1.0 captures=0 empty=0 stolen=0  ROAM=197 SCAN=59 APPROACH=25 RUSH=0
