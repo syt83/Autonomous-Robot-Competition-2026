@@ -40,7 +40,7 @@ from cube_perception.approach import Approach, ApproachConfig  # noqa: E402
 from mission2.behaviors import Behaviors  # noqa: E402
 from mission2.controller import Mission2Controller, Mission2Input, sector_clearances  # noqa: E402
 from mission2.field import FieldConfig, estimate_field  # noqa: E402
-from mission2.fsm import FsmInput, HoldPhase, Mission2Fsm, State, to_odom  # noqa: E402
+from mission2.fsm import FsmInput, HoldPhase, Mission2Fsm, State, relative_to, to_odom  # noqa: E402
 from mission2.tracker import OpponentTracker, avoid_flags  # noqa: E402
 
 DT = H.DT
@@ -130,7 +130,12 @@ class MatchResult:
 
 
 class Match:
-    def __init__(self, scenario, seed, configs, opponent_speed, holder_policy, our_grab='code'):
+    def __init__(self, scenario, seed, configs, opponent_speed, holder_policy, our_grab='code',
+                 ready_turn_deg=0.0, anchor=False):
+        # ready 뒤 로봇을 손으로 돌려 놓은 각도. 오도메트리 기준(ready 때 정면)이 출발 정면과 이만큼 어긋난다
+        # (2026-11-04 대회 임무 2: 169.4°). anchor면 node.py처럼 출발 신호 때 자세를 기준으로 다시 잡는다
+        self.ready_turn = math.radians(ready_turn_deg)
+        self.anchor = None
         self.our_grab = our_grab
         self.our_grab_t = 0.0
         ctrl_cfg, fsm_cfg, beh_cfg, trk_cfg = configs
@@ -187,11 +192,18 @@ class Match:
         self.controller.start_match(0.0)
         self.approach.start()
         self.behaviors.start_launch(0.0)
+        if anchor:
+            self.anchor = self.raw_pose()
 
     # --- 좌표 ---
 
+    def raw_pose(self):
+        x, y, yaw = H.to_odom_pose(self.x, self.y, self.yaw)
+        c, s = math.cos(self.ready_turn), math.sin(self.ready_turn)
+        return (c * x - s * y, s * x + c * y, yaw + self.ready_turn)
+
     def pose(self):
-        return H.to_odom_pose(self.x, self.y, self.yaw)
+        return relative_to(self.raw_pose(), self.anchor)
 
     def cube_world(self):
         if self.owner == 'us':
@@ -619,6 +631,9 @@ def main():
     parser.add_argument('--seconds', type=float, default=MATCH_S)
     parser.add_argument('--approach', action='append', default=[], metavar='KEY=VALUE',
                         help='mission2_approach.yaml 값 덮어쓰기 (예: --approach obstacle_margin_m=0.35)')
+    parser.add_argument('--ready-turn-deg', type=float, default=0.0,
+                        help='ready 뒤 손으로 돌려 놓은 각도 (2026-11-04 대회 169.4)')
+    parser.add_argument('--anchor', action='store_true', help='출발 신호 때 자세를 경기장 기준으로 (node.py 2026-11-12 수정)')
     parser.add_argument('--our-grab', choices=('code', 'contact'), default='code',
                         help='우리가 상대 큐브를 가져오는 방식 (위 설명)')
     args = parser.parse_args()
@@ -630,7 +645,8 @@ def main():
     MATCH_S = args.seconds
     for scenario in ((args.scenario,) if args.scenario else tuple(SCENARIOS)):
         for k in range(args.runs):
-            m = Match(scenario, args.seed + k, configs, args.opponent_speed, args.holder, args.our_grab)
+            m = Match(scenario, args.seed + k, configs, args.opponent_speed, args.holder, args.our_grab,
+                      ready_turn_deg=args.ready_turn_deg, anchor=args.anchor)
             while not m.done:
                 m.step()
                 if int(round(m.t / DT)) % 2 == 0 and not draw(m, f'{scenario} s{m.result.seed} holder={args.holder} grab={args.our_grab}'):
