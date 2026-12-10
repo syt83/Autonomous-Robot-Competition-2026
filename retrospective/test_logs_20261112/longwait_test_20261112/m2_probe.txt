@@ -1,0 +1,298 @@
+[INFO] [launch]: All log files can be found below /home/pi/.ros/log/2026-11-12-21-14-53-068112-pi-31911
+[INFO] [launch]: Default logging verbosity is set to INFO
+[33mWarning: Parameter 'arena' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'motor_port' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'lidar_port' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'use_gripper' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'gripper_hardware' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'record' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'use_motor' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'use_lidar' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'tb3_params' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'lidar_params' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'use_camera' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'auto_exposure' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[33mWarning: Parameter 'auto_white_balance' is not supported. Supported parameters are:
+['accel_fps', 'accelerate_gpu_with_glsl', 'align_depth.enable', 'angular_velocity_cov', 'base_frame_id', 'camera_name', 'camera_namespace', 'clip_distance', 'colorizer.enable', 'config_file', 'decimation_filter.enable', 'decimation_filter.filter_magnitude', 'depth_mapping_camera.labeled_point_cloud_profile', 'depth_mapping_camera.occupancy_profile', 'depth_module.color_format', 'depth_module.color_profile', 'depth_module.depth_format', 'depth_module.depth_profile', 'depth_module.enable_auto_exposure', 'depth_module.exposure', 'depth_module.exposure.1', 'depth_module.exposure.2', 'depth_module.gain', 'depth_module.gain.1', 'depth_module.gain.2', 'depth_module.hdr_enabled', 'depth_module.infra1_format', 'depth_module.infra2_format', 'depth_module.infra_format', 'depth_module.infra_profile', 'depth_module.inter_cam_sync_mode', 'device_type', 'diagnostics_period', 'disparity_filter.enable', 'enable_accel', 'enable_color', 'enable_depth', 'enable_gyro', 'enable_infra', 'enable_infra1', 'enable_infra2', 'enable_labeled_point_cloud', 'enable_motion', 'enable_occupancy', 'enable_rgbd', 'enable_safety', 'enable_sync', 'gyro_fps', 'hdr_merge.enable', 'hole_filling_filter.enable', 'initial_reset', 'json_file_path', 'linear_accel_cov', 'log_level', 'motion_fps', 'occupancy_max_range', 'output', 'pointcloud.allow_no_texture_points', 'pointcloud.enable', 'pointcloud.ordered_pc', 'pointcloud.stream_filter', 'pointcloud.stream_index_filter', 'publish_tf', 'reconnect_timeout', 'rgb_camera.color_format', 'rgb_camera.color_profile', 'rgb_camera.enable_auto_exposure', 'rosbag_filename', 'rosbag_loop', 'rotation_filter.enable', 'rotation_filter.rotation', 'safety_camera.safety_mode', 'serial_no', 'spatial_filter.enable', 'temporal_filter.enable', 'tf_prefix', 'tf_publish_rate', 'unite_imu_method', 'usb_port_id', 'wait_for_device_timeout'][0m
+[INFO] [launch.user]: 🚀 Launching as Normal ROS Node
+[INFO] [ydlidar_ros2_driver_node-2]: process started with pid [31940]
+[INFO] [realsense2_camera_node-3]: process started with pid [31941]
+[INFO] [cube_node-4]: process started with pid [31942]
+[INFO] [mission2_node-5]: process started with pid [31943]
+[INFO] [gripper_node-6]: process started with pid [31944]
+[INFO] [mission2_starter-8]: process started with pid [31946]
+[INFO] [turtlebot3_ros-1]: process started with pid [31939]
+[INFO] [twist_mux-7]: process started with pid [31945]
+[INFO] [mission_recorder-9]: process started with pid [31949]
+[turtlebot3_ros-1] [INFO] [1794485693.379856954] [turtlebot3_node]: Init TurtleBot3 Node Main
+[turtlebot3_ros-1] [INFO] [1794485693.380420528] [turtlebot3_node]: Init DynamixelSDKWrapper
+[ydlidar_ros2_driver_node-2] [0m[INFO] [1794485693.384986014] [ydlidar_ros2_driver_node]: [YDLIDAR INFO] Current ROS Driver Version: 1.0.1
+[ydlidar_ros2_driver_node-2] [0m
+[turtlebot3_ros-1] [INFO] [1794485693.389495960] [DynamixelSDKWrapper]: Succeeded to open the port(/dev/serial/by-id/usb-ROBOTIS_OpenCR_Virtual_ComPort_in_FS_Mode_FFFFFFFEFFFF-if00)!
+[twist_mux-7] [INFO] [1794485693.392239144] [twist_mux]: Topic handler 'topics.approach' subscribed to topic 'cmd_vel_approach': timeout = 0.300000s , priority = 50.
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] SDK initializing
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] SDK has been initialized
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] SDK Version: 1.2.20
+[twist_mux-7] [INFO] [1794485693.397615120] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel_nav': timeout = 0.500000s , priority = 10.
+[turtlebot3_ros-1] [INFO] [1794485693.397950020] [DynamixelSDKWrapper]: Succeeded to change the baudrate!
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] Connect elapsed time 14 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] Lidar successfully connected [/dev/ttyUSB0:128000]
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] Lidar running correctly! The health status good
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 21:14:53][error] Fail to get baseplate device information!
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 21:14:53][info] Check status, Elapsed time 0 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] Lidar init success, elapsed time [14]ms
+[turtlebot3_ros-1] [INFO] [1794485693.436234480] [turtlebot3_node]: Start Calibration of Gyro
+[realsense2_camera_node-3] [0m[INFO] [1794485693.897437051] [camera.camera]: RealSense ROS v4.58.4[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485693.897707931] [camera.camera]: Built with LibRealSense v2.58.4[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485693.897764636] [camera.camera]: Running with LibRealSense v2.58.4[0m
+[realsense2_camera_node-3]  12/11 21:14:53,901 WARNING [281472728293376] (context.cpp:41) No valid configuration file found at : /home/pi/.realsense-config.json loading defaults
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:53][info] [YDLIDAR] Create thread 0x95D87000
+[realsense2_camera_node-3] [0m[INFO] [1794485694.101571253] [camera.camera]: Device with serial number 261222078285 was found.
+[realsense2_camera_node-3] [0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.101743647] [camera.camera]: Device with physical ID /sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb3/3-1/3-1:1.0/video4linux/video0 was found.[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.101781278] [camera.camera]: Device with name RealSense D435I was found.[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102117750] [camera.camera]: Device with port number 3-1 was found.[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102168510] [camera.camera]: Device USB type: 3.2[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102207122] [camera.camera]: Starting device RealSense D435I (Product ID: 0x0B3A)[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102353534] [camera.camera]: getParameters...[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102878159] [camera.camera]: JSON file is not provided[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102929179] [camera.camera]: Device Name: RealSense D435I[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102956402] [camera.camera]: Device Serial No: 261222078285[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.102975310] [camera.camera]: Device physical port: /sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb3/3-1/3-1:1.0/video4linux/video0[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.103004181] [camera.camera]: Device FW version: 5.17.3.10[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.103026755] [camera.camera]: Device Product ID: 0x0B3A[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.103057127] [camera.camera]: Sync Mode: Off[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.294920947] [camera.camera]: Set ROS param depth_module.depth_profile to default: 848x480x30[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.296034273] [camera.camera]: Set ROS param depth_module.infra_profile to default: 848x480x30[0m
+[realsense2_camera_node-3] [33m[WARN] [1794485694.323287151] [camera.camera]: re-enable the stream for the change to take effect.[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.329763695] [camera.camera]: Set ROS param gyro_fps to default: 200[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.330679738] [camera.camera]: Set ROS param accel_fps to default: 100[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.353661297] [camera.camera]: Stopping Sensor: RGB Camera[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.399112365] [camera.camera]: Starting Sensor: RGB Camera[0m
+[realsense2_camera_node-3] [0m[INFO] [1794485694.413146778] [camera.camera]: Open profile: stream_type: Color(0), Format: RGB8, Width: 640, Height: 480, FPS: 30[0m
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:54][info] Successed to start the lidar, elapsed time 1045 ms
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 21:14:54][error] Checksum error 0x53F8 != 0x48F8
+[ydlidar_ros2_driver_node-2] [0m[0;31m[2026-11-12 21:14:54][error] Checksum error 0xE358 != 0x540F
+[ydlidar_ros2_driver_node-2] [0m[0;31m[2026-11-12 21:14:54][error] Checksum error 0xE358 != 0x540F
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 21:14:54][info] The intensity has been automatically adjusted to[16]bit
+[realsense2_camera_node-3] [0m[INFO] [1794485694.485666053] [camera.camera]: RealSense Node Is Up![0m
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 21:14:54][error] Checksum error 0x736C != 0x540F
+[ydlidar_ros2_driver_node-2] [0m[0;31m[2026-11-12 21:14:54][error] Checksum error 0x736C != 0x540F
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 21:14:54][info] The intensity has been automatically adjusted to[8]bit
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 21:14:54][error] Checksum error 0xF829 != 0x7B8A
+[ydlidar_ros2_driver_node-2] [0m[0;31m[2026-11-12 21:14:54][error] Checksum error 0xB78D != 0x540F
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 21:14:54][info] The intensity has been automatically adjusted to[0]bit
+[gripper_node-6] [0m[INFO] [1794485694.714943189] [gripper_node]: 서보 ID 6: 모델 777, 위치 2595, 11.7 V, 32 C[0m
+[mission2_starter-8] [0m[INFO] [1794485694.895569339] [mission2_starter]: 출발 대기: /home/pi/.mission2/go에 go를 쓰면 출발[0m
+[mission_recorder-9] [INFO] [1794485694.977420363] [mission_recorder]: 녹화 시작: /home/pi/bags/mission2/rec_20261112_211454
+[mission2_starter-8] [33m[WARN] [1794485695.055812980] [mission2_starter]: 준비 안 됨 (mission2_node 서비스, 센서, 그리퍼 열림을 기다림)[0m
+[gripper_node-6] [0m[INFO] [1794485695.162001151] [gripper_node]: 열기 → 목표 2600, 멈춘 위치 2595, 부하 -32[0m
+[gripper_node-6] [0m[INFO] [1794485695.162557570] [gripper_node]: 그리퍼 상태 UNKNOWN → OPEN (start)[0m
+[mission2_node-5] [0m[INFO] [1794485695.257296727] [mission2_node]: Mission 2 노드 준비 (카메라와 LiDAR 경계가 모두 없으면 안전 정지)[0m
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:55][info] Single Fixed Size: 430
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:55][info] Sample Rate: 5.69K
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:55][info] Successed to check the lidar, elapsed time 851 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 21:14:55][info] Lidar has started!
+[ydlidar_ros2_driver_node-2] [0;33m[2026-11-12 21:14:55][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485695.478228709] [cube_node]: 설정 폴더: /home/pi/mission2_ws/install/cube_perception/share/cube_perception/config[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:55][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:55][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:56][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:56][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:56][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:57][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485697.565850662] [cube_node]: 카메라 설정 요청: 프로젝터 끔, 자동 노출·화이트밸런스 True/True[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:57][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:57][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:58][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[turtlebot3_ros-1] [INFO] [1794485698.436554307] [turtlebot3_node]: Calibration End
+[turtlebot3_ros-1] [INFO] [1794485698.436704085] [turtlebot3_node]: Add Motors
+[turtlebot3_ros-1] [INFO] [1794485698.437025327] [turtlebot3_node]: Add Wheels
+[turtlebot3_ros-1] [INFO] [1794485698.437197013] [turtlebot3_node]: Add Sensors
+[turtlebot3_ros-1] [INFO] [1794485698.442717630] [turtlebot3_node]: Succeeded to create battery state publisher
+[turtlebot3_ros-1] [INFO] [1794485698.447269132] [turtlebot3_node]: Succeeded to create imu publisher
+[turtlebot3_ros-1] [INFO] [1794485698.451752207] [turtlebot3_node]: Succeeded to create sensor state publisher
+[turtlebot3_ros-1] [INFO] [1794485698.466613124] [turtlebot3_node]: Succeeded to create joint state publisher
+[turtlebot3_ros-1] [INFO] [1794485698.466753032] [turtlebot3_node]: Add Devices
+[turtlebot3_ros-1] [INFO] [1794485698.466786366] [turtlebot3_node]: Succeeded to create motor power server
+[turtlebot3_ros-1] [INFO] [1794485698.469913453] [turtlebot3_node]: Succeeded to create reset server
+[turtlebot3_ros-1] [INFO] [1794485698.475387218] [turtlebot3_node]: Succeeded to create sound server
+[turtlebot3_ros-1] [INFO] [1794485698.479148920] [turtlebot3_node]: Run!
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[turtlebot3_ros-1] [INFO] [1794485698.526869945] [diff_drive_controller]: Init Odometry
+[turtlebot3_ros-1] [INFO] [1794485698.546862273] [diff_drive_controller]: Run!
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:58][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:59][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:14:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485700.556805700] [cube_node]: 14.8 fps, 처리 7.0 ms, 캡처~발행 43 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:01][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:01][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:01][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:02][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:02][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:02][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:03][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:03][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485705.556774464] [cube_node]: 30.0 fps, 처리 6.9 ms, 캡처~발행 43 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:08][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:08][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:09][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:09][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:09][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:09][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:10][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485710.556854741] [cube_node]: 30.0 fps, 처리 7.0 ms, 캡처~발행 43 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:10][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:11][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:11][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:12][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:12][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:12][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:13][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:13][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:14][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:15][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485715.556889308] [cube_node]: 28.0 fps, 처리 7.4 ms, 캡처~발행 44 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:16][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:16][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:16][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:16][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:16][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:17][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:17][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:18][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:18][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:18][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:18][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:19][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:19][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:19][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:19][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:20][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:20][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485720.557101728] [cube_node]: 27.8 fps, 처리 7.1 ms, 캡처~발행 43 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:20][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:21][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:21][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:22][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:23][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:23][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:23][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:24][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:24][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:24][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:25][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:25][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485725.557620666] [cube_node]: 29.4 fps, 처리 7.3 ms, 캡처~발행 45 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:25][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:27][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:27][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:28][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:28][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:28][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:29][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:30][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:30][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:30][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485730.557072059] [cube_node]: 28.0 fps, 처리 7.6 ms, 캡처~발행 49 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:30][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:30][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:31][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:31][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:31][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:33][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:33][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:33][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:34][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:34][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:34][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:34][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:35][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:35][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485735.556863003] [cube_node]: 30.0 fps, 처리 7.1 ms, 캡처~발행 44 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:35][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:35][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:36][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:36][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:37][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:37][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:37][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:38][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:38][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:39][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:39][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:40][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485740.563154816] [cube_node]: 28.8 fps, 처리 7.0 ms, 캡처~발행 42 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:40][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:40][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:40][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:41][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:42][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:42][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:43][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:43][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:45][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:45][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:45][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[cube_node-4] [0m[INFO] [1794485745.557038322] [cube_node]: 28.8 fps, 처리 7.2 ms, 캡처~발행 42 ms[0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:45][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:46][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:46][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:46][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:47][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 21:15:47][warn] [YDLIDAR]: Real points 431 > fixed points 430

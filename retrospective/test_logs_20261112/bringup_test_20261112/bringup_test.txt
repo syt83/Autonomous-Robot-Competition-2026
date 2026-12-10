@@ -1,0 +1,519 @@
+[INFO] [launch]: All log files can be found below /home/pi/.ros/log/2026-11-12-20-40-35-235245-pi-26373
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: 🚀 Launching as Normal ROS Node
+[INFO] [realsense2_camera_node-1]: process started with pid [26426]
+[INFO] [launch]: All log files can be found below /home/pi/.ros/log/2026-11-12-20-40-35-495122-pi-26372
+[INFO] [launch]: Default logging verbosity is set to INFO
+[realsense2_camera_node-1] [0m[INFO] [1794483635.618840818] [camera.camera]: RealSense ROS v4.58.4[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.619002158] [camera.camera]: Built with LibRealSense v2.58.4[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.619030354] [camera.camera]: Running with LibRealSense v2.58.4[0m
+[realsense2_camera_node-1]  12/11 20:40:35,619 WARNING [281473004003328] (context.cpp:41) No valid configuration file found at : /home/pi/.realsense-config.json loading defaults
+[INFO] [ydlidar_ros2_driver_node-2]: process started with pid [26445]
+[INFO] [turtlebot3_ros-1]: process started with pid [26444]
+[ydlidar_ros2_driver_node-2] [0m[INFO] [1794483635.710114026] [ydlidar_ros2_driver_node]: [YDLIDAR INFO] Current ROS Driver Version: 1.0.1
+[ydlidar_ros2_driver_node-2] [0m
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] SDK initializing
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] SDK has been initialized
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] SDK Version: 1.2.20
+[turtlebot3_ros-1] [INFO] [1794483635.712710545] [turtlebot3_node]: Init TurtleBot3 Node Main
+[turtlebot3_ros-1] [INFO] [1794483635.713055753] [turtlebot3_node]: Init DynamixelSDKWrapper
+[turtlebot3_ros-1] [INFO] [1794483635.719570542] [DynamixelSDKWrapper]: Succeeded to open the port(/dev/serial/by-id/usb-ROBOTIS_OpenCR_Virtual_ComPort_in_FS_Mode_FFFFFFFEFFFF-if00)!
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] Connect elapsed time 13 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] Lidar successfully connected [/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0:128000]
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] Lidar running correctly! The health status good
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 20:40:35][error] Fail to get baseplate device information!
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 20:40:35][info] Check status, Elapsed time 0 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:35][info] Lidar init success, elapsed time [13]ms
+[turtlebot3_ros-1] [INFO] [1794483635.727576073] [DynamixelSDKWrapper]: Succeeded to change the baudrate!
+[realsense2_camera_node-1] [0m[INFO] [1794483635.744557249] [camera.camera]: Device with serial number 261222078285 was found.
+[realsense2_camera_node-1] [0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.744648600] [camera.camera]: Device with physical ID /sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb3/3-1/3-1:1.0/video4linux/video0 was found.[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.744667422] [camera.camera]: Device with name RealSense D435I was found.[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.744962017] [camera.camera]: Device with port number 3-1 was found.[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.744996548] [camera.camera]: Device USB type: 3.2[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745017482] [camera.camera]: Starting device RealSense D435I (Product ID: 0x0B3A)[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745135046] [camera.camera]: getParameters...[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745469008] [camera.camera]: JSON file is not provided[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745498612] [camera.camera]: Device Name: RealSense D435I[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745514118] [camera.camera]: Device Serial No: 261222078285[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745527957] [camera.camera]: Device physical port: /sys/devices/platform/axi/1000120000.pcie/1f00200000.usb/xhci-hcd.0/usb3/3-1/3-1:1.0/video4linux/video0[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745543945] [camera.camera]: Device FW version: 5.17.3.10[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745557505] [camera.camera]: Device Product ID: 0x0B3A[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.745570362] [camera.camera]: Sync Mode: Off[0m
+[turtlebot3_ros-1] [INFO] [1794483635.765754514] [turtlebot3_node]: Start Calibration of Gyro
+[realsense2_camera_node-1] [0m[INFO] [1794483635.891320721] [camera.camera]: Set ROS param depth_module.depth_profile to default: 848x480x30[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.892000298] [camera.camera]: Set ROS param depth_module.infra_profile to default: 848x480x30[0m
+[realsense2_camera_node-1] [33m[WARN] [1794483635.898734246] [camera.camera]: re-enable the stream for the change to take effect.[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.899622236] [camera.camera]: Set ROS param gyro_fps to default: 200[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.899743061] [camera.camera]: Set ROS param accel_fps to default: 100[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483635.904650175] [camera.camera]: Stopping Sensor: RGB Camera[0m
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:36][info] [YDLIDAR] Create thread 0x9258E000
+[realsense2_camera_node-1] [0m[INFO] [1794483636.388152055] [camera.camera]: Starting Sensor: RGB Camera[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483636.398575221] [camera.camera]: Open profile: stream_type: Color(0), Format: RGB8, Width: 640, Height: 480, FPS: 30[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483636.418840612] [camera.camera]: RealSense Node Is Up![0m
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:36][info] Successed to start the lidar, elapsed time 1041 ms
+[ydlidar_ros2_driver_node-2] [0;31m[2026-11-12 20:40:36][error] Checksum error 0x119A != 0x7C9C
+[ydlidar_ros2_driver_node-2] [0m[0;31m[2026-11-12 20:40:36][error] Checksum error 0x257A != 0x7688
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 20:40:37][info] Single Fixed Size: 430
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:37][info] Sample Rate: 5.30K
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:37][info] Successed to check the lidar, elapsed time 832 ms
+[ydlidar_ros2_driver_node-2] [2026-11-12 20:40:37][info] Lidar has started!
+[ydlidar_ros2_driver_node-2] [0;33m[2026-11-12 20:40:37][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:37][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:37][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:37][warn] [YDLIDAR]: Real points 435 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:38][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:39][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 435 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[turtlebot3_ros-1] [INFO] [1794483640.765936612] [turtlebot3_node]: Calibration End
+[turtlebot3_ros-1] [INFO] [1794483640.766049299] [turtlebot3_node]: Add Motors
+[turtlebot3_ros-1] [INFO] [1794483640.766340361] [turtlebot3_node]: Add Wheels
+[turtlebot3_ros-1] [INFO] [1794483640.766458624] [turtlebot3_node]: Add Sensors
+[turtlebot3_ros-1] [INFO] [1794483640.770686700] [turtlebot3_node]: Succeeded to create battery state publisher
+[turtlebot3_ros-1] [INFO] [1794483640.774790567] [turtlebot3_node]: Succeeded to create imu publisher
+[turtlebot3_ros-1] [INFO] [1794483640.778123058] [turtlebot3_node]: Succeeded to create sensor state publisher
+[turtlebot3_ros-1] [INFO] [1794483640.784173739] [turtlebot3_node]: Succeeded to create joint state publisher
+[turtlebot3_ros-1] [INFO] [1794483640.784244356] [turtlebot3_node]: Add Devices
+[turtlebot3_ros-1] [INFO] [1794483640.784258917] [turtlebot3_node]: Succeeded to create motor power server
+[turtlebot3_ros-1] [INFO] [1794483640.796177809] [turtlebot3_node]: Succeeded to create reset server
+[turtlebot3_ros-1] [INFO] [1794483640.802629701] [turtlebot3_node]: Succeeded to create sound server
+[turtlebot3_ros-1] [INFO] [1794483640.806712486] [turtlebot3_node]: Run!
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[turtlebot3_ros-1] [INFO] [1794483640.873086488] [diff_drive_controller]: Init Odometry
+[turtlebot3_ros-1] [INFO] [1794483640.892253285] [diff_drive_controller]: Run!
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:40][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:41][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:42][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:43][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:44][warn] [YDLIDAR]: Real points 435 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:45][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:46][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:47][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:48][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:49][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:50][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:51][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 435 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 435 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:52][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:53][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:54][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:55][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:56][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:57][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:58][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:40:59][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:00][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:01][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:02][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:03][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:04][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:05][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:06][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:07][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:08][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:09][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:10][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:11][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:12][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:13][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:14][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:15][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:16][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 434 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:17][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 433 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:18][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:19][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:19][warn] [YDLIDAR]: Real points 432 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:19][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[INFO] [1794483679.271061779] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[turtlebot3_ros-1] [INFO] [1794483679.275024577] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[realsense2_camera_node-1] [0m[INFO] [1794483679.273517188] [rclcpp]: signal_handler(SIGINT/SIGTERM)[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483679.274884156] [camera.camera]: Stop Sensor: RGB Camera[0m
+[realsense2_camera_node-1] [0m[INFO] [1794483679.274936272] [camera.camera]: Close Sensor. [0m
+[ydlidar_ros2_driver_node-2] [0m[0;33m[2026-11-12 20:41:19][warn] [YDLIDAR]: Real points 431 > fixed points 430
+[ydlidar_ros2_driver_node-2] [0m[2026-11-12 20:41:19][info] Lidar has stopped!
+[ydlidar_ros2_driver_node-2] [0m[INFO] [1794483679.287576277] [ydlidar_ros2_driver_node]: [YDLIDAR INFO] Now YDLIDAR is stopping .......[0m
+[INFO] [turtlebot3_ros-1]: process has finished cleanly [pid 26444]
+[realsense2_camera_node-1] [0m[INFO] [1794483680.029957706] [camera.camera]: Close Sensor - Done. [0m
+[INFO] [ydlidar_ros2_driver_node-2]: process has finished cleanly [pid 26445]
+[INFO] [realsense2_camera_node-1]: process has finished cleanly [pid 26426]

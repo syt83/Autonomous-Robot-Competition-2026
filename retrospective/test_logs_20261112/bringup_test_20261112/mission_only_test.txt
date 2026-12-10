@@ -1,0 +1,83 @@
+[INFO] [launch]: All log files can be found below /home/pi/.ros/log/2026-11-12-20-40-33-019779-pi-26272
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [drive_node-1]: process started with pid [26336]
+[INFO] [cube_node-2]: process started with pid [26337]
+[INFO] [approach_node-3]: process started with pid [26338]
+[INFO] [gripper_node-4]: process started with pid [26339]
+[INFO] [twist_mux-5]: process started with pid [26340]
+[twist_mux-5] [INFO] [1794483633.335673764] [twist_mux]: Topic handler 'topics.approach' subscribed to topic 'cmd_vel_approach': timeout = 0.300000s , priority = 50.
+[twist_mux-5] [INFO] [1794483633.343989975] [twist_mux]: Topic handler 'topics.navigation' subscribed to topic 'cmd_vel_nav': timeout = 0.500000s , priority = 10.
+[gripper_node-4] [INFO] [1794483634.810893148] [gripper_node]: 서보 ID 6: 모델 777, 위치 2595, 11.9 V, 33 C
+[approach_node-3] [INFO] [1794483635.080206581] [approach_node]: approach_node 시작 (enabled=False, 접근 시작 거리 1.2 m)
+[approach_node-3] [INFO] [1794483635.095396548] [approach_node]: 단계 IDLE
+[cube_node-2] [INFO] [1794483635.143664324] [cube_node]: 설정 폴더: /home/pi/nav_ws/install/cube_perception/share/cube_perception/config
+[gripper_node-4] [INFO] [1794483635.246046036] [gripper_node]: 열기 → 목표 2600, 멈춘 위치 2595, 부하 -32
+[drive_node-1] [INFO] [1794483635.419999083] [drive_node]: grid_nav 설정: /home/pi/nav_ws/install/mission1/share/mission1/config/grid_nav.yaml
+[drive_node-1] [INFO] [1794483635.421011214] [drive_node]: grid_nav: 9 × 9칸, 칸 0.4 m, 큐브 칸 4, 점대칭 1
+[drive_node-1] [INFO] [1794483635.429168915] [drive_node]: drive_node 시작 (planner=grid_nav, enabled=False, stamped=True)
+[cube_node-2] [INFO] [1794483636.269035366] [cube_node]: 카메라 설정 요청: 프로젝터 끔, 자동 노출·화이트밸런스 True/True
+[cube_node-2] [INFO] [1794483640.264504491] [cube_node]: 19.8 fps, 처리 9.1 ms, 캡처~발행 46 ms
+[cube_node-2] [INFO] [1794483645.258941080] [cube_node]: 27.8 fps, 처리 9.4 ms, 캡처~발행 47 ms
+[cube_node-2] [INFO] [1794483650.257796107] [cube_node]: 28.6 fps, 처리 7.7 ms, 캡처~발행 45 ms
+[cube_node-2] [INFO] [1794483655.258277485] [cube_node]: 29.0 fps, 처리 7.5 ms, 캡처~발행 44 ms
+[cube_node-2] [INFO] [1794483660.257793354] [cube_node]: 28.2 fps, 처리 7.8 ms, 캡처~발행 44 ms
+[cube_node-2] [INFO] [1794483665.257682138] [cube_node]: 28.6 fps, 처리 8.0 ms, 캡처~발행 45 ms
+[cube_node-2] [INFO] [1794483670.258490526] [cube_node]: 28.6 fps, 처리 7.4 ms, 캡처~발행 43 ms
+[cube_node-2] [INFO] [1794483675.261894704] [cube_node]: 28.8 fps, 처리 7.5 ms, 캡처~발행 44 ms
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [twist_mux-5]: sending signal 'SIGINT' to process[twist_mux-5]
+[INFO] [gripper_node-4]: sending signal 'SIGINT' to process[gripper_node-4]
+[INFO] [approach_node-3]: sending signal 'SIGINT' to process[approach_node-3]
+[INFO] [cube_node-2]: sending signal 'SIGINT' to process[cube_node-2]
+[INFO] [drive_node-1]: sending signal 'SIGINT' to process[drive_node-1]
+[twist_mux-5] [INFO] [1794483679.266548427] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[approach_node-3] Traceback (most recent call last):
+[approach_node-3]   File "/home/pi/nav_ws/install/cube_perception/lib/cube_perception/approach_node", line 33, in <module>
+[approach_node-3]     sys.exit(load_entry_point('cube-perception', 'console_scripts', 'approach_node')())
+[approach_node-3]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[approach_node-3]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/approach_node.py", line 176, in main
+[approach_node-3]     node.destroy_node()
+[approach_node-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1956, in destroy_node
+[approach_node-3]     self.destroy_publisher(self._publishers[0])
+[approach_node-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1836, in destroy_publisher
+[approach_node-3]     publisher.destroy()
+[approach_node-3]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 105, in destroy
+[approach_node-3]     self.__publisher.destroy_when_not_in_use()
+[approach_node-3] KeyboardInterrupt
+[gripper_node-4] Traceback (most recent call last):
+[gripper_node-4]   File "/home/pi/nav_ws/install/cube_perception/lib/cube_perception/gripper_node", line 33, in <module>
+[gripper_node-4]     sys.exit(load_entry_point('cube-perception', 'console_scripts', 'gripper_node')())
+[gripper_node-4]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[gripper_node-4]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/gripper_node.py", line 119, in main
+[gripper_node-4]     node.release()
+[gripper_node-4]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/gripper_node.py", line 103, in release
+[gripper_node-4]     self.servo.torque(False)
+[gripper_node-4]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/sts_servo.py", line 98, in torque
+[gripper_node-4]     self.bus.write(self.id, TORQUE_ENABLE, 1 if on else 0, 1)
+[gripper_node-4]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/sts_servo.py", line 88, in write
+[gripper_node-4]     self._transfer(servo_id, WRITE, params, 0)
+[gripper_node-4]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/sts_servo.py", line 60, in _transfer
+[gripper_node-4]     data = s.read(want + len(packet))
+[gripper_node-4]            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+[gripper_node-4]   File "/usr/lib/python3/dist-packages/serial/serialposix.py", line 565, in read
+[gripper_node-4]     ready, _, _ = select.select([self.fd, self.pipe_abort_read_r], [], [], timeout.time_left())
+[gripper_node-4]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[gripper_node-4] KeyboardInterrupt
+[cube_node-2] Traceback (most recent call last):
+[cube_node-2]   File "/home/pi/nav_ws/install/cube_perception/lib/cube_perception/cube_node", line 33, in <module>
+[cube_node-2]     sys.exit(load_entry_point('cube-perception', 'console_scripts', 'cube_node')())
+[cube_node-2]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[cube_node-2]   File "/home/pi/nav_ws/build/cube_perception/cube_perception/cube_node.py", line 142, in main
+[cube_node-2]     node.destroy_node()
+[cube_node-2]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1956, in destroy_node
+[cube_node-2]     self.destroy_publisher(self._publishers[0])
+[cube_node-2]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1836, in destroy_publisher
+[cube_node-2]     publisher.destroy()
+[cube_node-2]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 105, in destroy
+[cube_node-2]     self.__publisher.destroy_when_not_in_use()
+[cube_node-2] KeyboardInterrupt
+[ERROR] [twist_mux-5]: process has died [pid 26340, exit code -2, cmd '/opt/ros/jazzy/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux --params-file /home/pi/nav_ws/install/cube_perception/share/cube_perception/config/twist_mux.yaml -r cmd_vel_out:=cmd_vel'].
+[ERROR] [approach_node-3]: process has died [pid 26338, exit code -2, cmd '/home/pi/nav_ws/install/cube_perception/lib/cube_perception/approach_node --ros-args -r __node:=approach_node --params-file /home/pi/nav_ws/install/cube_perception/share/cube_perception/config/approach.yaml --params-file /tmp/launch_params_89m0p20_'].
+[ERROR] [gripper_node-4]: process has died [pid 26339, exit code -2, cmd '/home/pi/nav_ws/install/cube_perception/lib/cube_perception/gripper_node --ros-args -r __node:=gripper_node --params-file /home/pi/nav_ws/install/cube_perception/share/cube_perception/config/gripper.yaml'].
+[ERROR] [cube_node-2]: process has died [pid 26337, exit code -2, cmd '/home/pi/nav_ws/install/cube_perception/lib/cube_perception/cube_node --ros-args -r __node:=cube_node'].
+[INFO] [drive_node-1]: process has finished cleanly [pid 26336]
