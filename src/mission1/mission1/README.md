@@ -99,15 +99,19 @@ env -u GTK_PATH -u GTK_EXE_PREFIX -u GTK_IM_MODULE_FILE -u GDK_PIXBUF_MODULE_FIL
 src/mission1/deploy_to_pi.sh pi@<Pi IP>        # 코드를 바꿨을 때만
 
 src/mission1/mission1/scripts/mission1.sh ready pi@<Pi IP>    # 준비. 로봇은 움직이지 않음
+src/mission1/mission1/scripts/mission1.sh check               # 출발 전 점검 (오래 기다렸으면)
 src/mission1/mission1/scripts/mission1.sh go                  # 출발 신호
 ```
 
 | 명령 | 하는 일 |
 |---|---|
-| `ready` | 이전 실행을 정리하고 파이프라인을 띄운 뒤, 출발 신호를 받을 수 있을 때까지 기다림 |
+| `ready` | 이전 실행을 정리하고 파이프라인을 띄운 뒤, 출발 신호를 받을 수 있을 때까지 기다림. Pi의 linger를 확인하고, 경기 끝(`stop`)까지 Pi 시계 동기화를 끔 |
 | `ready mini` | 미니맵 설정으로 띄움 |
-| `go` | 출발 신호를 한 번 보내고 끝남. 파이프라인이 없으면 바로 실패를 알림. 파이프라인은 ssh를 모두 닫아도 계속 돎 |
-| `stop` | 로봇을 멈추고 파이프라인을 내림. Wi-Fi가 끊겨 있으면 여러 번 다시 시도함. 연습용 |
+| `check` | `go`와 같은 길로 접속해 파이프라인과 출발 서비스가 살아 있는지만 봄. 로봇은 움직이지 않음. ready 연결이 끊겨 있으면 새로 열어 둠 |
+| `go` | 출발 신호를 보내고 끝남. ready 연결이 끊겨 있으면 새로 접속하고, 보내는 중 끊기면 한 번 더 보냄 (두 번째 신호는 노드가 무시). 파이프라인이 없으면 바로 실패를 알림. 파이프라인은 ssh를 모두 닫아도 계속 돎 |
+| `stop` | 로봇을 멈추고 파이프라인을 내림. Pi 시계 동기화를 다시 켬. Wi-Fi가 끊겨 있으면 여러 번 다시 시도함. 연습용 |
+
+ROS 통신은 Pi 안에서만 한다 (`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`). 노트북에서 Pi 토픽은 보이지 않는다.
 
 Pi 주소는 한 번 적으면 기억합니다(`~/.mission1_pi`). 주소가 바뀌면 다시 적어 주세요. `ready`는 파이프라인을 `mission1-pipeline` 시스템 서비스로 띄우므로 Pi에 비밀번호 없는 sudo가 필요합니다.
 

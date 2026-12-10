@@ -35,6 +35,7 @@ Pi에 따로 설치되어 있어야 하는 것: ROS 2 Jazzy, `turtlebot3_node`(b
 ```bash
 src/mission1/deploy_to_pi.sh pi@<Pi IP>                       # 코드를 바꿨을 때만. Pi의 기존 코드는 백업됨
 src/mission1/mission1/scripts/mission1.sh ready pi@<Pi IP>    # 준비 (미니맵은 ready mini). 로봇은 움직이지 않음
+src/mission1/mission1/scripts/mission1.sh check               # 출발 전 점검. 오래 기다렸거나 노트북을 덮었다 열었으면. 로봇은 움직이지 않음
 src/mission1/mission1/scripts/mission1.sh go                  # 출발 신호. 이후 PC logout
 src/mission1/mission1/scripts/mission1.sh stop                # 연습 때 정지
 ```

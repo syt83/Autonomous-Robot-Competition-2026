@@ -2,6 +2,7 @@
 """주행 노드와 큐브 접근 노드를 한꺼번에 켜거나 끈다. ros2 service call을 두 번 띄우면 약 5초 걸려서 한 프로세스에서 부른다.
   mission_go.py on    출발
   mission_go.py off   정지
+  mission_go.py check 서비스가 보이는지만 본다 (로봇은 움직이지 않는다. 오래 기다린 뒤 출발 전 점검용)
 서비스를 찾지 못하면 종료 코드 2, 호출이 실패하면 1이다.
 """
 import sys
@@ -15,7 +16,7 @@ FIND_S, CALL_S = 10.0, 5.0
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('on', 'off'):
+    if len(sys.argv) != 2 or sys.argv[1] not in ('on', 'off', 'check'):
         print(__doc__)
         return 2
     rclpy.init()
@@ -28,6 +29,8 @@ def main():
             print(f'서비스를 찾지 못함: {missing}')
             return 2
         rclpy.spin_once(node, timeout_sec=0.01)
+    if sys.argv[1] == 'check':
+        return 0
     request = SetBool.Request()
     request.data = sys.argv[1] == 'on'
     futures = [c.call_async(request) for c in clients]

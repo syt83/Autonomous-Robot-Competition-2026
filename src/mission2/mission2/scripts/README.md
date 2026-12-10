@@ -5,6 +5,7 @@
 ```bash
 cd src/mission2/mission2/scripts
 ./mission2.sh ready pi@<Pi IP>   # 1. 전체를 띄우고 출발 준비가 될 때까지 기다림 (로봇은 안 움직임)
+./mission2.sh check              #    (오래 기다렸거나 노트북을 덮었다 열었으면) 출발 전 점검. 로봇은 안 움직임
 ./mission2.sh go                 # 2. 시작 신호에 맞춰 출발. 끝나면 바로 PC를 logout
 ./mission2.sh stop               # 3. 연습 뒤 정지 (대회 중에는 쓰지 않음)
 ./mission2.sh fetch              # 4. 경기 기록을 노트북 ~/bags/mission2로 가져옴
@@ -43,7 +44,11 @@ Pi 쪽 로그는 `~/mission_logs/mission2_<시각>.log`입니다.
 ./mission2.sh go
 ```
 
-시작 신호에 맞춰 실행합니다. 끝나면 걸린 시간을 보여 주고 ssh 연결을 닫습니다. **그 뒤 PC를 logout하고 경기장에서 20 cm 밖으로 나갑니다** (규정: 실행 명령 뒤 통신하면 실격). go는 로봇 상태를 보지 않습니다.
+시작 신호에 맞춰 실행합니다. 끝나면 걸린 시간을 보여 주고 ssh 연결을 닫습니다. ready 연결이 끊겨 있으면(노트북 절전, Wi-Fi 끊김) 새로 접속하고, 보내는 중 끊기면 한 번 더 보냅니다. 두 번째 go는 `mission2_node`가 무시합니다.
+
+`ready` 뒤 오래 기다렸으면 go 전에 `./mission2.sh check`로 파이프라인과 출발 대기 노드가 살아 있는지 봅니다 (로봇은 안 움직임).
+
+`ready`는 Pi의 linger를 확인하고 `stop`까지 Pi 시계 동기화(NTP)를 끕니다. 대기 중 시계가 바뀌면 노드 타이머가 멈추기 때문입니다. ROS 통신은 Pi 안에서만 합니다 (`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`). **그 뒤 PC를 logout하고 경기장에서 20 cm 밖으로 나갑니다** (규정: 실행 명령 뒤 통신하면 실격). go는 로봇 상태를 보지 않습니다.
 
 ### go가 빠른 이유
 

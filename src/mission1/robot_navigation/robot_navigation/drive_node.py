@@ -203,6 +203,10 @@ class DriveNode(Node):
             response.message = '/odom을 아직 받지 못해 출발 위치를 기억할 수 없음. 모터 노드 확인'
             self.get_logger().warn(response.message)
             return response
+        if request.data and self.enabled:
+            # 출발 신호가 두 번 와도 처음부터 다시 하지 않는다. 연결이 불안하면 go를 다시 보낼 수 있게 한다
+            response.success, response.message = True, 'already enabled'
+            return response
         self.enabled = request.data
         self.prev_turn = 0.0
         self.prev_target = None
