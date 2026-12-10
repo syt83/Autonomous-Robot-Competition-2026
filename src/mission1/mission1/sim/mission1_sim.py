@@ -120,8 +120,9 @@ def segments_cross(p, q, a, b):
 class World:
     """경기장 한 판."""
 
-    def __init__(self, blocks, start, seed, odom_level=1.0, random_heading=False):
+    def __init__(self, blocks, start, seed, odom_level=1.0, random_heading=False, max_return=10.0):
         self.rng = random.Random(seed)
+        self.max_return = max_return
         self.blocks = blocks
         self.segs = arena.walls(blocks)
         self.start_cell = start
@@ -171,6 +172,7 @@ class World:
         r = r + np.array([self.rng.gauss(0, 0.01) for _ in r])
         drop = np.array([self.rng.random() < 0.10 for _ in r])
         r[drop] = 0.0
+        r[r > self.max_return] = 0.0     # 이보다 먼 점은 돌아오지 않음 (2026-11-04 대회장: 1.6 m 너머 반사 없음)
         return r.tolist()
 
     def camera(self):
@@ -464,7 +466,11 @@ def build(args, seed):
     blocks = arena.EXAMPLE if args.layout == 'example' else arena.random_layout(seed)
     start = random.Random(seed + 1).choice([arena.START_A, arena.START_B]) if args.start == 'random' else \
         (arena.START_A if args.start == '1,9' else arena.START_B)
-    w = World(blocks, start, seed, odom_level=args.odom, random_heading=args.random_heading)
+    w = World(blocks, start, seed, odom_level=args.odom, random_heading=args.random_heading,
+              max_return=getattr(args, 'max_return', 10.0))
+    for kv in getattr(args, 'gap_set', []):
+        k, v = kv.split('=')
+        setattr(gap, k, type(getattr(gap, k))(v))
     return Run(w, gap, ncfg, acfg)
 
 
@@ -476,6 +482,10 @@ def main():
     ap.add_argument('--odom', type=float, default=1.0, help='오도메트리 오차 수준 (0 없음, 1 실측 수준, 2 두 배)')
     ap.add_argument('--random-heading', action='store_true', help='출발 방향을 벽 두 방향 중 무작위로')
     ap.add_argument('--speed', type=float, default=1.0, help='화면 재생 배속')
+    ap.add_argument('--max-return', type=float, default=10.0,
+                    help='라이다가 이 거리(m)보다 먼 점은 0으로 (반사 안 됨). 2026-11-04 대회장은 1.6')
+    ap.add_argument('--gap-set', action='append', default=[], metavar='KEY=VAL',
+                    help='drive.yaml 값을 이번 실행에서만 바꾼다. 예: min_front_valid_ratio=0.0')
     ap.add_argument('--headless', action='store_true', help='창 없이 결과만')
     ap.add_argument('--runs', type=int, default=1, help='여러 판. 창으로 차례로 보여 주고 끝에 요약한다 (--speed로 빠르게)')
     args = ap.parse_args()
